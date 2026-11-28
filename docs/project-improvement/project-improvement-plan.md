@@ -2,7 +2,11 @@
 
 > 评估日期：2026-11-01
 > 评估范围：`backend/`（Spring Boot）、`frontend/`（React + Vite）、`scripts/`、启动/构建脚本、文档与工程化
-> 使用方式：每一项都有编号（如 `S1`、`F3`），后续我们按 [第 9 节路线图](#9-分阶段优化路线图) 逐项推进，并在 [第 10 节追踪表](#10-进度追踪表) 中更新状态。
+> 使用方式：每一项都有编号（如 `D1`、`F3`），后续我们按 [第 9 节路线图](#9-分阶段优化路线图) 逐项推进，并在 [第 10 节追踪表](#10-进度追踪表) 中更新状态。
+>
+> **定位（2026-11-28 调整）**：本项目是个人单机使用的工具，**不考虑安全加固与多人/多设备访问**。相关事项已从计划中移除或关闭，只保留对稳定性、可维护性和个人使用体验有价值的内容。
+>
+> **宏观监测模块**：美元流动性监测（`/liquidity`）与美股估值监测（`/market-valuation`）在本计划评估之后新增，其设计与优化由 `docs/liquidity-monitor/`、`docs/market-valuation/`、`docs/macro-optimization/` 管理。本计划的工作**可以**影响它们（如带来正面收益），但**不能改坏它们**，防护要求见 [1.1 节](#11-对宏观监测模块的影响与防护)。
 
 ---
 
@@ -18,63 +22,75 @@
 | 构建产物 | 单个 JS chunk **1.34 MB（gzip 400 KB）**，Vite 报大 chunk 警告 |
 | 自动化测试 | ❌ 前后端均为 **0 个测试** |
 | CI | ❌ 无 `.github/workflows` |
-| 部署形态 | 单用户本地应用；prod 模式单端口（Spring 托管前端 dist） |
+| 部署形态 | 个人单机使用；prod 模式单端口（Spring 托管前端 dist） |
 
-**总体评价**：功能丰富、模块划分直观、Service 层已有一定抽象（如 `StockService` 的时间线审计、`GlobalExceptionHandler` 统一错误格式、`@EntityGraph` 防 N+1），说明已经做过一轮重构。主要短板集中在 **安全配置、测试/CI 缺失、前端大组件与打包体积、数据库演进与备份** 四个方面。
+**总体评价**：功能丰富、模块划分直观、Service 层已有一定抽象（如 `StockService` 的时间线审计、`GlobalExceptionHandler` 统一错误格式、`@EntityGraph` 防 N+1），说明已经做过一轮重构。主要短板集中在 **测试/CI 缺失、前端大组件与打包体积、数据库演进与备份、配置管理** 四个方面。
 
----
+> 注：上表为 2026-11-01 评估时的快照，之后的变化见第 10、11 节。
 
-## 2. 安全（优先级最高）
+### 1.1 对宏观监测模块的影响与防护
 
-### S1 🔴 API Key 硬编码在代码中，且已进入 Git 历史
-- 位置：[application.properties](../../backend/src/main/resources/application.properties#L28-L29)、[StockLookupService.java](../../backend/src/main/java/com/stockcard/service/StockLookupService.java#L40)
-- 问题：`TWELVEDATA_API_KEY`、`EASTMONEY_TOKEN` 以"默认值"形式写死，且已出现在历史提交中（如 `1940d53`）。仓库一旦公开或共享，Key 即泄露。
-- 建议：
-  1. **先到服务商后台轮换（作废）旧 Key**——这是唯一真正有效的补救；
-  2. 删除默认值，改为 `${TWELVEDATA_API_KEY:}`，缺失时功能降级并打日志；
-  3. 补全 `.env.example`（见 E2）；
-  4. 可选：用 `git filter-repo` 清理历史（需协调所有克隆）。
+**两个模块的现状（2026-11-28）**：代码集中在 `frontend/src/features/liquidity/`、`features/market-valuation/` 与后端 `service/liquidity/`、`service/marketvaluation/`、`service/common/`；前端已使用 TanStack Query + CSS Modules，迁移脚本为 V4–V9。
 
-### S2 🔴 `/api/config` 接口返回明文 API Key
-- 位置：[ConfigController.java](../../backend/src/main/java/com/stockcard/controller/ConfigController.java#L27-L34)
-- 问题：同时返回 `twelvedataApiKeyMasked` 和完整的 `twelvedataApiKey`，掩码形同虚设。
-- 建议：GET 只返回掩码值 + `configured: true/false`；前端编辑时只提交新值。
+**安全网与盲区**：
 
-### S3 🔴 外部请求关闭了 TLS 证书校验
-- 位置：[StockLookupService.fetchJsonSkipSsl](../../backend/src/main/java/com/stockcard/service/StockLookupService.java#L60-L73)（用于 Twelve Data 请求，且请求中携带 API Key）
-- 问题：自定义 `X509TrustManager` 信任所有证书，存在中间人攻击风险，Key 可被截获。
-- 建议：删除该方法，改用默认 TLS；若公司网络有代理证书，应把代理 CA 导入 JVM truststore（或通过 `javax.net.ssl.trustStore` 指定），而不是关闭校验。
+| 层面 | 覆盖 | 能发现 |
+|------|------|--------|
+| 后端 | 约 330 个测试（计算、同步、各数据源客户端、Controller） | 接口、算法、同步逻辑被改坏 |
+| 前端逻辑 | 约 100 个纯函数测试（含共享工具） | 数据转换、筛选、格式化被改坏 |
+| 前端界面 | **无组件测试、无 E2E** | **样式 / 布局 / 按钮 / 图表配色变坏无法自动发现** |
 
-### S4 🟠 prod 模式对局域网暴露，且无认证 + H2 Console 开启
-- 位置：[application.properties](../../backend/src/main/resources/application.properties#L14)（`spring.h2.console.enabled=true`）、[start-prod.ps1](../../start-prod.ps1#L142-L146)（未设置 `server.address`）
-- 问题：Spring 默认绑定 `0.0.0.0`，同一网络内任何人都能读写全部数据；H2 Console 使用默认账号 `sa`/空密码，可直接执行 SQL。
-- 建议：
-  - 增加 `server.address=127.0.0.1`（如确需局域网访问再显式放开并加认证）；
-  - 拆分 Spring Profile：`dev` 开 H2 Console，`prod` 关闭；
-  - 若未来需要多设备访问，引入 Spring Security（最简单的 Basic Auth / 单用户密码即可）。
+**两个模块依赖的共享代码（改动时必须回归两个模块）**：
 
-### S5 🟡 CORS 配置与属性脱节
-- 位置：[CorsConfig.java](../../backend/src/main/java/com/stockcard/config/CorsConfig.java#L20)
-- 问题：`app.cors.allowed-origins` 属性定义了却未被使用；代码对 `localhost:*` 全端口 + `allowCredentials(true)` 放行。由于 dev 走 Vite 代理、prod 同源，CORS 实际上基本不需要。
-- 建议：读取配置属性，或在 prod profile 中直接不注册 CORS。
+| 共享点 | 依赖方式 |
+|--------|----------|
+| `App.css` 全局类 | 直接使用 `app-container`、`glass-header`、`header-right`、`icon-btn`、`cancel-btn`、`confirm-btn` |
+| 主题 CSS 变量 | `shared/charts/chartPalette.ts` 读取 `--accent`、`--accent-2`、`--accent-3`、`--danger`、`--text-primary`、`--text-muted`、`--border`、`--border-mid`、`--panel-bg`、`--panel-bg-2` 给图表配色；变量缺失时**静默**退回默认色 |
+| `app/queryClient.ts` 全局默认值 | 两个模块各自设置 `staleTime`，但继承 `refetchOnWindowFocus: false`、`retry: 1` |
+| `api.ts` | Liquidity / Mv 的全部类型与请求函数 |
+| `shared/ui/feedback`、`shared/hooks/useQueryParams`、`useSyncWatcher`、`shared/utils/*` | 直接调用 |
+| `shared/ui/macro/`、`shared/charts/` | 仅这两个模块使用，视为模块自身代码，由宏观优化计划负责 |
+| 后端 `HttpClientConfig`（`liquidityRestTemplate`、`marketValuationRestTemplate`，含代理设置）、`AppConfigService`（FRED Key）、`GlobalExceptionHandler`、Flyway | 直接依赖 |
 
-### S6 🟡 请求体大小无上限
-- 位置：[application.properties](../../backend/src/main/resources/application.properties#L22-L25)（`max-swallow-size=-1`、`max-http-form-post-size=-1`）
-- 问题：根源是编辑器把图片以 base64 内嵌到 HTML（见 F8），导致必须放开限制。
-- 建议：图片统一走 `/api/images` 上传后，把上限收紧到合理值（如 20MB）。
+**逐项风险判断**：
 
-### S7 ⚪ 打印/导出使用 `document.write` 写入用户 HTML
-- 位置：[printExport.ts](../../frontend/src/printExport.ts#L128)、[IndustryChainModal.tsx](../../frontend/src/IndustryChainModal.tsx#L68)
-- 说明：单用户本地场景风险低；但若将来支持导入他人文档/多用户，需引入 `DOMPurify` 做净化。
+| 本计划事项 | 对宏观模块 | 风险 / 防护 |
+|------------|------------|-------------|
+| F4 / F2 其他模块收尾、B2 收尾、B3、B10、D3、F10、E1、E7 | 无影响 | — |
+| F2 拆分 `App.css` | ⚠ 可能改坏界面（测试发现不了） | 上述 6 个全局类与主题变量视为公共 API，保留原名或两边同步迁移；拆分前后对两个模块各 Tab 截图对比 |
+| 修改全局 `queryClient` 默认值 | ⚠ 行为变化（如切回窗口即重拉大量数据） | 不改全局默认值，差异化需求在单个 query 上设置 |
+| B9 升级 Spring Boot / Flyway | ⚠ 影响最大：HTTP 客户端默认实现、超时 API、代理、Flyway V4–V9 | 独立分支；全量 `mvn test` + `LiquidityLiveCanaryTest`；在数据库副本上两个模块各跑一次同步；手动打开两个页面检查 |
+| F7 / E4 OpenAPI | ⚠ 生成类型与手写类型在可空 / 枚举 / Map 上可能不一致，修编译错误时可能改到逻辑 | 先只引入 Swagger 文档；类型生成先在其他模块试点，不替换 Liquidity / Mv 类型 |
+| E5 Prettier / Spotless | 不改变逻辑，但全量格式化会与进行中的宏观开发冲突、破坏 `git blame` | 宏观模块无进行中改动时单独一次提交，并加入 `.git-blame-ignore-revs` |
+| 新增 Flyway 迁移（D4 等） | ⚠ 与宏观计划**版本号冲突会导致应用无法启动** | 新增前查看当前最大版本号（目前 V9） |
+| 第 8 节数据导入导出 | 正面 | 应包含宏观模块中手动维护的数据（手动序列、阈值、周报快照、告警规则） |
+
+**通用验收（凡触及上表共享点的改动）**：`mvn test`、`npm test`、`npm run lint`、`npm run build` 全部通过，并手动打开 `/liquidity`、`/market-valuation` 的每个 Tab 及设置面板，确认无控制台错误、样式与图表配色正常。
 
 ---
 
+## 2. 安全（个人项目，不再单独跟进）
+
+原评估中的 S1–S7 安全项按个人单机使用的定位处理如下，**不再作为独立工作项**：
+
+| 原编号 | 处理 |
+|--------|------|
+| S1 Key 硬编码 | 已移到 `.env`，便于配置，并入 E2；不再要求轮换 Key 或清理 Git 历史 |
+| S2 `/api/config` 明文 Key | 已完成，关闭 |
+| S3 关闭 TLS 校验 | 已删除自定义 TrustManager，作为代码简化并入 B4 |
+| S4 局域网暴露 / H2 Console | 已完成（默认仅本机监听；H2 Console 只在 dev 开启），并入 E3；不引入认证 |
+| S5 CORS | 已完成（仅 dev profile），并入 E3 |
+| S6 请求体上限 | 已完成，作为图片存储优化的配套，并入 F8 / D3 |
+| S7 导出 HTML 净化 | 删除（仅多用户场景需要） |
+
+---
 ## 3. 数据可靠性与数据库演进
 
 ### D1 🟠 依赖 `ddl-auto=update`，没有版本化迁移
 - 位置：[application.properties](../../backend/src/main/resources/application.properties#L12)、[StockClassifierApplication.java](../../backend/src/main/java/com/stockcard/StockClassifierApplication.java#L15-L24)
 - 问题：`update` 不会删除/重命名列，无法做数据迁移，历史遗留字段（如 `Stock.strengthsWeaknessesLegacy`）会一直存在；每次启动都 `findAll()` 跑一遍 `migrateMarket`。
 - 建议：引入 **Flyway**，以当前库结构作为 `V1__baseline.sql`，之后 `ddl-auto=validate`；一次性迁移脚本写成 SQL 迁移而非启动钩子。
+- ⚠ 宏观模块防护：宏观计划也在新增迁移（V4–V9），新增前先查看当前最大版本号，避免重复导致启动失败。
 
 ### D2 🟠 没有备份机制，且数据库文件位于 OneDrive 同步目录
 - 位置：[.gitignore](../../.gitignore#L13-L15) 注释说明 `backend/data` 通过 Junction 链接到 OneDrive
@@ -103,7 +119,7 @@
 
 ### B2 🟠 直接用 Entity 作为请求体，缺少输入校验
 - 位置：[StockController.createStock](../../backend/src/main/java/com/stockcard/controller/StockController.java#L29-L31)、[ValuationController.update](../../backend/src/main/java/com/stockcard/controller/ValuationController.java#L39-L49)
-- 问题：客户端可以直接提交 `id`、`archived`、`categories` 等不应由其设置的字段（mass assignment）；`GlobalExceptionHandler` 处理了 `MethodArgumentNotValidException`，但 **pom 中没有 `spring-boot-starter-validation`**，各处靠手写 `isBlank` 判断。
+- 问题：前端误传或漏传字段时会直接覆盖数据库中的值（如 `id`、`archived`、`categories`、`market` 被意外改写/重置）；`GlobalExceptionHandler` 处理了 `MethodArgumentNotValidException`，但 **pom 中没有 `spring-boot-starter-validation`**，各处靠手写 `isBlank` 判断。
 - 建议：引入 `spring-boot-starter-validation`，为写操作定义 Request DTO（Java `record` + `@NotBlank`/`@Size`/`@Min/@Max`）；Idea/Trade 已有 DTO，可作为模板推广。
 
 ### B3 🟡 Idea / Trade / Research 模块高度重复
@@ -114,6 +130,7 @@
 - 位置：[StockLookupService](../../backend/src/main/java/com/stockcard/service/StockLookupService.java#L37)（`new RestTemplate()` 无超时）、`fetchJsonSkipSsl` 每次新建 `HttpClient`
 - 问题：外部 API 卡住会拖住 Tomcat 线程。
 - 建议：统一使用 Spring 6.1 的 `RestClient`，配置连接/读取超时，作为 Bean 注入；`EarningsCalendarService` 已有超时设置，可以对齐。
+- 顺带：删除 `fetchJsonSkipSsl` 中自定义的"信任所有证书"逻辑（原 S3），改用默认 TLS，减少重复的 `HttpClient` 构建代码。
 
 ### B5 🟡 SSE 线程池无界、无超时、无关闭
 - 位置：[EarningsCalendarController](../../backend/src/main/java/com/stockcard/controller/EarningsCalendarController.java#L26-L36)
@@ -122,7 +139,7 @@
 
 ### B6 🟡 错误处理与日志不一致
 - `StockLookupService` 使用 `java.util.logging`，其余用 SLF4J → 统一 SLF4J。
-- 多处 `catch (Exception e)` 后把 `e.getMessage()` 拼进响应（"查询失败: ..."），既吞掉堆栈又可能暴露内部信息 → 记录日志 + 返回友好消息。
+- 多处 `catch (Exception e)` 后把 `e.getMessage()` 拼进响应（"查询失败: ..."），吞掉了堆栈、不利于排查问题 → 记录日志 + 返回友好消息。
 - `LocalDate.parse` 解析失败抛 `DateTimeParseException`，目前落入通用 500 → 在 `GlobalExceptionHandler` 中归为 400。
 - 409 等错误响应体为空，前端无法显示原因 → 抛业务异常，由全局处理器返回 `{message}`。
 - 访问不存在的路径（如 prod 下的 `/h2-console`）时，`NoResourceFoundException` 被通用处理器捕获，返回 **500** 而非 404 → 增加对应处理。
@@ -135,11 +152,9 @@
   - 多个 CLOB 字段 `LOWER(...) LIKE` 全表扫描，数据量大时会变慢。
 - 建议：补字段 + 转义；中长期可启用 H2 全文索引（`FT_INIT`）或 Lucene。
 
-### B8 ⚪ HTTP 语义不统一
-- 删除接口有的返回 `200`、有的返回 `204`；归档用 `PATCH /archive` 与 `/unarchive` 两个端点。可在引入 OpenAPI（见 E4）时统一规范。
-
 ### B9 🟡 依赖版本
 - Spring Boot 3.2.x 已结束 OSS 支持，建议升级到当前受支持版本（先升 3.5.x，再评估 4.x）。升级前需要先有测试兜底（T1）。
+- ⚠ 宏观模块防护：影响面最大（HTTP 客户端 / 代理 / 超时、Flyway V4–V9），按 [1.1 节](#11-对宏观监测模块的影响与防护) 的 B9 要求验收。
 
 ### B10 ⚪ 列表接口返回完整大字段
 - `GET /api/stocks` 返回每只股票的全部 CLOB（业务、客户、竞争对手……），而列表页只用到少数字段。
@@ -162,6 +177,7 @@
   - 按"容器 + 展示组件 + 自定义 Hook"拆分（如 `useStockFilters`、`useCategoryManager`）；
   - 目录按功能组织：`src/features/stocks/`、`src/features/ideas/`、`src/shared/components/`……；
   - 样式逐步迁移到 CSS Modules（每个组件一个 `.module.css`），新代码先行。
+- ⚠ 宏观模块防护：拆 `App.css` 时保留 `app-container`、`glass-header`、`header-right`、`icon-btn`、`cancel-btn`、`confirm-btn` 与主题变量（或两边同步迁移），拆分前后截图对比两个宏观模块。
 
 ### F3 🟠 无路由、无代码分割，首屏包 1.34 MB
 - 位置：[Root.tsx](../../frontend/src/Root.tsx#L16-L49)
@@ -175,6 +191,7 @@
 ### F4 🟡 数据获取方式原始，存在竞态
 - 例：[App.tsx](../../frontend/src/App.tsx#L111-L145) 的筛选 effect 没有取消机制，快速输入搜索时旧请求可能晚于新请求返回并覆盖结果。
 - 建议：引入 **TanStack Query**（缓存、去重、取消、失效刷新、loading/error 状态一站式解决），可大幅删减各模块的手写 `loading`/`useEffect` 代码。
+- ⚠ 宏观模块防护：迁移其余模块时不修改 `app/queryClient.ts` 的全局默认值，差异化配置写在各自的 query 上。
 
 ### F5 🟡 依赖冗余
 - `@uiw/react-md-editor` 在源码中**未被引用**，可直接移除。
@@ -187,15 +204,18 @@
 ### F7 🟡 前后端类型手工同步
 - [api.ts](../../frontend/src/api.ts) 手写全部接口类型（454 行），后端改字段时容易漏改。
 - 建议：后端引入 `springdoc-openapi`，前端用 `openapi-typescript` 生成类型（同时获得 Swagger UI 文档）。
+- ⚠ 宏观模块防护：先只引入 Swagger 文档；类型生成先在其他模块试点，不替换 Liquidity / Mv 的手写类型。
 
 ### F8 🟡 粘贴图片以 base64 内嵌
 - 位置：[DocEditor.tsx](../../frontend/src/DocEditor.tsx#L255)
 - 问题：文档 HTML 体积暴增，搜索 `LIKE` 也会扫描这些 base64 内容；后端已提供 `/api/images` 上传接口，`DocumentCenterModal` 中也有把 data URL 转上传的逻辑，但未统一。
 - 建议：编辑器粘贴/拖拽时直接上传，内容只保存 `/api/images/{id}`；写一次性迁移把存量 base64 转存。
+- 配套（原 S6）：图片统一上传后，去掉 `max-swallow-size=-1` 等无上限配置，把请求体上限收紧到合理值（如 20MB），避免误操作提交超大内容。
 
-### F9 ⚪ 可访问性与细节
-- 弹窗缺少焦点陷阱、`aria-modal`、`role="dialog"`；可考虑使用原生 `<dialog>` 或成熟的无样式组件库（Radix UI）。
-- [DocEditor.tsx](../../frontend/src/DocEditor.tsx#L15) 存在 `any` 类型。
+### F10 🟡 编辑器升级（计划外，已完成）
+- 背景：初版评估未列入，2026-11-21 随阶段 3 一起完成，详见 [变更记录](#2026-11-21--编辑器升级计划外)。
+- 内容：表格、可调整大小的图片、KaTeX 公式；粘贴模式（自动 / 富文本 / Markdown）与 Copilot 回答粘贴清洗；⋯ 菜单的一键修复操作。粘贴逻辑抽到 `src/editor/paste/` 纯函数并带剪贴板样本回归测试。
+- 后续：`DocEditor.tsx` 仍有约 570 行，可在 F2 中继续把工具栏、⋯ 菜单拆成独立组件。
 
 ---
 
@@ -217,7 +237,7 @@
 - 新增 GitHub Actions：
   - backend：`mvn -B verify`
   - frontend：`npm ci && npm run lint && npm run build && npm test`
-- 配合 Dependabot/Renovate 自动升级依赖。
+- 可选：配合 Dependabot/Renovate 让依赖保持新版本。
 
 ---
 
@@ -226,21 +246,23 @@
 ### E1 🟡 README 过时且内容错位
 - [README.md](../../README.md) 写的是 "React 18"（实际 19）；大量篇幅是 `DocEditor.tsx` 的旧版源码拷贝（已与当前实现不一致）；缺少：项目简介/截图、快速开始、目录结构、环境变量、dev/prod 启动方式、数据备份说明。
 - 建议：README 聚焦"是什么 + 怎么跑"；JSON 导入格式、编辑器实现等迁移到 `docs/` 下独立文档。
+- 进展（2026-11-28）：技术栈版本、配置与启动、测试、备份、Flyway 等章节已补齐；「富文本编辑器实现」中过时的 `DocEditor.tsx` / 后端 Java / CSS 源码拷贝已替换为代码结构说明。剩余：项目简介 / 截图，以及把长篇实现说明迁到 `docs/`。
+- 完成（2026-11-29）：见 [变更记录](#2026-11-29--阶段-4-4readme-与脚本说明e1--e7)。截图未加（需要有代表性的真实数据，留待你按需补充）。
 
 ### E2 🟡 `.env.example` 不完整
 - 目前只有 `FMP_API_KEY`，缺少 `TWELVEDATA_API_KEY`、`EASTMONEY_TOKEN`、`DB_USERNAME`/`DB_PASSWORD`、`BACKEND_PORT` 等。
+- 同时把代码中写死的 `TWELVEDATA_API_KEY`、`EASTMONEY_TOKEN` 默认值移到 `.env`（原 S1），换 Key 时不用改代码。
 
 ### E3 🟡 配置分环境
 - 使用 `application-dev.properties` / `application-prod.properties`，由启动脚本传 `--spring.profiles.active=prod`；把 H2 Console、DevTools、CORS、`server.address` 等差异收敛到 profile 中。
+- 其中（原 S4 / S5）：H2 Console 只在 dev 开启；prod 同源访问，不注册 CORS；默认只监听本机。
 
 ### E4 ⚪ API 文档
 - 引入 `springdoc-openapi`，自动生成 Swagger UI（与 F7 共用）。
 
 ### E5 ⚪ 代码风格统一
 - 前端加 Prettier；后端加 Spotless（google-java-format 或 palantir）；根目录加 `.editorconfig`。
-
-### E6 ⚪ 提交规范
-- 近期提交信息多为 `commit`、`chore: sync from ...`，难以回溯。建议采用 Conventional Commits（`feat:`/`fix:`/`refactor:`），并以小步提交为主。
+- ⚠ 宏观模块防护：在宏观模块没有进行中改动时单独一次提交全量格式化，并把该提交加入 `.git-blame-ignore-revs`。
 
 ### E7 ⚪ 脚本说明
 - `scripts/` 下有两个估值抓取脚本：`fetch-valuations.mjs`（FMP API）与 `fetch_valuations.py`（stockanalysis.com 抓取），数据源不同但输出格式相同，建议在 `scripts/README.md` 中说明各自适用场景，或保留一个。
@@ -252,7 +274,7 @@
 以下不是缺陷，而是基于现有模块的增值方向，供后续讨论：
 
 1. **全局搜索 / 命令面板**（`Ctrl+K`）：跨股票、研报、Idea、交易、日历统一搜索并跳转（依赖 F3 路由）。
-2. **数据导入导出**：一键导出全部数据为 JSON/Markdown 压缩包，既是备份也便于迁移（配合 D2）。
+2. **数据导入导出**：一键导出全部数据为 JSON/Markdown 压缩包，既是备份也便于迁移（配合 D2）。应包含宏观模块中手动维护的数据（手动序列、阈值、周报快照、告警规则）。
 3. **行情数据联动**：在股票卡片上显示最新价格、估值分位，与 `ValuationModule` 打通。
 4. **标签/分类统计看板**：按分类、研究价值星级、市场统计股票分布与近期活跃度（时间线数据已具备）。
 5. **提醒能力**：财报日历、市场事件临近时在首页提醒。
@@ -261,15 +283,13 @@
 
 ## 9. 分阶段优化路线图
 
-> 原则：**先止血（安全）→ 再建安全网（测试/CI）→ 然后重构 → 最后做性能与体验**。每个阶段结束都应保持可运行、可回滚。
+> 原则：**先建安全网（测试 / CI / 备份）→ 然后重构 → 最后做性能与体验**。每个阶段结束都应保持可运行、可回滚。
 
-### 阶段 0：安全止血（约 0.5 天）
+### 阶段 0：配置整理（已完成）
 | 编号 | 事项 |
 |------|------|
-| S1 | 轮换 API Key，移除代码中的默认值，补全 `.env.example`（E2） |
-| S2 | `/api/config` 不再返回明文 Key |
-| S3 | 删除"信任所有证书"的请求方式 |
-| S4 | `server.address=127.0.0.1`，prod 关闭 H2 Console |
+| E2 | Key 移到 `.env`，补全 `.env.example` |
+| E3（部分） | 默认只监听本机，prod 关闭 H2 Console |
 
 ### 阶段 1：建立质量基线（约 1–2 天）
 | 编号 | 事项 |
@@ -301,15 +321,22 @@
 | F2 | 拆分大组件、按功能组织目录、样式模块化 |
 | F8 | 图片统一上传 + 存量迁移 |
 
-### 阶段 4：持续演进（按需）
-| 编号 | 事项 |
-|------|------|
-| B9 | 升级 Spring Boot |
-| B3 | 抽象 Idea/Trade 等重复模块 |
-| F7 / E4 | OpenAPI 文档与类型生成 |
-| B10 / D3 | 列表摘要 DTO、附件落盘 |
-| E1 / E5 / E6 / E7 | 文档、代码风格、提交规范 |
-| 第 8 节 | 产品功能增强 |
+### 阶段 4：收尾与持续演进（按顺序）
+
+先做对宏观模块无影响的事项，⚠ 项放后面并按 [1.1 节](#11-对宏观监测模块的影响与防护) 的防护要求验收。
+
+| 顺序 | 编号 | 事项 | 宏观模块 |
+|------|------|------|----------|
+| 1 | F4 / F2 | 其余模块（Idea / 交易 / 研报 / 日历等）改用 TanStack Query、拆分大组件；含 F10 后续的 `DocEditor.tsx` 拆分（2026-11-29：✅ 完成——全部模块已迁移，`DocEditor.tsx` 已拆分） | 无影响（不改全局 `queryClient`） |
+| 2 | B2 | 研报 / 产业链 / 日历 / 技术周期写接口改用 DTO + 校验（2026-11-29：✅ 完成） | 无影响 |
+| 3 | D4 | 删除级联（外键或测试兜底）（2026-11-29：✅ 完成，V10） | 无影响（注意迁移版本号） |
+| 4 | E1 / E7 | README 补简介、长篇说明迁到 `docs/`；脚本说明（2026-11-29：✅ 完成） | 无影响 |
+| 5 | B10 | 股票列表摘要 DTO | 无影响 |
+| 6 | F2 | `App.css` 拆分为 CSS Modules | ⚠ |
+| 7 | B9 | 升级 Spring Boot | ⚠ |
+| 8 | E5 | 代码风格工具 | ⚠ |
+| 9 | F7 / E4 | OpenAPI 文档与类型生成 | ⚠ |
+| 按需 | B3 / D3 / 第 8 节 | 重复模块抽象、附件落盘、产品功能 | 无影响（导入导出需包含宏观数据） |
 
 ---
 
@@ -317,52 +344,47 @@
 
 状态：⬜ 未开始 ／ 🔄 进行中 ／ ✅ 完成 ／ ⏸ 暂缓
 
+> 原 S1–S7 安全项、B8（HTTP 语义统一）、F9（可访问性）、E6（提交规范）已按个人项目定位移除，处理方式见 [第 2 节](#2-安全个人项目不再单独跟进)。
+
 | 编号 | 标题 | 优先级 | 阶段 | 状态 |
 |------|------|--------|------|------|
-| S1 | API Key 移出代码并轮换 | 🔴 | 0 | 🔄 代码已完成；待你在 Twelve Data 后台轮换 Key |
-| S2 | `/api/config` 不返回明文 Key | 🔴 | 0 | ✅ |
-| S3 | 移除关闭 TLS 校验的请求 | 🔴 | 0 | ✅ |
-| S4 | 仅本机监听 + prod 关闭 H2 Console | 🟠 | 0 | ✅ |
-| S5 | CORS 配置收敛 | 🟡 | 2 | ✅ 仅 dev profile，读取配置 |
-| S6 | 收紧请求体上限 | 🟡 | 3 | ✅ JSON 10MB / 上传 20MB |
-| S7 | 导出 HTML 净化 | ⚪ | 4 | ⬜ |
 | D1 | Flyway 迁移 | 🟠 | 2 | ✅ V1 基线 + V2；已用真实库副本验证 |
 | D2 | 数据库备份 | 🟠 | 1 | ✅ |
 | D3 | 二进制内容存储优化 | 🟡 | 4 | ⬜ |
-| D4 | 删除级联 | ⚪ | 2 | ⬜ |
+| D4 | 删除级联 | ⚪ | 2 | ✅ V10 外键 `ON DELETE CASCADE` + `SchemaForeignKeysTest` 防遗漏 |
 | B1 | 分层规整 | 🟠 | 2 | ✅ |
-| B2 | DTO + 校验 | 🟠 | 2 | ✅ 核心写接口；研报/产业链/日历/技术周期待补 |
-| B3 | 重复模块抽象 | 🟡 | 4 | ⬜ |
+| B2 | DTO + 校验 | 🟠 | 2 | ✅ 股票 / 分类 / 文档 / 财报 / 估值 / Idea / 交易 / 研报 / 产业链 / 日历 / 技术周期 |
+| B3 | 重复模块抽象 | 🟡 | 4 | 🔄 前端 Idea / 交易已共用 `features/docs`；后端未动 |
 | B4 | HTTP 客户端超时 | 🟡 | 2 | ✅ |
 | B5 | SSE 线程池治理 | 🟡 | 2 | ✅ |
 | B6 | 日志与异常统一 | 🟡 | 2 | ✅ |
 | B7 | 搜索修正 | 🟡 | 2 | ✅（全文索引留待数据量增大时） |
-| B8 | HTTP 语义统一 | ⚪ | 4 | ⬜ |
 | B9 | 升级 Spring Boot | 🟡 | 4 | ⬜ |
 | B10 | 列表摘要 DTO | ⚪ | 4 | ⬜ |
 | F1 | 修复 ESLint | 🟠 | 1 | ✅ 0 问题，未使用 eslint-disable |
-| F2 | 拆分大组件 / 样式模块化 | 🟠 | 3 | 🔄 股票页、估值模块已拆分；其余模块与 App.css 逐步迁移 |
+| F2 | 拆分大组件 / 样式模块化 | 🟠 | 3 | 🔄 组件拆分完成（全部业务模块 + `DocEditor`）；剩 App.css 拆为 CSS Modules（阶段 4 第 6 项） |
 | F3 | 路由 + 懒加载 + 分包 | 🟠 | 3 | ✅ 首屏 JS gzip 400KB → 约 93KB |
-| F4 | TanStack Query | 🟡 | 3 | ✅ 股票列表、分类、时间线、估值；其余模块待迁移 |
+| F4 | TanStack Query | 🟡 | 3 | ✅ 股票列表、分类、时间线、估值、Idea（含附件 / 评论 / 归档）、交易、研报、市场日历、技术周期、财报日历（含笔记；SSE 拉取结果直接写入缓存）——全部模块完成 |
 | F5 | 清理冗余依赖 | 🟡 | 3 | ✅ |
 | F6 | Toast / ConfirmDialog | 🟡 | 3 | ✅ 已无 window.alert / confirm |
 | F7 | OpenAPI 类型生成 | 🟡 | 4 | ⬜ |
-| F8 | 图片统一上传 | 🟡 | 3 | ✅ 含存量迁移 V3 |
-| F9 | 可访问性 | ⚪ | 4 | ⬜ |
-| T1 | 后端测试 | 🔴 | 1 | ✅ 66 个测试（持续补充） |
-| T2 | 前端测试 | 🟠 | 1 | ✅ 71 个测试（含 hook / 组件测试，jsdom） |
+| F8 | 图片统一上传 + 收紧请求体上限 | 🟡 | 3 | ✅ 含存量迁移 V3；JSON 10MB / 上传 20MB |
+| F10 | 编辑器升级（计划外） | 🟡 | 3 | ✅ 表格 / 公式 / 可调图片 / 粘贴模式与修复菜单 |
+| T1 | 后端测试 | 🔴 | 1 | ✅ 441 个测试（含宏观模块；持续补充） |
+| T2 | 前端测试 | 🟠 | 1 | ✅ 252 个测试（含 hook / 组件测试，jsdom） |
 | T3 | CI | 🟠 | 1 | ✅ GitHub Actions + Dependabot |
-| E1 | README 重写 | 🟡 | 4 | ⬜ |
-| E2 | `.env.example` 补全 | 🟡 | 0 | ✅ |
-| E3 | 分环境配置 | 🟡 | 2 | ✅ dev：H2 Console + CORS |
+| E1 | README 重写 | 🟡 | 4 | ✅ 简介 + 模块总览 + 快速开始；长篇说明迁到 `docs/`（428 → 约 140 行） |
+| E2 | `.env.example` 补全，Key 移出代码 | 🟡 | 0 | ✅ |
+| E3 | 分环境配置 | 🟡 | 2 | ✅ dev：H2 Console + CORS；默认仅本机监听 |
 | E4 | API 文档 | ⚪ | 4 | ⬜ |
 | E5 | 代码风格工具 | ⚪ | 4 | ⬜ |
-| E6 | 提交规范 | ⚪ | 4 | ⬜ |
-| E7 | 脚本说明 | ⚪ | 4 | ⬜ |
+| E7 | 脚本说明 | ⚪ | 4 | ✅ `scripts/README.md`（两个脚本的数据源、字段覆盖与组合用法） |
 
 ---
 
 ## 11. 变更记录
+
+> 以下为历史记录，保留当时的描述。2026-11-28 起项目按个人单机工具定位调整，记录中涉及安全 / 多人访问的待办（如轮换 Key、清理 Git 历史、处理 npm audit 提示）不再跟进。
 
 ### 2026-11-01 · 阶段 0：安全止血
 
@@ -377,10 +399,6 @@
 
 **验证**：后端打包通过；以临时数据库启动验证——仅监听 `127.0.0.1`、局域网 IP 访问被拒；配置接口不再含明文；保存/清除 Key 流程正确；EastMoney 与 Twelve Data 查询正常；默认 profile 下 H2 Console 不可用，`dev` profile 下返回 200；`tsc -b` 与改动文件 ESLint 通过；首页设置面板界面检查正常。
 
-**待你手动完成**：
-1. 登录 Twelve Data 后台**作废并重新生成 API Key**，填入本地 `.env`（或首页设置面板）。旧 Key 已在 Git 历史中，仅删除代码无法撤回泄露。
-2. EastMoney token 是东方财富网页端公开使用的 token，风险较低，已一并移入 `.env`。
-3. 如果仓库曾经/将会公开，可考虑用 `git filter-repo` 清理历史中的旧 Key。
 ### 2026-11-01 · 阶段 1：建立质量基线
 
 | 编号 | 改动 | 涉及文件 |
@@ -401,7 +419,7 @@
 3. 财报日历：点刷新后仍会自动选中当月最近的有数据日期。
 4. 新增股票弹窗：打开时表单重置，输入代码/名称时联想建议正常（250ms 防抖）。
 
-**备注**：`npm install` 时 npm audit 报告了若干既有依赖漏洞提示，留待阶段 4 依赖升级（B9/Dependabot）统一处理。
+**备注**：`npm install` 时 npm audit 报告的既有依赖提示不单独处理，随阶段 4 依赖升级（B9）顺带更新。
 
 ### 2026-11-01 · 阶段 2：后端加固
 
@@ -464,3 +482,143 @@
 1. 本阶段新增 Flyway 迁移 V3，首次用新版本启动会扫描所有富文本字段并转存内嵌图片（数据量大时启动会稍慢一次）。启动前建议先运行一次 `backup-db.cmd`。
 2. 依赖有变化，拉取后请在 `frontend/` 下执行 `npm ci`。
 3. 仍待后续迁移：其余模块（Idea / 交易 / 研报 / 日历等）的数据请求改用 TanStack Query、大组件继续拆分、`App.css` 按组件拆为 CSS Modules。
+
+### 2026-11-21 · 编辑器升级（计划外）
+
+不在初版评估中，与阶段 3 同期完成，记为 F10。粘贴处理逻辑移植自 AI Knowledge Vault。
+
+| 方面 | 改动 | 涉及文件 |
+|------|------|----------|
+| 新增内容类型 | 表格（Table / TableRow / TableHeader / TableCell）；`ResizableImage` 可拖动调整图片大小；`FixedInlineMath` / `FixedBlockMath` 行内与块级 KaTeX 公式 | `DocEditor.tsx`、`editor/extensions/*` |
+| 粘贴模式 | 工具栏「粘贴为：自动 / 富文本 / Markdown」，全局记忆在 localStorage `stock-card-paste-mode`。自动模式下纯文本含代码块或为 Markdown 源码时按 Markdown 渲染，否则保留富文本；粘贴后可一键重新解析 | `editor/pasteMode.ts`、`editor/paste/markdown.ts` |
+| Copilot 回答粘贴 | 清洗多余空行与噪声；KaTeX 公式直接转为公式节点；记录 Markdown 卡片截图的源码（`data-markdown-source`） | `editor/paste/copilot.ts`、`editor/paste/markdownCards.ts` |
+| ⋯ 菜单（均可一步撤销） | 渲染代码块、渲染 `$…$` 公式（跳过价格）、修复损坏的代码块、图片转为 Markdown | `editor/paste/docOps.ts` |
+| 测试 | 粘贴纯函数单测 + `editor/paste/__fixtures__/` 下 12 组真实剪贴板样本的回归测试（`npx vitest run src/editor/paste/fixtures`） | `editor/paste/*.test.ts(x)` |
+| 文档 | README「粘贴处理」章节；2026-11-28 将 README 中过时的编辑器 / 后端 / CSS 源码拷贝替换为代码结构说明（E1 部分完成） | `README.md` |
+### 2026-11-28 · 阶段 4-1：Idea / 交易模块迁移到 TanStack Query 并拆分
+
+两个模块原本各自约 750 / 480 行，结构几乎一致（文件夹 + 列表 + 防抖搜索 + 子分类 / 星级筛选 + 读写弹窗），且都手写 `useEffect` 取数。本次抽出共用层 `features/docs/`，两个模块改为在其上组装。
+
+| 编号 | 改动 | 涉及文件 |
+|------|------|----------|
+| F4 | 文件夹列表、每个搜索关键字、归档列表、分类各为独立 query（`[scope, 'items', …]` / `[scope, 'categories']`），**旧关键字的慢响应不会再覆盖新结果**，被取代的请求会被 abort；写操作后按需失效重取或直接改缓存（评分）。Idea 的附件 / 评论也改用 query，编辑弹窗与阅读弹窗共享同一份缓存。相关读接口新增 `signal` 参数 | `features/docs/useDocCollection.ts`、`features/ideas/ideaQueries.ts`、`features/trades/tradeSource.ts`、`api.ts` |
+| F2 / B3（前端） | 新增 `features/docs/`：`docQueries.ts`（key、纯函数筛选、文件夹名解析）、`useDocBrowser`（文件夹 / 搜索 / 星级 / 子分类状态）、`useDocModal`（读写弹窗与表单）、`useDocActions`（分类增删改、评分、删除、拖拽移动、保存）、`DocListParts.tsx`（列表行、加载 / 空状态、编辑弹窗的分类字段）。`IdeaModule` 751 → 约 300 行、`TradeModule` 482 → 约 200 行；附件区拆为 `IdeaAttachmentsSection`。模块移到 `features/ideas/`、`features/trades/` | `features/docs/*`、`features/ideas/*`、`features/trades/*`、`Root.tsx` |
+
+**行为变化（有意为之）**：
+1. 输入搜索词后的防抖期间即显示「搜索中…」，不再短暂闪出「无匹配」或上一个关键字的结果。
+2. 全局搜索不再被隐藏的子分类筛选影响（之前在某个子分类下搜索，会悄悄只在该子分类内过滤）。
+3. 保存 / 删除后保留当前子分类；若该子分类已无条目，自动回到「全部」。
+4. 重命名文件夹后，列表中条目的文件夹标签同步更新；拖拽移动、归档 / 恢复失败时会 Toast 提示（之前静默失败）。
+5. 归档中心的 Idea 视图不再额外请求活跃 Idea 列表。
+
+**验证**：`npm run lint` 0 问题、`tsc -b`、`npm test` 233/233（新增 `docQueries.test.ts`、`useDocCollection.test.tsx`：关键字竞态与 abort、搜索不受子分类影响、子分类消失后回退「全部」）、`npm run build` 通过（`IdeaModule` chunk gzip 4.8 KB、`TradeModule` 2.2 KB）。隔离环境冒烟（jar 18085 + 临时库、Vite 15173，未触碰 dev 进程）：交易——文件夹切换、子分类、评分、防抖期间「搜索中…」、全局搜索、新增（默认文件夹 / 子分类、标题校验、自动建文件夹）、保存后进入阅读态、Esc 关闭、拖拽移动、删除非空文件夹 409 Toast、确认删除；Idea——评论、上传附件、编辑后阅读弹窗显示附件与评论、从弹窗归档、归档中心查看与单条恢复、整个文件夹归档与恢复。
+
+**下一步**：按同一模式迁移研报（`ResearchModule.tsx` 603 行，可复用 `features/docs` 的列表 / 弹窗部件），然后是日历 / 技术周期，最后拆 `DocEditor.tsx`。
+
+### 2026-11-28 · 阶段 4-1（续）：研报模块迁移
+
+研报与 Idea / 交易的差异较大（行业为必选且用下拉切换、表单含来源 / 报告日期 / 分类、无评分输入、搜索在前端过滤、接口路径带行业 id），因此不强行套用 `DocSource`，而是单独建 `features/research/researchQueries.ts`，沿用相同的 key 布局（`['research', 'items', …]` / `['research', 'categories']`）。
+
+| 编号 | 改动 | 涉及文件 |
+|------|------|----------|
+| F4 | 行业列表、各行业 / 全部研报、归档研报改为 query；写操作统一放在 `useResearchApi`，按影响范围失效（行业改名 / 归档 / 恢复同时刷新研报列表，因为研报带行业名），评分直接改缓存。读接口新增 `signal` 参数 | `features/research/researchQueries.ts`、`api.ts` |
+| F2 | `ResearchModule.tsx` 603 → 371 行，移到 `features/research/`；编辑弹窗的来源 / 日期 / 分类 / 行业字段拆为 `ReportMetaFields`；筛选逻辑抽为纯函数 `filterReports` / `reportCategoryOptions` | `features/research/*`、`Root.tsx` |
+| 共用 | `useDocModal` 泛化为 `useEditableModal<T, F>(config)`（表单形状与「条目 → 表单」映射作为参数），`useDocModal` 保留为 Idea / 交易的封装；`editItem` 现在也可从列表直接打开编辑 | `features/docs/useDocModal.ts` |
+
+**行为变化（有意为之）**：
+1. 归档 / 恢复整个行业后，「全部研报」列表同步刷新（之前仍显示已归档行业的研报，需手动切换）。
+2. 新增研报时不再显示无效的「所属行业」下拉（新研报总是建在当前行业；之前该下拉显示的是上一次编辑的值且被忽略）。
+3. 单篇归档 / 恢复失败会 Toast 提示（之前静默失败）。
+4. 保存 / 删除后保留当前分类筛选；若该分类已无研报，自动回到「全部」。
+
+**验证**：`npm run lint` 0 问题、`tsc -b`、`npm test` 236/236（新增 `researchQueries.test.ts`）、`npm run build` 通过（`ResearchModule` chunk gzip 4.2 KB）。隔离环境冒烟：全部 / 单行业列表、分类筛选、本地搜索（来源）、评分、新增（标题校验、默认分类）、保存后阅读态、编辑中改行业即移动、行内 ✎ 直接编辑与取消回阅读态、拖拽到其他行业、删除非空行业 409 Toast、单篇归档、整个行业归档后侧栏与「全部」同步、归档中心按行业筛选与再次点击取消、单篇恢复后侧栏收起空行业；交易模块读 → 编辑 → 保存回归正常。
+
+**下一步**：日历（`CalendarModule.tsx` 627 行）与技术周期（`TechCycleModule.tsx` 618 行）迁移到 Query 并拆分，然后拆 `DocEditor.tsx`。
+
+### 2026-11-28 · 阶段 4-1（续）：市场日历、技术周期迁移
+
+| 编号 | 改动 | 涉及文件 |
+|------|------|----------|
+| F4 | 日历按月 query（`['market-events', year, month]`）；写操作后同时失效流动性 / 市场估值图表叠加的事件（key 为 `[<模块>, 'events', from, to]`，用 predicate 匹配，未修改宏观模块代码），宏观图表上的事件标记不再过期。技术周期的周期列表与各周期阶段改为 query。相关读接口新增 `signal` | `features/calendar/calendarQueries.ts`、`features/techcycle/techCycleQueries.ts`、`api.ts` |
+| F2 | `CalendarModule.tsx` 627 → 172 行：`MonthGrid`、`DayEventsPanel`、`EventModal`、`ImportModal`，纯函数 `calendarUtils.ts`（月历网格、跨年翻月、按日分组、JSON 导入校验）。`TechCycleModule.tsx` 618 → 191 行：`Timeline`、`PhaseModal`、`CycleModal`，纯函数 `techCycleUtils.ts`（时间轴布局、阶段表单校验与转换）。两模块移到 `features/calendar/`、`features/techcycle/` | `features/calendar/*`、`features/techcycle/*`、`Root.tsx` |
+| 共用 | 新增 `useConfirmDiscard`（「有未保存的内容，确定要放弃并关闭？」），日历 / 技术周期的 4 个弹窗共用，替代各自重复的常量与逻辑 | `shared/ui/feedback/useFeedback.ts` |
+
+**行为变化（有意为之）**：
+1. 日历从其他月份点「今天」时会选中今天并打开侧栏（之前因翻月重置逻辑，选中状态被立即清掉）。
+2. 日历 / 技术周期的新增、编辑、删除失败时 Toast 提示并保持弹窗打开（之前未处理的异常会让弹窗无反应）。
+3. 技术周期「删除阶段」增加确认对话框（之前点击即删除）。
+4. 阶段表单在结束早于开始时显示提示，且同一年内结束季度早于开始季度也会拦截（之前只比较年份，且不提示原因）。
+
+**验证**：`npm run lint` 0 问题、`tsc -b`、`npm test` 245/245（新增 `calendarUtils.test.ts`、`techCycleUtils.test.ts`）、`npm run build` 通过（日历 chunk gzip 4.7 KB、技术周期 4.2 KB）。隔离环境冒烟：日历——格子显示事件、选中日侧栏、侧栏添加（默认日期）、编辑、两步删除、翻月清除选中、跨月点「今天」保留选中、导入错误提示、「更新」模式替换当天事件并显示「导入 1 条，跳过 1 条」、遮罩点击放弃确认；技术周期——时间轴条位置 / 年份刻度 / 今天线 / 备注卡片、新增阶段的日期校验提示、编辑、删除阶段确认、周期新增 / 编辑 / 两步删除（不影响当前选中周期）。
+
+**下一步**：财报日历（`EarningsCalendarModule.tsx` 496 行，手动取数 + SSE 刷新）迁移到 Query，再拆分 `DocEditor.tsx`（工具栏、⋯ 菜单独立为组件），完成阶段 4 第 1 项；之后进入第 2 项（研报 / 产业链 / 日历 / 技术周期写接口改用 DTO + 校验）。
+
+### 2026-11-29 · 阶段 4-1 收尾：财报日历迁移、`DocEditor` 拆分
+
+| 编号 | 改动 | 涉及文件 |
+|------|------|----------|
+| F4 | 财报日历数据与笔记改为 query；「拉取本月数据」的 SSE 流封装为 `useEarningsRefresh`，完成消息里的完整日历直接写入 query 缓存；组件卸载时关闭 SSE 连接与定时器（之前离开页面后连接仍会继续）。笔记每次打开都取最新内容（`staleTime: 0`），保存后清除缓存。读接口新增 `signal` | `features/earnings/earningsQueries.ts`、`api.ts` |
+| F2 | `EarningsCalendarModule.tsx` 496 → 150 行，移到 `features/earnings/`（含样式文件）：`EarningsGrid`、`EarningsDetailPanel`（含 EPS / 时间徽章）、`NoteModal`（加载与编辑拆成两层，编辑草稿只在加载完成后初始化一次）、`htmlPreview.ts`；纯函数 `earningsUtils.ts`（跨年翻月、当月板块、板块筛选、最近日期自动选中、EPS Beat/Miss 判定） | `features/earnings/*`、`Root.tsx` |
+| F2 / F10 | `DocEditor.tsx` 568 → 250 行，只保留编辑器配置与粘贴分流：粘贴后的两类提示（重新解析、渲染 Copilot 代码块）的状态机抽为 `editor/usePasteOffers.ts`；⋯ 菜单的修复操作抽为 `editor/moreMenuActions.ts`（打开时扫描文档计数）；`EditorToolbar` / `PasteModeSwitch` / `PasteHintBar` / `MoreMenu` 独立为组件；剪贴板纯函数移到 `editor/paste/clipboard.ts`。DOM 结构、类名、`data-action` 均不变 | `DocEditor.tsx`、`editor/*` |
+
+**行为变化（有意为之）**：
+1. 财报日历点「↻ 刷新」时保留当前页面（月份、选中日期、板块筛选），后台重取数据，不再整页闪成「加载中…」并重置选中日期；自动选中最近日期只在首次加载时进行。
+2. 离开财报日历页面时，进行中的「拉取本月数据」SSE 连接会被关闭（后端照常完成拉取，回到页面后点刷新即可看到结果）。
+
+**验证**：`npm run lint` 0 问题（拆出的 hook 受更严格的 React Compiler 规则检查，已改为通过 setter 同步 ref、以渲染期调整代替 effect 内 setState，未使用 eslint-disable）、`tsc -b`、`npm test` 252/252（新增 `earningsUtils.test.ts`；编辑器 12 组真实剪贴板回归样本全部通过）、`npm run build` 通过。隔离环境冒烟（日历数据与 SSE 流用浏览器拦截模拟，笔记走真实后端）：首次加载自动选中最近日期、板块筛选、EPS Beat/Miss 徽章、SSE 进度 → 完成后网格出现新日期、2 秒后进度条消失、翻月；笔记弹窗中加粗、插入表格后出现行列按钮、⋯ 菜单打开 / 点外部关闭、粘贴 Markdown 出现「格式丢了？」提示、保存后重新打开内容一致。
+
+**阶段 4 第 1 项完成。下一步**：第 2 项——研报 / 产业链 / 日历 / 技术周期写接口改用 Request DTO + Bean Validation（后端）。
+
+### 2026-11-29 · 阶段 4-2：研报 / 产业链 / 日历 / 技术周期写接口 DTO + 校验
+
+| 编号 | 改动 | 涉及文件 |
+|------|------|----------|
+| B2 | 新增请求 DTO（Java record + Bean Validation）：`SectorRequest`、`SectorReportRequest`、`RatingRequest`、`MoveRequest`、`MarketEventRequest`、`TechCycleRequest`、`TechCyclePhaseRequest`、`IndustryChainRequest`，替换控制器里直接接收的实体与松散的 `@Data` 载荷类，以及手写的 `isBlank` 判断。长度上限与表结构一致；枚举字段（事件重要程度 `HIGH/MEDIUM/LOW`、阶段类型）用 `@Pattern` 校验；阶段的「结束不早于开始」按季度比较（缺省开始季度视为 Q1、结束季度视为 Q4，与前端一致）；`sortOrder` 缺省为 0 | `dto/*`、`ResearchController.java`、`MarketEventController.java`、`TechCycleController.java`、`IndustryChainController.java` |
+| B2（批量赋值） | 市场事件、技术周期、阶段原先直接以实体接收请求体：客户端带上 `id` 时 `save()` 会**覆盖另一条记录**，`createdAt` 也可被改写。现在这些字段不在 DTO 中，一律由服务端决定 | 同上 |
+| B6 | 研报「行业名重复」「行业下仍有研报无法删除」的 409 改为带 `message` 的统一 JSON（之前响应体为空）；所有校验失败返回 400 + 字段名 | `ResearchController.java` |
+| 修复 | 技术周期：在不存在的周期下创建阶段返回 404（之前会写入孤儿行）；删除阶段校验其所属周期（之前忽略 URL 中的周期 id，任何阶段都能被删除），不匹配返回 404 | `TechCycleService.java`、`TechCycleController.java` |
+
+**行为变化**：
+1. 研报行业改名为空白时返回 400（之前静默忽略并返回 200）；更新研报时标题必填（之前为空时保留旧标题）。前端在这两处本就会先拦截，界面上无差别。
+2. 超长字段由「数据库约束失败（字段缺失或超长）」变为指明字段名的 400。
+
+**验证**：`mvn test` **437/437**（新增 `WriteRequestValidationTest` 12 个用例：客户端 `id` / `createdAt` / `stockId` 被忽略、标题去空格、枚举与季度范围、同年季度倒序、未知周期 404、跨周期删除 404、重复行业 409 带消息、行业下有研报 409 带消息、研报字段长度与评分范围、移动缺目标 400；`TechCycleServiceTest` 2 个用例走真实 H2）。隔离环境（源码运行后端于 18085 + 临时库，未改动 `target/` 下的 jar，未触碰 dev 进程）用前端真实请求走通：研报新增行业 / 新增 / 编辑中改行业 / 评分 / 拖拽移动；日历新建 / 编辑重要程度 / JSON 导入；技术周期新增阶段（带季度）/ 编辑描述 / 编辑周期；个股产业链新增。另用 `curl` 确认错误响应体：阶段倒序、未知周期 404、非法重要程度、重复行业 409、产业链标题超长。
+
+**下一步**：阶段 4 第 3 项——D4 删除级联（外键 `ON DELETE CASCADE` 或测试兜底，注意 Flyway 版本号接在 V9 之后）。
+
+### 2026-11-29 · 阶段 4-3：删除级联（D4）
+
+两种方案都做：数据库外键负责「删得干净」，结构测试负责「以后不会漏加」。
+
+| 编号 | 改动 | 涉及文件 |
+|------|------|----------|
+| D4 | Flyway `V10__cascade_child_rows.sql`：为 6 个原本没有外键的子表加 `ON DELETE CASCADE` 外键——股票 → 文档 / 产业链 / 财报，Idea → 评论 / 附件，技术周期 → 阶段。加约束前先删除父记录已不存在的孤儿行（界面上本就看不到，且会导致加约束失败）。`stock_timeline` 刻意不加外键：它是审计日志，删除股票后仍需保留 | `db/migration/V10__cascade_child_rows.sql` |
+| D4 | `StockService.delete`、`IdeaService.delete`、`TechCycleService.deleteCycle` 去掉手工逐表删除，改由数据库级联；随之删除不再使用的 6 个 `deleteBy…` 仓库方法与 `StockService` 中多余的 `IndustryChainRepository` 依赖 | 上述 Service、`repository/*` |
+| D4 / T1 | `SchemaForeignKeysTest`：迁移到最新版本后扫描所有 `*_ID` 列，没有外键且不在白名单（附原因：`stock_timeline.stock_id` 审计日志、`mv_alert.rule_id` 告警历史、两张抓取日志的 `run_id` 是 UUID）的列会让测试失败，提示新增迁移。已验证：临时移走 V10 时该测试准确列出 6 个缺失的外键 | `src/test/java/db/migration/SchemaForeignKeysTest.java` |
+
+**未改动**：`stock_categories` 的两个外键（Hibernate 维护多对多关联行，分类删除已先解除关联）；研报行业 / Idea、交易分类「有内容时禁止删除」（409）的规则；宏观模块表结构。
+
+**验证**：
+- `mvn test` **441/441**。新增 `V10CascadeChildRowsTest`（从 V9 库开始：写入 6 类有效子行与孤儿行 → 迁移后孤儿被清理、有效行保留 → 删除父记录后子行全部消失、时间线保留）、`SchemaForeignKeysTest`、Idea 删除连带评论 / 附件、技术周期删除连带阶段；原有「删除股票」测试改为先 flush 再断言（级联发生在数据库执行父记录 DELETE 时）。
+- **真实数据演练**：解压 2026-11-28 的备份（118 只股票、192 条产业链、72 篇文档、697 条时间线，**无孤儿行**，迁移不会删除任何数据）到临时目录，用新代码启动：Flyway 执行 V10、Hibernate 校验通过，6 个外键均为 `CASCADE`；通过 API 删除一只带 4 条产业链 / 2 篇文档 / 3 个分类的股票后：产业链 192 → 188、文档 72 → 70、分类关联清空、时间线保留并新增 DELETE 记录。演练副本已删除，未触碰 `backend/data` 与 dev 进程。
+
+**注意**：下次启动 dev / prod 时会执行 V10（毫秒级）。
+
+**下一步**：阶段 4 第 4 项——E1 / E7：README 补项目简介、把长篇实现说明迁到 `docs/`；`scripts/` 两个估值抓取脚本的用途说明。
+
+### 2026-11-29 · 阶段 4-4：README 与脚本说明（E1 / E7）
+
+README 只保留「是什么 + 怎么跑 + 开发约定」，长篇参考资料迁到 `docs/` 并在 README 末尾建立文档索引。
+
+| 编号 | 改动 | 涉及文件 |
+|------|------|----------|
+| E1 | README 新增项目简介、功能模块总览（按首页分组列出 11 个模块与路由）、快速开始（开发 / 生产启动命令与默认端口）；合并原先含糊的「开发 / 部署」小节；技术栈补 Java 17、Flyway；「前端结构」改名「前端开发约定」。428 → 约 140 行 | `README.md` |
+| E1 | 迁出：富文本编辑器实现 → `docs/editor/README.md`；市场日历 JSON 导入 → `docs/market-calendar/import-format.md`；估值快照 JSON 导入 → `docs/valuation-snapshot/import-format.md` | `docs/**` |
+| E1（纠错） | 删除过时的「估值快照 — 自动拉取数据」章节：应用里已没有 FMP / Yahoo / 东方财富拉取与「⟲ 拉取数据」「↻」按钮（前后端均无相关代码，`.env.example` 也注明 FMP Key 仅供脚本使用），改为说明用 `scripts/` 生成 JSON 后导入。市场日历导入说明由「选择 .json 文件」更正为实际的「粘贴 JSON」，并补上新增 / 更新两种模式；估值导入补上新增 / 更新模式的规则 | `docs/market-calendar/import-format.md`、`docs/valuation-snapshot/import-format.md` |
+| E7 | 新增 `scripts/README.md`：`fetch-valuations.mjs`（FMP API，需 Key，含 PE / PS）与 `fetch_valuations.py`（抓取 stockanalysis.com，免 Key，利润率 / EV/FCF / ROIC，无 PE / PS）的对比表、用法、输出位置，以及「先新增、再用更新模式补字段」的组合用法。两个脚本都保留（数据源与字段互补） | `scripts/README.md` |
+
+**验证**：新文档中的相对链接全部可解析；仓库内没有指向已删除 README 锚点的链接；迁移内容与当前代码逐项核对（编辑器代码结构为上一轮更新后的版本，导入模式对照 `ImportModal` / `ValuationImportModal` 与 `parseImportEvents` / `parseImportJson`，脚本覆盖字段对照两个脚本的输出对象，端口对照启动脚本参数默认值）。文档改动，无需运行测试。
+
+**未做**：README 截图（需要有代表性的真实数据，留待按需补充）。
+
+**下一步**：阶段 4 第 5 项——B10：股票列表接口改为摘要 DTO（列表不再返回全部 CLOB 档案字段，详情再取全量）；`ValuationController.getCompanies` 改为 `SELECT DISTINCT`。

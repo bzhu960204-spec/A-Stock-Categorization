@@ -7,5 +7,4 @@ import java.util.List;
 
 public interface IndustryChainRepository extends JpaRepository<IndustryChain, Long> {
     List<IndustryChain> findByStockIdOrderByCreatedAtAsc(Long stockId);
-    void deleteByStockId(Long stockId);
 }

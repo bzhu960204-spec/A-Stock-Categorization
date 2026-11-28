@@ -853,3 +853,5 @@
 | V-F1~F4 | 跨 feature 引用、变量遮蔽、拆分文件、类型 | 🟡 | 3 | ✅ 完成（估值模块不再引用 liquidity 内部代码；pctWindow；mvFormat / mvUtils / mvAiSummary；`Point` 与源名联合类型） |
 
 状态图例：⬜ 待办　🟦 进行中　✅ 完成　⏸ 搁置
+
+> 阶段 5 之后还剩的问题和新发现（`SPX_EPS` 口径、multpl 失败、动态滞后、新数据源等）见 [follow-up-backlog.md](./follow-up-backlog.md)。

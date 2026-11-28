@@ -21,6 +21,26 @@ class IdeaAndTradeServiceTest {
     @Autowired TradeService tradeService;
     @Autowired TestEntityManager em;
 
+    @Test
+    void deletingAnIdeaRemovesItsCommentsAndAttachments() {
+        Idea idea = ideaService.create("idea", "<p>x</p>", null, 0, null);
+        ideaService.createComment(idea.getId(), "note");
+        ideaService.saveAttachment(idea.getId(), "a.txt", "text/plain", 1, new byte[]{'a'});
+        Idea other = ideaService.create("other", null, null, 0, null);
+        ideaService.createComment(other.getId(), "keep");
+
+        assertThat(ideaService.delete(idea.getId())).isTrue();
+        em.flush();
+        em.clear();
+
+        assertThat(count("idea_comments")).isEqualTo(1);
+        assertThat(count("idea_attachments")).isZero();
+    }
+
+    private long count(String table) {
+        return ((Number) em.getEntityManager().createNativeQuery("SELECT COUNT(*) FROM " + table).getSingleResult()).longValue();
+    }
+
     // ── Trade ─────────────────────────────────────────────────────────────────
 
     @Test

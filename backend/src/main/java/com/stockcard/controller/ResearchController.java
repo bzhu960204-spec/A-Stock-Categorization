@@ -1,13 +1,19 @@
 package com.stockcard.controller;
 
+import com.stockcard.dto.MoveRequest;
+import com.stockcard.dto.RatingRequest;
+import com.stockcard.dto.SectorReportRequest;
+import com.stockcard.dto.SectorRequest;
 import com.stockcard.entity.Sector;
 import com.stockcard.entity.SectorReport;
 import com.stockcard.service.ResearchService;
+import jakarta.validation.Valid;
 import lombok.Data;
-import lombok.NoArgsConstructor;
 import lombok.RequiredArgsConstructor;
+import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
+import org.springframework.web.server.ResponseStatusException;
 
 import java.util.List;
 import java.util.stream.Collectors;
@@ -27,18 +33,17 @@ public class ResearchController {
     }
 
     @PostMapping("/sectors")
-    public ResponseEntity<Sector> createSector(@RequestBody Sector sector) {
-        if (sector.getName() == null || sector.getName().isBlank()) {
-            return ResponseEntity.badRequest().build();
-        }
+    public Sector createSector(@Valid @RequestBody SectorRequest payload) {
+        Sector sector = new Sector();
+        sector.setName(payload.trimmedName());
         return researchService.createSector(sector)
-                .map(ResponseEntity::ok)
-                .orElseGet(() -> ResponseEntity.status(409).build());
+                .orElseThrow(() -> new ResponseStatusException(HttpStatus.CONFLICT,
+                        "行业「" + payload.trimmedName() + "」已存在"));
     }
 
     @PutMapping("/sectors/{id}")
-    public ResponseEntity<Sector> updateSector(@PathVariable Long id, @RequestBody Sector payload) {
-        return researchService.updateSector(id, payload.getName())
+    public ResponseEntity<Sector> updateSector(@PathVariable Long id, @Valid @RequestBody SectorRequest payload) {
+        return researchService.updateSector(id, payload.trimmedName())
                 .map(ResponseEntity::ok)
                 .orElseGet(() -> ResponseEntity.notFound().build());
     }
@@ -47,7 +52,7 @@ public class ResearchController {
     public ResponseEntity<Void> deleteSector(@PathVariable Long id) {
         return switch (researchService.deleteSector(id)) {
             case NOT_FOUND -> ResponseEntity.notFound().build();
-            case HAS_REPORTS -> ResponseEntity.status(409).build();
+            case HAS_REPORTS -> throw new ResponseStatusException(HttpStatus.CONFLICT, "该行业下还有研报，无法删除");
             case DELETED -> ResponseEntity.ok().build();
         };
     }
@@ -67,30 +72,6 @@ public class ResearchController {
     }
 
     // ===== SectorReport APIs =====
-
-    @Data
-    @NoArgsConstructor
-    static class ReportPayload {
-        private String title;
-        private String content;
-        private String source;
-        private String reportDate;
-        private String category;
-        private Integer rating;
-        private Long targetSectorId;
-    }
-
-    @Data
-    @NoArgsConstructor
-    static class RatingPayload {
-        private Integer rating;
-    }
-
-    @Data
-    @NoArgsConstructor
-    static class MovePayload {
-        private Long targetSectorId;
-    }
 
     @Data
     static class ReportDto {
@@ -140,12 +121,9 @@ public class ResearchController {
     }
 
     @PostMapping("/sectors/{sectorId}/reports")
-    public ResponseEntity<ReportDto> createReport(@PathVariable Long sectorId, @RequestBody ReportPayload payload) {
-        if (payload.getTitle() == null || payload.getTitle().isBlank()) {
-            return ResponseEntity.badRequest().build();
-        }
-        return researchService.createReport(sectorId, payload.getTitle(), payload.getContent(),
-                        payload.getSource(), payload.getReportDate(), payload.getCategory(), payload.getRating())
+    public ResponseEntity<ReportDto> createReport(@PathVariable Long sectorId, @Valid @RequestBody SectorReportRequest payload) {
+        return researchService.createReport(sectorId, payload.title(), payload.content(),
+                        payload.source(), payload.reportDate(), payload.category(), payload.rating())
                 .map(report -> ResponseEntity.ok(ReportDto.from(report)))
                 .orElseGet(() -> ResponseEntity.notFound().build());
     }
@@ -154,10 +132,10 @@ public class ResearchController {
     public ResponseEntity<ReportDto> updateReport(
             @PathVariable Long sectorId,
             @PathVariable Long reportId,
-            @RequestBody ReportPayload payload) {
-        return researchService.updateReport(sectorId, reportId, payload.getTitle(), payload.getContent(),
-                        payload.getSource(), payload.getReportDate(), payload.getCategory(), payload.getRating(),
-                        payload.getTargetSectorId())
+            @Valid @RequestBody SectorReportRequest payload) {
+        return researchService.updateReport(sectorId, reportId, payload.title(), payload.content(),
+                        payload.source(), payload.reportDate(), payload.category(), payload.rating(),
+                        payload.targetSectorId())
                 .map(report -> ResponseEntity.ok(ReportDto.from(report)))
                 .orElseGet(() -> ResponseEntity.notFound().build());
     }
@@ -166,11 +144,8 @@ public class ResearchController {
     public ResponseEntity<ReportDto> moveReport(
             @PathVariable Long sectorId,
             @PathVariable Long reportId,
-            @RequestBody MovePayload payload) {
-        if (payload.getTargetSectorId() == null) {
-            return ResponseEntity.badRequest().build();
-        }
-        return researchService.moveReport(sectorId, reportId, payload.getTargetSectorId())
+            @Valid @RequestBody MoveRequest payload) {
+        return researchService.moveReport(sectorId, reportId, payload.targetSectorId())
                 .map(report -> ResponseEntity.ok(ReportDto.from(report)))
                 .orElseGet(() -> ResponseEntity.notFound().build());
     }
@@ -179,11 +154,8 @@ public class ResearchController {
     public ResponseEntity<ReportDto> updateReportRating(
             @PathVariable Long sectorId,
             @PathVariable Long reportId,
-            @RequestBody RatingPayload payload) {
-        if (payload.getRating() == null || payload.getRating() < 0 || payload.getRating() > 5) {
-            return ResponseEntity.badRequest().build();
-        }
-        return researchService.updateReportRating(sectorId, reportId, payload.getRating())
+            @Valid @RequestBody RatingRequest payload) {
+        return researchService.updateReportRating(sectorId, reportId, payload.rating())
                 .map(report -> ResponseEntity.ok(ReportDto.from(report)))
                 .orElseGet(() -> ResponseEntity.notFound().build());
     }

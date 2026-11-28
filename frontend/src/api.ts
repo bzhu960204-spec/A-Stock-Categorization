@@ -160,17 +160,17 @@ export interface SectorReport {
   updatedAt: string;
 }
 
-export const getSectors = () => API.get<Sector[]>('/research/sectors');
+export const getSectors = (signal?: AbortSignal) => API.get<Sector[]>('/research/sectors', { signal });
 export const createSector = (payload: { name: string }) => API.post<Sector>('/research/sectors', payload);
 export const updateSector = (id: number, payload: { name: string }) => API.put<Sector>(`/research/sectors/${id}`, payload);
 export const deleteSector = (id: number) => API.delete(`/research/sectors/${id}`);
 export const archiveSector = (id: number) => API.patch<Sector>(`/research/sectors/${id}/archive`);
 export const unarchiveSector = (id: number) => API.patch<Sector>(`/research/sectors/${id}/unarchive`);
 
-export const getSectorReports = (sectorId: number) =>
-  API.get<SectorReport[]>(`/research/sectors/${sectorId}/reports`);
-export const getAllSectorReports = () =>
-  API.get<SectorReport[]>('/research/reports');
+export const getSectorReports = (sectorId: number, signal?: AbortSignal) =>
+  API.get<SectorReport[]>(`/research/sectors/${sectorId}/reports`, { signal });
+export const getAllSectorReports = (signal?: AbortSignal) =>
+  API.get<SectorReport[]>('/research/reports', { signal });
 export const searchSectorReports = (keyword: string) =>
   API.get<SectorReport[]>('/research/reports/search', { params: { keyword } });
 export const createSectorReport = (sectorId: number, payload: Pick<SectorReport, 'title' | 'content'> & { source?: string; reportDate?: string; category?: string }) =>
@@ -183,8 +183,8 @@ export const updateSectorReportRating = (sectorId: number, reportId: number, rat
   API.patch<SectorReport>(`/research/sectors/${sectorId}/reports/${reportId}/rating`, { rating });
 export const deleteSectorReport = (sectorId: number, reportId: number) =>
   API.delete(`/research/sectors/${sectorId}/reports/${reportId}`);
-export const getArchivedSectorReports = () =>
-  API.get<SectorReport[]>('/research/reports/archived');
+export const getArchivedSectorReports = (signal?: AbortSignal) =>
+  API.get<SectorReport[]>('/research/reports/archived', { signal });
 export const archiveSectorReport = (sectorId: number, reportId: number) =>
   API.patch<SectorReport>(`/research/sectors/${sectorId}/reports/${reportId}/archive`);
 export const unarchiveSectorReport = (sectorId: number, reportId: number) =>
@@ -245,8 +245,8 @@ export interface MarketEvent {
   updatedAt?: string;
 }
 
-export const getMarketEvents = (year: number, month: number) =>
-  API.get<MarketEvent[]>('/market-events', { params: { year, month } });
+export const getMarketEvents = (year: number, month: number, signal?: AbortSignal) =>
+  API.get<MarketEvent[]>('/market-events', { params: { year, month }, signal });
 export const getMarketEventsInRange = (from: string, to: string) =>
   API.get<MarketEvent[]>('/market-events/range', { params: { from, to } });
 export const createMarketEvent = (event: Omit<MarketEvent, 'id' | 'createdAt' | 'updatedAt'>) =>
@@ -282,10 +282,10 @@ export interface EarningsCalendarData {
   watchlist: EarningsEntry[];
 }
 
-export const getEarningsCalendar = () =>
-  API.get<EarningsCalendarData>('/earnings-calendar/calendar');
-export const getEarningsNote = (ticker: string, date: string) =>
-  API.get<{ content: string }>('/earnings-calendar/notes', { params: { ticker, date } });
+export const getEarningsCalendar = (signal?: AbortSignal) =>
+  API.get<EarningsCalendarData>('/earnings-calendar/calendar', { signal });
+export const getEarningsNote = (ticker: string, date: string, signal?: AbortSignal) =>
+  API.get<{ content: string }>('/earnings-calendar/notes', { params: { ticker, date }, signal });
 export const saveEarningsNote = (ticker: string, date: string, content: string) =>
   API.post('/earnings-calendar/notes', { ticker, date, content });
 
@@ -315,12 +315,13 @@ export interface TechCyclePhase {
   sortOrder?: number;
 }
 
-export const getTechCycles = () => API.get<TechCycle[]>('/tech-cycles');
+export const getTechCycles = (signal?: AbortSignal) => API.get<TechCycle[]>('/tech-cycles', { signal });
 export const createTechCycle = (c: Omit<TechCycle, 'id' | 'createdAt'>) => API.post<TechCycle>('/tech-cycles', c);
 export const updateTechCycle = (id: number, c: Omit<TechCycle, 'id' | 'createdAt'>) => API.put<TechCycle>(`/tech-cycles/${id}`, c);
 export const deleteTechCycle = (id: number) => API.delete(`/tech-cycles/${id}`);
 
-export const getTechCyclePhases = (cycleId: number) => API.get<TechCyclePhase[]>(`/tech-cycles/${cycleId}/phases`);
+export const getTechCyclePhases = (cycleId: number, signal?: AbortSignal) =>
+  API.get<TechCyclePhase[]>(`/tech-cycles/${cycleId}/phases`, { signal });
 export const createTechCyclePhase = (cycleId: number, p: Omit<TechCyclePhase, 'id' | 'techCycleId'>) =>
   API.post<TechCyclePhase>(`/tech-cycles/${cycleId}/phases`, p);
 export const updateTechCyclePhase = (cycleId: number, phaseId: number, p: Omit<TechCyclePhase, 'id' | 'techCycleId'>) =>
@@ -349,17 +350,17 @@ export interface Idea {
   updatedAt: string;
 }
 
-export const getIdeaCategories = () => API.get<IdeaCategory[]>('/ideas/categories');
+export const getIdeaCategories = (signal?: AbortSignal) => API.get<IdeaCategory[]>('/ideas/categories', { signal });
 export const createIdeaCategory = (payload: { name: string }) => API.post<IdeaCategory>('/ideas/categories', payload);
 export const updateIdeaCategory = (id: number, payload: { name: string }) => API.put<IdeaCategory>(`/ideas/categories/${id}`, payload);
 export const deleteIdeaCategory = (id: number) => API.delete(`/ideas/categories/${id}`);
 export const archiveIdeaCategory = (id: number) => API.patch<IdeaCategory>(`/ideas/categories/${id}/archive`);
 export const unarchiveIdeaCategory = (id: number) => API.patch<IdeaCategory>(`/ideas/categories/${id}/unarchive`);
 
-export const getIdeas = (params?: { categoryId?: number }) =>
-  API.get<Idea[]>('/ideas', { params });
-export const searchIdeas = (keyword: string) =>
-  API.get<Idea[]>('/ideas/search', { params: { keyword } });
+export const getIdeas = (params?: { categoryId?: number }, signal?: AbortSignal) =>
+  API.get<Idea[]>('/ideas', { params, signal });
+export const searchIdeas = (keyword: string, signal?: AbortSignal) =>
+  API.get<Idea[]>('/ideas/search', { params: { keyword }, signal });
 export const createIdea = (payload: { categoryId?: number | null; subCategory?: string; title: string; content?: string; rating?: number }) =>
   API.post<Idea>('/ideas', payload);
 export const updateIdea = (id: number, payload: { categoryId?: number | null; subCategory?: string; title: string; content?: string; rating?: number }) =>
@@ -367,7 +368,7 @@ export const updateIdea = (id: number, payload: { categoryId?: number | null; su
 export const updateIdeaRating = (id: number, rating: number) =>
   API.patch<Idea>(`/ideas/${id}/rating`, { rating });
 export const deleteIdea = (id: number) => API.delete(`/ideas/${id}`);
-export const getArchivedIdeas = () => API.get<Idea[]>('/ideas/archived');
+export const getArchivedIdeas = (signal?: AbortSignal) => API.get<Idea[]>('/ideas/archived', { signal });
 export const archiveIdea = (id: number) => API.patch<Idea>(`/ideas/${id}/archive`);
 export const unarchiveIdea = (id: number) => API.patch<Idea>(`/ideas/${id}/unarchive`);
 
@@ -381,8 +382,8 @@ export interface IdeaAttachment {
   createdAt: string;
 }
 
-export const getIdeaAttachments = (ideaId: number) =>
-  API.get<IdeaAttachment[]>(`/ideas/${ideaId}/attachments`);
+export const getIdeaAttachments = (ideaId: number, signal?: AbortSignal) =>
+  API.get<IdeaAttachment[]>(`/ideas/${ideaId}/attachments`, { signal });
 export const uploadIdeaAttachment = async (ideaId: number, file: File): Promise<IdeaAttachment> => {
   const form = new FormData();
   form.append('file', file);
@@ -405,8 +406,8 @@ export interface IdeaComment {
   updatedAt: string;
 }
 
-export const getIdeaComments = (ideaId: number) =>
-  API.get<IdeaComment[]>(`/ideas/${ideaId}/comments`);
+export const getIdeaComments = (ideaId: number, signal?: AbortSignal) =>
+  API.get<IdeaComment[]>(`/ideas/${ideaId}/comments`, { signal });
 export const createIdeaComment = (ideaId: number, content: string) =>
   API.post<IdeaComment>(`/ideas/${ideaId}/comments`, { content });
 export const updateIdeaComment = (ideaId: number, commentId: number, content: string) =>
@@ -432,15 +433,15 @@ export interface Trade {
   updatedAt: string;
 }
 
-export const getTradeCategories = () => API.get<TradeCategory[]>('/trades/categories');
+export const getTradeCategories = (signal?: AbortSignal) => API.get<TradeCategory[]>('/trades/categories', { signal });
 export const createTradeCategory = (payload: { name: string }) => API.post<TradeCategory>('/trades/categories', payload);
 export const updateTradeCategory = (id: number, payload: { name: string }) => API.put<TradeCategory>(`/trades/categories/${id}`, payload);
 export const deleteTradeCategory = (id: number) => API.delete(`/trades/categories/${id}`);
 
-export const getTrades = (params?: { categoryId?: number }) =>
-  API.get<Trade[]>('/trades', { params });
-export const searchTrades = (keyword: string) =>
-  API.get<Trade[]>('/trades/search', { params: { keyword } });
+export const getTrades = (params?: { categoryId?: number }, signal?: AbortSignal) =>
+  API.get<Trade[]>('/trades', { params, signal });
+export const searchTrades = (keyword: string, signal?: AbortSignal) =>
+  API.get<Trade[]>('/trades/search', { params: { keyword }, signal });
 export const createTrade = (payload: { categoryId?: number | null; subCategory?: string; title: string; content?: string; rating?: number }) =>
   API.post<Trade>('/trades', payload);
 export const updateTrade = (id: number, payload: { categoryId?: number | null; subCategory?: string; title: string; content?: string; rating?: number }) =>

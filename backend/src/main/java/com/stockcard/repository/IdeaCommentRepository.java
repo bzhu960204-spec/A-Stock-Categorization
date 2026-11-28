@@ -7,5 +7,4 @@ import java.util.List;
 
 public interface IdeaCommentRepository extends JpaRepository<IdeaComment, Long> {
     List<IdeaComment> findByIdeaIdOrderByCreatedAtAsc(Long ideaId);
-    void deleteByIdeaId(Long ideaId);
 }

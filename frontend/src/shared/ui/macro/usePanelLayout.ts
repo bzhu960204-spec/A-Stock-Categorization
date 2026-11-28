@@ -7,6 +7,9 @@ export const panelDomId = (id: string) => `panel-${id}`;
 export function flashPanel(id: string) {
   const el = document.getElementById(panelDomId(id));
   if (!el) return;
+  // The sticky TOC wraps onto extra rows on narrow screens; keep the panel title clear of it.
+  const toc = document.querySelector<HTMLElement>(`.${styles.toc}`);
+  if (toc) el.style.scrollMarginTop = `${toc.offsetHeight + 12}px`;
   el.scrollIntoView({ behavior: 'smooth', block: 'start' });
   el.classList.remove(styles.flash);
   void el.offsetWidth; // restart the CSS animation

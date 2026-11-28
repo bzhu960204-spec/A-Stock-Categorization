@@ -7,12 +7,12 @@ import { isArchiveKind, modulePath, type ArchiveKind } from './app/modules';
 // Each module is its own chunk, fetched the first time its route is visited.
 const HomePage = lazy(() => import('./HomePage'));
 const StocksModule = lazy(() => import('./features/stocks/StocksModule'));
-const ResearchModule = lazy(() => import('./ResearchModule'));
-const CalendarModule = lazy(() => import('./CalendarModule'));
-const EarningsCalendarModule = lazy(() => import('./EarningsCalendarModule'));
-const TechCycleModule = lazy(() => import('./TechCycleModule'));
-const IdeaModule = lazy(() => import('./IdeaModule'));
-const TradeModule = lazy(() => import('./TradeModule'));
+const ResearchModule = lazy(() => import('./features/research/ResearchModule'));
+const CalendarModule = lazy(() => import('./features/calendar/CalendarModule'));
+const EarningsCalendarModule = lazy(() => import('./features/earnings/EarningsCalendarModule'));
+const TechCycleModule = lazy(() => import('./features/techcycle/TechCycleModule'));
+const IdeaModule = lazy(() => import('./features/ideas/IdeaModule'));
+const TradeModule = lazy(() => import('./features/trades/TradeModule'));
 const ValuationModule = lazy(() => import('./features/valuation/ValuationModule'));
 const LiquidityModule = lazy(() => import('./features/liquidity/LiquidityModule'));
 const MarketValuationModule = lazy(() => import('./features/market-valuation/MarketValuationModule'));

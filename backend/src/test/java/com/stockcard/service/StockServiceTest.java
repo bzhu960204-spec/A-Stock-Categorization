@@ -13,6 +13,7 @@ import com.stockcard.repository.StockTimelineRepository;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.autoconfigure.orm.jpa.DataJpaTest;
+import org.springframework.boot.test.autoconfigure.orm.jpa.TestEntityManager;
 import org.springframework.context.annotation.Import;
 
 import java.util.List;
@@ -30,6 +31,7 @@ class StockServiceTest {
     @Autowired StockTimelineRepository timelineRepository;
     @Autowired StockDocumentRepository documentRepository;
     @Autowired EarningsReportRepository earningsRepository;
+    @Autowired TestEntityManager em;
 
     private Stock newStock(String code, String name) {
         Stock s = new Stock();
@@ -306,6 +308,9 @@ class StockServiceTest {
         stockService.createEarnings(s.getId(), report);
 
         assertThat(stockService.delete(s.getId())).isTrue();
+        // The children are removed by the database (ON DELETE CASCADE), i.e. when the parent delete is flushed.
+        em.flush();
+        em.clear();
 
         assertThat(stockRepository.findById(s.getId())).isEmpty();
         assertThat(documentRepository.findByStockIdOrderByCreatedAtDesc(s.getId())).isEmpty();

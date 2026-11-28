@@ -1,7 +1,9 @@
 package com.stockcard.controller;
 
+import com.stockcard.dto.MarketEventRequest;
 import com.stockcard.entity.MarketEvent;
 import com.stockcard.service.MarketEventService;
+import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
 import org.springframework.format.annotation.DateTimeFormat;
 import org.springframework.http.ResponseEntity;
@@ -34,14 +36,14 @@ public class MarketEventController {
     }
 
     @PostMapping
-    public MarketEvent createEvent(@RequestBody MarketEvent event) {
-        return marketEventService.create(event);
+    public MarketEvent createEvent(@Valid @RequestBody MarketEventRequest event) {
+        return marketEventService.create(event.toEntity());
     }
 
     @PutMapping("/{id}")
     public ResponseEntity<MarketEvent> updateEvent(@PathVariable Long id,
-                                                   @RequestBody MarketEvent details) {
-        return marketEventService.update(id, details)
+                                                   @Valid @RequestBody MarketEventRequest details) {
+        return marketEventService.update(id, details.toEntity())
                 .map(ResponseEntity::ok)
                 .orElseGet(() -> ResponseEntity.notFound().build());
     }

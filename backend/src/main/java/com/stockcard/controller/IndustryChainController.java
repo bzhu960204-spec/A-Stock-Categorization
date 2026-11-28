@@ -1,7 +1,9 @@
 package com.stockcard.controller;
 
+import com.stockcard.dto.IndustryChainRequest;
 import com.stockcard.entity.IndustryChain;
 import com.stockcard.service.IndustryChainService;
+import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
@@ -25,11 +27,8 @@ public class IndustryChainController {
     @PostMapping
     public ResponseEntity<IndustryChain> createIndustryChain(
             @PathVariable Long stockId,
-            @RequestBody IndustryChain payload) {
-        if (payload == null || isBlank(payload.getTitle()) || isBlank(payload.getContent())) {
-            return ResponseEntity.badRequest().build();
-        }
-        return industryChainService.create(stockId, payload)
+            @Valid @RequestBody IndustryChainRequest payload) {
+        return industryChainService.create(stockId, payload.toEntity())
                 .map(ResponseEntity::ok)
                 .orElseGet(() -> ResponseEntity.notFound().build());
     }
@@ -38,11 +37,8 @@ public class IndustryChainController {
     public ResponseEntity<IndustryChain> updateIndustryChain(
             @PathVariable Long stockId,
             @PathVariable Long chainId,
-            @RequestBody IndustryChain payload) {
-        if (payload == null || isBlank(payload.getTitle()) || isBlank(payload.getContent())) {
-            return ResponseEntity.badRequest().build();
-        }
-        return industryChainService.update(stockId, chainId, payload)
+            @Valid @RequestBody IndustryChainRequest payload) {
+        return industryChainService.update(stockId, chainId, payload.toEntity())
                 .map(ResponseEntity::ok)
                 .orElseGet(() -> ResponseEntity.notFound().build());
     }
@@ -54,9 +50,5 @@ public class IndustryChainController {
         return industryChainService.delete(stockId, chainId)
                 ? ResponseEntity.ok().build()
                 : ResponseEntity.notFound().build();
-    }
-
-    private static boolean isBlank(String s) {
-        return s == null || s.isBlank();
     }
 }

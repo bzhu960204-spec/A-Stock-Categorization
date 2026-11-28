@@ -39,7 +39,7 @@ public class TechCycleService {
 
     @Transactional
     public void deleteCycle(Long id) {
-        techCyclePhaseRepository.deleteByTechCycleId(id);
+        // Phases go with it (ON DELETE CASCADE, V10).
         techCycleRepository.deleteById(id);
     }
 
@@ -49,9 +49,11 @@ public class TechCycleService {
         return techCyclePhaseRepository.findByTechCycleIdOrderBySortOrderAscStartYearAsc(cycleId);
     }
 
-    public TechCyclePhase createPhase(Long cycleId, TechCyclePhase phase) {
+    /** empty = the cycle doesn't exist. */
+    public Optional<TechCyclePhase> createPhase(Long cycleId, TechCyclePhase phase) {
+        if (!techCycleRepository.existsById(cycleId)) return Optional.empty();
         phase.setTechCycleId(cycleId);
-        return techCyclePhaseRepository.save(phase);
+        return Optional.of(techCyclePhaseRepository.save(phase));
     }
 
     public Optional<TechCyclePhase> updatePhase(Long cycleId, Long phaseId, TechCyclePhase details) {
@@ -70,7 +72,14 @@ public class TechCycleService {
                 });
     }
 
-    public void deletePhase(Long phaseId) {
-        techCyclePhaseRepository.deleteById(phaseId);
+    /** Deletes the phase only if it belongs to the given cycle; false = not found. */
+    public boolean deletePhase(Long cycleId, Long phaseId) {
+        return techCyclePhaseRepository.findById(phaseId)
+                .filter(p -> p.getTechCycleId().equals(cycleId))
+                .map(p -> {
+                    techCyclePhaseRepository.delete(p);
+                    return true;
+                })
+                .orElse(false);
     }
 }

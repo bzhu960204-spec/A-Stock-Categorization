@@ -169,8 +169,7 @@ public class IdeaService {
     @Transactional
     public boolean delete(Long id) {
         return ideaRepository.findById(id).map(idea -> {
-            commentRepository.deleteByIdeaId(id);
-            attachmentRepository.deleteByIdeaId(id);
+            // Comments and attachments go with it (ON DELETE CASCADE, V10).
             ideaRepository.delete(idea);
             return true;
         }).orElse(false);

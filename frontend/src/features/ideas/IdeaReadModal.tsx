@@ -1,7 +1,8 @@
 import { useState, type ReactNode } from 'react';
-import DocReadModal from './DocReadModal';
-import { printDocument } from './printExport';
-import { getIdeaAttachmentDownloadUrl, type Idea, type IdeaAttachment, type IdeaComment } from './api';
+import DocReadModal from '../../DocReadModal';
+import { printDocument } from '../../printExport';
+import { getIdeaAttachmentDownloadUrl, type Idea, type IdeaAttachment, type IdeaComment } from '../../api';
+import { formatFileSize } from './formatFileSize';
 
 interface IdeaReadModalProps {
   idea: Idea;
@@ -20,12 +21,6 @@ interface IdeaReadModalProps {
   onUpdateComment?: (id: number, content: string) => Promise<void> | void;
   onDeleteComment?: (id: number) => Promise<void> | void;
 }
-
-const formatFileSize = (bytes: number) => {
-  if (bytes < 1024) return bytes + ' B';
-  if (bytes < 1024 * 1024) return (bytes / 1024).toFixed(1) + ' KB';
-  return (bytes / (1024 * 1024)).toFixed(1) + ' MB';
-};
 
 /** Shared read view for an idea; interactivity is opt-in via props so it can render
  *  read-only (archive center) or interactive (idea module read mode). */

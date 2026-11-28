@@ -9,5 +9,4 @@ import java.util.List;
 @Repository
 public interface TechCyclePhaseRepository extends JpaRepository<TechCyclePhase, Long> {
     List<TechCyclePhase> findByTechCycleIdOrderBySortOrderAscStartYearAsc(Long techCycleId);
-    void deleteByTechCycleId(Long techCycleId);
 }

@@ -37,7 +37,6 @@
   display: flex;
   flex-wrap: nowrap;
   overflow-x: auto;
-  scrollbar-width: thin;
   border-bottom: 1px solid var(--border);
   padding: 0 24px;
   background: var(--bg-primary);
@@ -136,11 +135,9 @@
   top: -24px;
   z-index: 5;
   display: flex;
-  flex-wrap: nowrap;
+  flex-wrap: wrap;
   align-items: center;
-  gap: 6px;
-  overflow-x: auto;
-  scrollbar-width: thin;
+  gap: 4px 6px;
   margin: -4px -4px 0;
   padding: 6px 4px;
   background: var(--bg);

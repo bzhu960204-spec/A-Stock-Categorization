@@ -1,8 +1,11 @@
 package com.stockcard.controller;
 
+import com.stockcard.dto.TechCyclePhaseRequest;
+import com.stockcard.dto.TechCycleRequest;
 import com.stockcard.entity.TechCycle;
 import com.stockcard.entity.TechCyclePhase;
 import com.stockcard.service.TechCycleService;
+import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
@@ -24,14 +27,14 @@ public class TechCycleController {
     }
 
     @PostMapping
-    public TechCycle createCycle(@RequestBody TechCycle cycle) {
-        return techCycleService.createCycle(cycle);
+    public TechCycle createCycle(@Valid @RequestBody TechCycleRequest cycle) {
+        return techCycleService.createCycle(cycle.toEntity());
     }
 
     @PutMapping("/{id}")
     public ResponseEntity<TechCycle> updateCycle(@PathVariable Long id,
-                                                  @RequestBody TechCycle details) {
-        return techCycleService.updateCycle(id, details)
+                                                  @Valid @RequestBody TechCycleRequest details) {
+        return techCycleService.updateCycle(id, details.toEntity())
                 .map(ResponseEntity::ok)
                 .orElseGet(() -> ResponseEntity.notFound().build());
     }
@@ -50,16 +53,18 @@ public class TechCycleController {
     }
 
     @PostMapping("/{id}/phases")
-    public TechCyclePhase createPhase(@PathVariable Long id,
-                                       @RequestBody TechCyclePhase phase) {
-        return techCycleService.createPhase(id, phase);
+    public ResponseEntity<TechCyclePhase> createPhase(@PathVariable Long id,
+                                                       @Valid @RequestBody TechCyclePhaseRequest phase) {
+        return techCycleService.createPhase(id, phase.toEntity())
+                .map(ResponseEntity::ok)
+                .orElseGet(() -> ResponseEntity.notFound().build());
     }
 
     @PutMapping("/{id}/phases/{phaseId}")
     public ResponseEntity<TechCyclePhase> updatePhase(@PathVariable Long id,
                                                        @PathVariable Long phaseId,
-                                                       @RequestBody TechCyclePhase details) {
-        return techCycleService.updatePhase(id, phaseId, details)
+                                                       @Valid @RequestBody TechCyclePhaseRequest details) {
+        return techCycleService.updatePhase(id, phaseId, details.toEntity())
                 .map(ResponseEntity::ok)
                 .orElseGet(() -> ResponseEntity.notFound().build());
     }
@@ -67,7 +72,8 @@ public class TechCycleController {
     @DeleteMapping("/{id}/phases/{phaseId}")
     public ResponseEntity<Void> deletePhase(@PathVariable Long id,
                                              @PathVariable Long phaseId) {
-        techCycleService.deletePhase(phaseId);
-        return ResponseEntity.ok().build();
+        return techCycleService.deletePhase(id, phaseId)
+                ? ResponseEntity.ok().build()
+                : ResponseEntity.notFound().build();
     }
 }

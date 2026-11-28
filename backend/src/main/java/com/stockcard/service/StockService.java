@@ -7,7 +7,6 @@ import com.stockcard.entity.StockDocument;
 import com.stockcard.entity.StockTimeline;
 import com.stockcard.repository.CategoryRepository;
 import com.stockcard.repository.EarningsReportRepository;
-import com.stockcard.repository.IndustryChainRepository;
 import com.stockcard.repository.StockDocumentRepository;
 import com.stockcard.repository.StockRepository;
 import com.stockcard.repository.StockTimelineRepository;
@@ -32,7 +31,6 @@ public class StockService {
     private final CategoryRepository categoryRepository;
     private final StockTimelineRepository stockTimelineRepository;
     private final StockDocumentRepository stockDocumentRepository;
-    private final IndustryChainRepository industryChainRepository;
     private final EarningsReportRepository earningsReportRepository;
 
     public List<Stock> findAll() {
@@ -100,9 +98,7 @@ public class StockService {
     public boolean delete(Long id) {
         return stockRepository.findById(id).map(stock -> {
             recordTimeline(stock, "DELETE", "删除股票记录");
-            stockDocumentRepository.deleteByStockId(stock.getId());
-            industryChainRepository.deleteByStockId(stock.getId());
-            earningsReportRepository.deleteByStockId(stock.getId());
+            // Documents, industry chains and earnings reports go with it (ON DELETE CASCADE, V10); the timeline stays.
             stockRepository.delete(stock);
             return true;
         }).orElse(false);
