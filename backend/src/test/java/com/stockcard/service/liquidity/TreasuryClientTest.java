@@ -1,5 +1,6 @@
 package com.stockcard.service.liquidity;
 
+import com.stockcard.service.common.SeriesPoint;
 import org.junit.jupiter.api.Test;
 
 import java.util.List;

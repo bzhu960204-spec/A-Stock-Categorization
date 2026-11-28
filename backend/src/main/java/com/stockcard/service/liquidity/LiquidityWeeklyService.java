@@ -1,5 +1,6 @@
 package com.stockcard.service.liquidity;
 
+import com.stockcard.service.common.SeriesPoint;
 import com.fasterxml.jackson.core.JsonProcessingException;
 import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
@@ -37,8 +38,9 @@ public class LiquidityWeeklyService {
     public record WeeklyRow(String key, String label, String unit, String basis, Double current, Double previous, Double change,
                             LiquidityStatus status, LocalDate dataDate, String note) {}
 
+    /** {@code radar}: the QE radar at the week's end and its stage over the past year; null when the radar failed (or in old snapshots). */
     public record WeeklyReport(LocalDate weekStart, LocalDate weekEnd, LocalDate dataAsOf, LiquidityStatus overallStatus,
-                               List<WeeklyRow> rows, List<String> observations) {}
+                               List<WeeklyRow> rows, List<String> observations, QeRadarService.WeeklyRadar radar) {}
 
     public record SnapshotSummary(Long id, LocalDate weekEnd, boolean hasCommentary, LocalDateTime updatedAt) {}
 
@@ -83,21 +85,23 @@ public class LiquidityWeeklyService {
     private final QeRadarService radar;
     private final Clock clock;
 
+    /** The week cut-off is a Beijing wall-clock time (Friday 22:30, after the evening sync), so the clock is moved to Beijing. */
     @Autowired
     public LiquidityWeeklyService(LiquidityCalcService calc, LiquidityThresholdService thresholds, LiquidityManualService manual,
-                                  LiquidityWeeklyReportRepository snapshotRepo, ObjectMapper mapper, QeRadarService radar) {
-        this(calc, thresholds, manual, snapshotRepo, mapper, radar, Clock.system(BEIJING));
+                                  LiquidityWeeklyReportRepository snapshotRepo, ObjectMapper mapper, QeRadarService radar, Clock clock) {
+        this(calc, thresholds, manual, snapshotRepo, mapper, radar, clock, true);
     }
 
     LiquidityWeeklyService(LiquidityCalcService calc, LiquidityThresholdService thresholds, LiquidityManualService manual,
-                           LiquidityWeeklyReportRepository snapshotRepo, ObjectMapper mapper, QeRadarService radar, Clock clock) {
+                           LiquidityWeeklyReportRepository snapshotRepo, ObjectMapper mapper, QeRadarService radar, Clock clock,
+                           boolean beijing) {
         this.calc = calc;
         this.thresholds = thresholds;
         this.manual = manual;
         this.snapshotRepo = snapshotRepo;
         this.mapper = mapper;
         this.radar = radar;
-        this.clock = clock;
+        this.clock = beijing ? clock.withZone(BEIJING) : clock;
     }
 
     // ---- live report ----
@@ -143,23 +147,32 @@ public class LiquidityWeeklyService {
         }
         Map<String, WeeklyRow> byKey = new LinkedHashMap<>();
         rows.forEach(r -> byKey.put(r.key(), r));
-        return new WeeklyReport(start, end, asOf, overall, rows, withRadarLine(observations(byKey), end));
+        QeRadarService.WeeklyRadar radarPart = radarPart(end);
+        return new WeeklyReport(start, end, asOf, overall, rows, withRadarLine(observations(byKey), radarPart), radarPart);
     }
 
     private static final Map<String, String> LIKELIHOOD_NAMES = Map.of("LOW", "低", "MEDIUM", "中", "HIGH", "高");
+    /** How far back the report's stage strip reaches. */
+    static final int RADAR_HISTORY_WEEKS = 52;
 
-    /** The radar sentence is always the last one; a radar failure only drops it and never breaks the report. */
-    private List<String> withRadarLine(List<String> observations, LocalDate weekEnd) {
-        if (radar == null) return observations;
+    /** A radar failure only drops the radar part and never breaks the report. */
+    private QeRadarService.WeeklyRadar radarPart(LocalDate weekEnd) {
+        if (radar == null) return null;
         try {
-            QeRadarService.Assessment a = radar.assessAt(weekEnd);
-            List<String> out = new ArrayList<>(observations);
-            out.add("放水雷达：当前 L" + a.stage().level() + " " + a.stage().name() + "，升级可能性"
-                    + LIKELIHOOD_NAMES.getOrDefault(a.likelihood().level().name(), "") + "。");
-            return out;
+            return radar.weekly(weekEnd, RADAR_HISTORY_WEEKS);
         } catch (RuntimeException e) {
-            return observations;
+            return null;
         }
+    }
+
+    /** The radar sentence is always the last one. */
+    private static List<String> withRadarLine(List<String> observations, QeRadarService.WeeklyRadar r) {
+        if (r == null) return observations;
+        List<String> out = new ArrayList<>(observations);
+        String since = r.since() != null && r.since().isBefore(r.asOf()) ? "（自 " + r.since() + "）" : "";
+        out.add("放水雷达：当前 L" + r.level() + " " + r.name() + since + "，升级可能性"
+                + LIKELIHOOD_NAMES.getOrDefault(r.likelihood(), "") + "。");
+        return out;
     }
 
     private WeeklyRow buildRow(RowSpec spec, List<SeriesPoint> points, LocalDate start, LocalDate end, ThresholdRule rule) {

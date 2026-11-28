@@ -1,9 +1,40 @@
 import { describe, expect, it } from 'vitest';
-import type { QeReplayLead } from '../../../api';
+import type { QeBacktestEpisode, QeReplayLead } from '../../../api';
 import {
-  buildRadarSummary, categoryInfo, formatLeadDays, LIKELIHOOD_LABEL, RADAR_STATUS_LABEL, sortLeads, splitByHits,
-  STAGE_INFO, stageLabel, stageStepPoints,
+  categoryInfo, formatBacktestLikelihood, formatBacktestStage, formatLeadDays, LIKELIHOOD_LABEL, sortLeads, splitByHits,
+  STAGE_INFO, stageLabel, stageStepPoints, stageStrip,
 } from './qeRadarUtils';
+
+describe('stageStrip', () => {
+  it('stretches each run to the next one and the last to the end, sized by its share of the span', () => {
+    const parts = stageStrip([
+      { from: '2026-01-01', to: '2026-01-07', level: 2 },
+      { from: '2026-01-11', to: '2026-01-18', level: 1 },
+    ], '2026-01-21');
+    expect(parts.map(p => [p.level, p.to, Math.round(p.pct)])).toEqual([[2, '2026-01-07', 50], [1, '2026-01-21', 50]]);
+    expect(stageStrip([], '2026-01-21')).toEqual([]);
+  });
+});
+
+const backtest = (over: Partial<QeBacktestEpisode>): QeBacktestEpisode => ({
+  id: 'X', name: 'X', type: 'QE', expectedLikelihood: 'HIGH', maxLikelihood: 'HIGH', firstHit: '2020-02-27', leadDays: 17,
+  likelihoodHit: true, expectedStage: 4, maxStage: 4, stageHit: true, ...over,
+});
+
+describe('back-test wording', () => {
+  it('says how early the expected likelihood was reached, or what it should have been', () => {
+    expect(formatBacktestLikelihood(backtest({}))).toBe('高（提前 17 天达到“高”）');
+    expect(formatBacktestLikelihood(backtest({ maxLikelihood: 'LOW', leadDays: null, likelihoodHit: false })))
+      .toBe('低（应达“高”）');
+    expect(formatBacktestLikelihood(backtest({ maxLikelihood: null }))).toBe('无数据');
+  });
+
+  it('spells out that a non-QE episode must stay below L4', () => {
+    expect(formatBacktestStage(backtest({}))).toBe('L4（预期 L4）');
+    expect(formatBacktestStage(backtest({ expectedStage: 3, maxStage: 3 }))).toBe('L3（预期 L3 及以上，且不到 L4）');
+    expect(formatBacktestStage(backtest({ maxStage: null }))).toBe('无数据');
+  });
+});
 
 const lead = (code: string, leadDaysYellow: number | null, leadDaysRed: number | null): QeReplayLead => ({
   code, name: code, firstYellow: null, firstRed: null, leadDaysYellow, leadDaysRed,
@@ -17,25 +48,13 @@ describe('stage and wording tables', () => {
     expect(stageLabel(9, '未知')).toBe('L9 未知');
   });
 
-  it('maps likelihood and status lights to the radar wording', () => {
+  it('maps likelihood to the radar wording', () => {
     expect(LIKELIHOOD_LABEL).toEqual({ LOW: '低', MEDIUM: '中', HIGH: '高' });
-    expect([RADAR_STATUS_LABEL.GREEN, RADAR_STATUS_LABEL.YELLOW, RADAR_STATUS_LABEL.RED]).toEqual(['无信号', '弱信号', '强信号']);
   });
 
   it('keeps unknown text categories readable', () => {
     expect(categoryInfo('RMP')).toEqual({ label: '储备管理购买', level: 2 });
     expect(categoryInfo('NEW_RULE')).toEqual({ label: 'NEW_RULE', level: null });
-  });
-});
-
-describe('buildRadarSummary', () => {
-  const base = { stage: { level: 1, name: '中性', triggers: [], since: null, announced: null } };
-
-  it('includes unread alerts only when there are some', () => {
-    expect(buildRadarSummary({ ...base, likelihood: { level: 'MEDIUM', reasons: [] }, unreadAlerts: 2 }))
-      .toBe('放水雷达：L1 中性 ｜ 升级可能性：中 ｜ 未读提醒 2 →');
-    expect(buildRadarSummary({ ...base, likelihood: { level: 'LOW', reasons: [] }, unreadAlerts: 0 }))
-      .toBe('放水雷达：L1 中性 ｜ 升级可能性：低 →');
   });
 });
 

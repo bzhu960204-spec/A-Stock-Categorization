@@ -1,12 +1,12 @@
 package com.stockcard.service.marketvaluation;
 
-import com.stockcard.service.liquidity.SeriesPoint;
+import com.stockcard.service.common.MarketDates;
+import com.stockcard.service.common.SeriesPoint;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
 
 import java.time.Clock;
 import java.time.LocalDate;
-import java.time.ZoneId;
 import java.util.ArrayList;
 import java.util.List;
 
@@ -28,11 +28,7 @@ public class MvDecompositionService {
     private final Clock clock;
 
     @Autowired
-    public MvDecompositionService(MvCalcService calc) {
-        this(calc, Clock.system(ZoneId.of("Asia/Shanghai")));
-    }
-
-    MvDecompositionService(MvCalcService calc, Clock clock) {
+    public MvDecompositionService(MvCalcService calc, Clock clock) {
         this.calc = calc;
         this.clock = clock;
     }
@@ -52,7 +48,7 @@ public class MvDecompositionService {
     }
 
     public List<Row> decomposition() {
-        LocalDate today = LocalDate.now(clock);
+        LocalDate today = MarketDates.today(clock);
         LocalDate from = today.minusYears(11);
         MvCalcService.Session session = calc.session();
         List<SeriesPoint> px = session.get("PX_SPX", from);
@@ -62,13 +58,13 @@ public class MvDecompositionService {
 
         List<SeriesPoint> pe = session.get("SPX_PE_D", from);
         List<SeriesPoint> cape = session.get("SPX_CAPE_D", from);
-        List<SeriesPoint> forward = session.get("FS_FWD_PE", from);
+        List<SeriesPoint> forwardEps = session.get("FS_FWD_EPS", from);
         for (int years : HORIZONS) {
             SeriesPoint start = MvCalcService.asOf(px, latest.date().minusYears(years), MAX_GAP_DAYS);
             if (start == null) continue;
             Part ttm = part(latest, start, pe, MAX_GAP_DAYS);
             Part capeBased = part(latest, start, cape, MAX_GAP_DAYS);
-            Part forwardBased = part(latest, start, forward, FORWARD_GAP_DAYS);
+            Part forwardBased = partFromEarnings(latest, start, forwardEps, FORWARD_GAP_DAYS);
             if (ttm == null && capeBased == null && forwardBased == null) continue;
             rows.add(new Row(years + "Y", start.date(), latest.date(), ttm, capeBased, forwardBased));
         }
@@ -80,5 +76,17 @@ public class MvDecompositionService {
         SeriesPoint mThen = MvCalcService.asOf(multiple, then.date(), maxGapDays);
         if (mNow == null || mThen == null || !(mNow.value() > 0) || !(mThen.value() > 0)) return null;
         return decompose(now.value(), then.value(), mNow.value(), mThen.value());
+    }
+
+    /**
+     * Weekly FactSet: the forward P/E belongs to the report's own close, up to two weeks before {@code now}, so it is not paired
+     * with today's price (V-D7). The implied forward EPS of the latest report is the earnings term instead, and the multiple is
+     * today's price over that EPS.
+     */
+    static Part partFromEarnings(SeriesPoint now, SeriesPoint then, List<SeriesPoint> earnings, int maxGapDays) {
+        SeriesPoint eNow = MvCalcService.asOf(earnings, now.date(), maxGapDays);
+        SeriesPoint eThen = MvCalcService.asOf(earnings, then.date(), maxGapDays);
+        if (eNow == null || eThen == null || !(eNow.value() > 0) || !(eThen.value() > 0)) return null;
+        return decompose(now.value(), then.value(), now.value() / eNow.value(), then.value() / eThen.value());
     }
 }

@@ -1,13 +1,21 @@
 package com.stockcard.service.liquidity.qe;
 
+import com.stockcard.service.common.MarketDates;
 import com.fasterxml.jackson.core.JsonProcessingException;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.stockcard.entity.FedTextEvent;
 import com.stockcard.entity.QeRadarAlert;
+import com.stockcard.entity.QeRadarState;
 import com.stockcard.repository.FedTextEventRepository;
 import com.stockcard.repository.QeRadarAlertRepository;
+import com.stockcard.repository.QeRadarStateRepository;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.boot.context.event.ApplicationReadyEvent;
+import org.springframework.context.event.EventListener;
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
 
 import java.time.Clock;
 import java.time.LocalDate;
@@ -18,6 +26,7 @@ import java.util.HashSet;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.Optional;
 import java.util.Set;
 import java.util.stream.Collectors;
 
@@ -28,6 +37,8 @@ public class FedTextService {
     /** Only documents this recent can raise an alert; older ones are history. */
     private static final int ALERT_WINDOW_DAYS = 30;
     private static final int MAX_DETAIL = 2000;
+    private static final String CLASSIFIER_VERSION_KEY = "fedtext_classifier_version";
+    private static final Logger log = LoggerFactory.getLogger(FedTextService.class);
 
     private static final Map<String, String> CATEGORY_LABELS = labels();
 
@@ -49,24 +60,54 @@ public class FedTextService {
     private final FedTextClient client;
     private final FedTextEventRepository repo;
     private final QeRadarAlertRepository alertRepo;
+    private final QeRadarStateRepository stateRepo;
     private final ObjectMapper mapper;
     private final Clock clock;
 
     @Autowired
-    public FedTextService(FedTextClient client, FedTextEventRepository repo, QeRadarAlertRepository alertRepo, ObjectMapper mapper) {
-        this(client, repo, alertRepo, mapper, Clock.systemDefaultZone());
-    }
-
-    FedTextService(FedTextClient client, FedTextEventRepository repo, QeRadarAlertRepository alertRepo, ObjectMapper mapper, Clock clock) {
+    public FedTextService(FedTextClient client, FedTextEventRepository repo, QeRadarAlertRepository alertRepo,
+                          QeRadarStateRepository stateRepo, ObjectMapper mapper, Clock clock) {
         this.client = client;
         this.repo = repo;
         this.alertRepo = alertRepo;
+        this.stateRepo = stateRepo;
         this.mapper = mapper;
         this.clock = clock;
     }
 
     public LocalDate latestDocDate() {
         return repo.maxDocDate();
+    }
+
+    /**
+     * Re-classifies every stored text once after the rules changed ({@link FedTextClassifier#VERSION}, L-D6), so the radar's history
+     * is read with the same rules as new texts. Never raises alerts; returns how many rows changed category.
+     */
+    @EventListener(ApplicationReadyEvent.class)
+    @Transactional
+    public int reclassifyIfOutdated() {
+        String version = String.valueOf(FedTextClassifier.VERSION);
+        Optional<QeRadarState> state = stateRepo.findById(CLASSIFIER_VERSION_KEY);
+        if (state.map(s -> version.equals(s.getStateValue())).orElse(false)) return 0;
+        int changed = 0;
+        for (FedTextEvent row : repo.findAllByOrderByIdAsc()) {
+            FedTextClassifier.Result result = FedTextClassifier.classify(row.getBody());
+            String categories = String.join(",", result.categories());
+            if (!categories.equals(row.getCategories())) {
+                log.info("Fed text {} ({}) re-classified: [{}] -> [{}]", row.getId(), row.getDocDate(), row.getCategories(), categories);
+                changed++;
+            }
+            row.setCategories(categories);
+            row.setHits(toJson(result.hits()));
+            row.setStance(FedDocType.MINUTES.name().equals(row.getDocType()) ? 0 : result.stance());
+            repo.save(row);
+        }
+        QeRadarState row = state.orElseGet(QeRadarState::new);
+        row.setStateKey(CLASSIFIER_VERSION_KEY);
+        row.setStateValue(version);
+        row.setUpdatedAt(LocalDateTime.now(clock));
+        stateRepo.save(row);
+        return changed;
     }
 
     /**
@@ -82,7 +123,7 @@ public class FedTextService {
 
         // The very first run back-fills history, which must not look like news.
         boolean alertsEnabled = existing > 0;
-        LocalDate today = LocalDate.now(clock);
+        LocalDate today = MarketDates.today(clock);
         List<String> failed = new ArrayList<>();
         int added = 0;
         for (FedDocument doc : docs) {

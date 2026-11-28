@@ -1,5 +1,5 @@
 import { useMemo } from 'react';
-import { useTheme } from '../../../useTheme';
+import { useTheme } from '../../useTheme';
 
 export interface ChartPalette {
   themeId: string;

@@ -1,11 +1,9 @@
 import { describe, expect, it } from 'vitest';
-import type {
-  LiquidityCard, LiquidityDashboard, LiquidityFetchLog, LiquiditySourceStatus, LiquidityWeeklyReport,
-} from '../../api';
+import type { LiquidityFetchLog, LiquiditySourceStatus, LiquidityWeeklyReport } from '../../api';
 import {
-  assignAxes, buildHeadline, buildWeeklyMarkdown, businessDaysBetween, describeProgress, elapsedText, evaluateStatus,
-  formatAxisValue, formatChange, formatValue, isOrphanedRun, isSourceStale, parseObservationLines, rangeStart,
-  subtractMonths, weeklyFileName,
+  assignAxes, buildWeeklyMarkdown, businessDaysBetween, describeProgress, elapsedText, evaluateStatus,
+  formatAxisValue, formatChange, formatValue, isOrphanedRun, isSourceStale, parseObservationLines, parseTrendRange, rangeStart,
+  subtractMonths, trendRangeParam, weeklyFileName,
 } from './liquidityUtils';
 
 describe('sync helpers', () => {
@@ -59,9 +57,9 @@ describe('number formatting', () => {
     expect(formatValue(0, 'bp')).toBe('0.0 bp');
   });
 
-  it('shows billions of dollars as trillions from 1000 upwards', () => {
-    expect(formatValue(891.223, 'bn')).toBe('891.2 bn');
-    expect(formatValue(0.401, 'bn')).toBe('0.40 bn');
+  it('picks 十亿 / 万亿美元 by magnitude', () => {
+    expect(formatValue(891.223, 'bn')).toBe('891.2 十亿美元');
+    expect(formatValue(0.401, 'bn')).toBe('0.40 十亿美元');
     expect(formatValue(2965.4, 'bn')).toBe('2.97 万亿美元');
     expect(formatValue(1000, 'bn')).toBe('1.00 万亿美元');
   });
@@ -81,15 +79,22 @@ describe('number formatting', () => {
     expect(formatValue(Number.NaN, 'bn')).toBe('—');
   });
 
-  it('formats changes as signed numbers without a unit', () => {
-    expect(formatChange(-7, 'bp')).toBe('−7.0');
-    expect(formatChange(0.01, '%')).toBe('+0.01');
-    expect(formatChange(52, 'bn')).toBe('+52.0');
+  it('formats changes as signed numbers with their unit', () => {
+    expect(formatChange(-7, 'bp')).toBe('−7.0 bp');
+    expect(formatChange(0.01, '%')).toBe('+0.01 pp');
+    expect(formatChange(52, 'bn')).toBe('+52.0 十亿美元');
+    expect(formatChange(-1250, 'bn')).toBe('−1.25 万亿美元');
+    expect(formatChange(0.001, 'bn')).toBe('0.00 十亿美元');
+    expect(formatChange(0.12, 'idx')).toBe('+0.12');
     expect(formatChange(null, 'bn')).toBe('—');
   });
 
-  it('abbreviates axis labels', () => {
-    expect(formatAxisValue(2965, 'bn')).toBe('3.0万亿');
+  it('abbreviates axis labels, keeping one bn axis in one unit', () => {
+    expect(formatAxisValue(2970, 'bn')).toBe('2.97万亿');
+    expect(formatAxisValue(500, 'bn')).toBe('500十亿');
+    expect(formatAxisValue(500, 'bn', true)).toBe('0.5万亿');
+    expect(formatAxisValue(-250, 'bn')).toBe('−250十亿');
+    expect(formatAxisValue(0, 'bn', true)).toBe('0');
     expect(formatAxisValue(-5, 'bp')).toBe('−5');
     expect(formatAxisValue(3.5, '%')).toBe('3.5%');
   });
@@ -117,7 +122,7 @@ describe('date ranges', () => {
 
   it('flags a source stale after more than 3 business days, but not a skipped one without data', () => {
     const src = (latestObsDate: string | null, lastStatus: LiquiditySourceStatus['lastStatus']): LiquiditySourceStatus =>
-      ({ source: 'NYFED', lastSuccessAt: null, lastStatus, latestObsDate });
+      ({ source: 'NYFED', lastSuccessAt: null, lastStatus, latestObsDate, consecutiveFailures: 0, lastError: null });
     expect(isSourceStale(src('2026-11-19', 'SUCCESS'), '2026-11-22')).toBe(false);
     expect(isSourceStale(src('2026-11-12', 'SUCCESS'), '2026-11-22')).toBe(true);
     expect(isSourceStale(src(null, 'FAILED'), '2026-11-22')).toBe(true);
@@ -151,26 +156,15 @@ describe('parseObservationLines', () => {
     expect(r.errors).toHaveLength(3);
     expect(r.errors[0]).toContain('第 2 行');
   });
-});
 
-const card = (code: string, status: LiquidityCard['status'], value: number): LiquidityCard => ({
-  code, name: code, unit: 'bp', row: 1, latest: { date: '2026-11-19', value }, prevWeek: null, change: null, status,
-  spark: [], needsFredKey: false,
-});
-
-const dashboard = (overallStatus: LiquidityDashboard['overallStatus'], cards: LiquidityCard[]): LiquidityDashboard => ({
-  asOf: '2026-11-19', overallStatus, cards, sources: [], fredConfigured: true, syncRunning: false, observationCount: 1,
-});
-
-describe('buildHeadline', () => {
-  it('names the repo-market blockage when SOFR is above IORB', () => {
-    const d = dashboard('RED', [card('SOFR_IORB', 'RED', 3), card('LIQ_RATIO', 'YELLOW', 12)]);
-    expect(buildHeadline(d)).toBe('🔴 回购市场梗阻：SOFR 高于 IORB 3bp');
-  });
-
-  it('reports a calm market and the missing-data case', () => {
-    expect(buildHeadline(dashboard('GREEN', [card('SOFR_IORB', 'GREEN', -4)]))).toContain('运转正常');
-    expect(buildHeadline(dashboard('NONE', []))).toContain('暂无足够数据');
+  it('accepts rows copied from Excel: a header, slash dates, thousands separators, percent and semicolons', () => {
+    const r = parseObservationLines('日期\t数值\n2026/1/5\t1,234.5\n2026.02.03\t14.9%\n2026-3-4;-0.5\n2026-03-05,2,345');
+    expect(r.errors).toEqual([]);
+    expect(r.points).toEqual([
+      { date: '2026-01-05', value: 1234.5 }, { date: '2026-02-03', value: 14.9 }, { date: '2026-03-04', value: -0.5 },
+      { date: '2026-03-05', value: 2345 },
+    ]);
+    expect(parseObservationLines('2026/2/30\t1').errors).toHaveLength(1);
   });
 });
 
@@ -194,8 +188,8 @@ describe('buildWeeklyMarkdown', () => {
       '',
       '| 指标 | 本周 | 上周 | 变化 | 状态 |',
       '|---|---|---|---|---|',
-      '| SOFR − EFFR（周均） | +2.0 bp | +9.0 bp | −7.0 | 🟡 |',
-      '| 准备金（未更新，沿用 2026-11-11 的数据） | 2.97 万亿美元 | 2.95 万亿美元 | +15.4 |  |',
+      '| SOFR − EFFR（周均） | +2.0 bp | +9.0 bp | −7.0 bp | 🟡 |',
+      '| 准备金（未更新，沿用 2026-11-11 的数据） | 2.97 万亿美元 | 2.95 万亿美元 | +15.4 十亿美元 |  |',
       '| SRF \\| 单日最高 | — | — | — |  |',
       '',
       '## 观察要点',
@@ -215,5 +209,32 @@ describe('buildWeeklyMarkdown', () => {
 
   it('names the file after the week end', () => {
     expect(weeklyFileName('2026-11-20')).toBe('美元环流周报-2026-11-20.md');
+  });
+
+  it('lists the year of radar stages when the report carries them', () => {
+    const md = buildWeeklyMarkdown({
+      ...report,
+      radar: {
+        asOf: '2026-11-20', level: 1, name: '中性', since: '2026-09-09', likelihood: 'MEDIUM', groups: [],
+        history: [{ from: '2025-11-19', to: '2026-09-02', level: 2 }, { from: '2026-09-09', to: '2026-11-18', level: 1 }],
+      },
+    }, null);
+    expect(md).toContain('## 放水阶段（近一年）\n- 2025-11-19 ~ 2026-09-02：L2 技术性扩表\n- 2026-09-09 ~ 2026-11-20：L1 中性\n');
+  });
+});
+
+describe('trend range in the URL', () => {
+  it('reads presets and custom ranges and falls back to 1Y for anything else', () => {
+    expect(parseTrendRange('3M')).toEqual({ preset: '3M' });
+    expect(parseTrendRange('2025-01-01~2026-06-30')).toEqual({ preset: 'CUSTOM', from: '2025-01-01', to: '2026-06-30' });
+    expect(parseTrendRange(null)).toEqual({ preset: '1Y' });
+    expect(parseTrendRange('2025-01~x')).toEqual({ preset: '1Y' });
+  });
+
+  it('writes the default as no parameter and round-trips the rest', () => {
+    expect(trendRangeParam({ preset: '1Y' })).toBeNull();
+    expect(trendRangeParam({ preset: 'ALL' })).toBe('ALL');
+    expect(parseTrendRange(trendRangeParam({ preset: 'CUSTOM', from: '2024-03-01', to: '2024-09-30' })))
+      .toEqual({ preset: 'CUSTOM', from: '2024-03-01', to: '2024-09-30' });
   });
 });

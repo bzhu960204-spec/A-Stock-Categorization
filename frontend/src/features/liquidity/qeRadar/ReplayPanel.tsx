@@ -1,9 +1,13 @@
 import { useMemo, useState } from 'react';
 import type { LiquidityCatalogEntry, QeReplay } from '../../../api';
-import { TimeSeriesChart, type ChartEvent, type ChartSeries } from '../charts/TimeSeriesChart';
-import { useLiquidityCatalog, useQeEpisodes, useQeReplay } from '../liquidityQueries';
+import { TimeSeriesChart, type ChartEvent, type ChartSeries } from '../../../shared/charts/TimeSeriesChart';
+import { useLiquidityCatalog, useQeBacktest, useQeEpisodes, useQeReplay } from '../liquidityQueries';
 import { addDays } from '../liquidityUtils';
-import { formatLeadDays, sortLeads, STAGE_INFO, stageCssColor, stageInfo } from './qeRadarUtils';
+import {
+  formatBacktestLikelihood, formatBacktestStage, formatLeadDays, sortLeads, STAGE_INFO, stageCssColor, stageInfo,
+} from './qeRadarUtils';
+import { InlineError } from '../../../shared/ui/macro/States';
+import { getErrorMessage } from '../../../api';
 import styles from '../Liquidity.module.css';
 
 interface ChartGroup {
@@ -89,6 +93,7 @@ function LeadsTable({ replay }: { replay: QeReplay }) {
       <p className={styles.panelNote}>
         在第一个关键日期（{replay.episode.keyDates[0]}）之前的 180 天内，各指标第一次出现弱信号 / 强信号的日期，以及提前了多少天。
       </p>
+      <div className={styles.tableScroll}>
       <table className={styles.table}>
         <thead>
           <tr>
@@ -109,6 +114,44 @@ function LeadsTable({ replay }: { replay: QeReplay }) {
           {leads.length === 0 && <tr><td colSpan={5} className={styles.muted}>没有可对比的指标</td></tr>}
         </tbody>
       </table>
+      </div>
+    </section>
+  );
+}
+
+function BacktestPanel({ episodeId }: { episodeId: string | null }) {
+  const query = useQeBacktest();
+  const data = query.data;
+  if (query.isError) return <InlineError message={getErrorMessage(query.error, '回测加载失败')} onRetry={() => void query.refetch()} />;
+  return (
+    <section className={styles.panel}>
+      <h3 className={styles.panelTitle}>回测命中率（当前阈值）</h3>
+      {!data ? <div className={styles.notice}>回测计算中…</div> : (
+        <>
+          <p className={styles.panelNote}>
+            升级可能性：{data.likelihoodHits} / {data.total} 段命中（QE 类应在首个关键日期前 180 天内达到“高”，其余应达到“中”）；
+            阶段：{data.stageHits} / {data.total} 段命中（首个关键日期到最后一个关键日期后 90 天内达到预期阶段，非 QE 事件不到 L4）。
+            事件窗口以外的 {data.weeksOutside} 周里，可能性为“高”的占 {data.falseHighPct}%，“中”及以上占 {data.falseMediumPct}%（误报率）。
+          </p>
+          <div className={styles.tableScroll}>
+            <table className={styles.table}>
+              <thead>
+                <tr><th>事件</th><th>升级可能性（事前 180 天最高）</th><th>阶段（事后最高）</th></tr>
+              </thead>
+              <tbody>
+                {data.episodes.map(e => (
+                  <tr key={e.id} className={e.id === episodeId ? styles.currentRow : undefined}>
+                    <td>{e.name}<div className={styles.rowNote}>{e.type}</div></td>
+                    <td><span className={styles.hitMark} data-hit={e.likelihoodHit}>{e.likelihoodHit ? '✓' : '✗'}</span> {formatBacktestLikelihood(e)}</td>
+                    <td><span className={styles.hitMark} data-hit={e.stageHit}>{e.stageHit ? '✓' : '✗'}</span> {formatBacktestStage(e)}</td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+          <p className={styles.footnote}>可能性规则：{data.rule.join('；')}。</p>
+        </>
+      )}
     </section>
   );
 }
@@ -120,7 +163,7 @@ export function ReplayPanel() {
   const replay = useQeReplay(episodeId);
   const current = episodes.data?.find(e => e.id === episodeId);
 
-  if (episodes.isError) return <div className={styles.notice} data-tone="error">历史事件加载失败</div>;
+  if (episodes.isError) return <InlineError message={getErrorMessage(episodes.error, '历史事件加载失败')} onRetry={() => void episodes.refetch()} />;
   if (episodes.isLoading || !episodes.data) return <div className={styles.notice}>加载中…</div>;
 
   return (
@@ -133,9 +176,17 @@ export function ReplayPanel() {
           {current && <span className={styles.muted}>关键日期：{current.keyDates.join('、')}</span>}
         </div>
         {current && <p className={styles.panelNote}>{current.summary}</p>}
-        {replay.isError ? <div className={styles.notice} data-tone="error">回放数据加载失败</div>
+        {replay.isError ? <InlineError message={getErrorMessage(replay.error, '回放数据加载失败')} onRetry={() => void replay.refetch()} />
           : replay.isLoading || !replay.data ? <div className={styles.notice}>加载中…</div>
           : <StageStrip replay={replay.data} />}
+        {replay.data?.backtest && (
+          <p className={styles.footnote}>
+            本段回测：升级可能性 <span className={styles.hitMark} data-hit={replay.data.backtest.likelihoodHit}>
+              {replay.data.backtest.likelihoodHit ? '✓' : '✗'}</span> {formatBacktestLikelihood(replay.data.backtest)}；
+            阶段 <span className={styles.hitMark} data-hit={replay.data.backtest.stageHit}>
+              {replay.data.backtest.stageHit ? '✓' : '✗'}</span> {formatBacktestStage(replay.data.backtest)}
+          </p>
+        )}
       </section>
 
       {replay.data && (
@@ -144,6 +195,7 @@ export function ReplayPanel() {
           <LeadsTable replay={replay.data} />
         </>
       )}
+      <BacktestPanel episodeId={episodeId} />
     </div>
   );
 }

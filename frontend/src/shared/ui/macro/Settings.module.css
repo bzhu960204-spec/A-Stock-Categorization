@@ -1,0 +1,68 @@
+/* Settings drawer building blocks shared by the macro modules (sync panel, manual series editor, tables, forms). */
+.settings { display: flex; flex-direction: column; gap: 8px; max-width: 1100px; }
+.section { margin-bottom: 20px; }
+.sectionTitle { margin: 12px 0 6px; font-size: 1rem; color: var(--text-primary); }
+.panelNote { margin: 0 0 8px; font-size: 0.78rem; line-height: 1.5; color: var(--text-secondary); }
+.rowNote { margin-top: 2px; font-size: 0.72rem; color: var(--text-muted); }
+.muted { color: var(--text-muted); font-size: 0.8em; }
+.num { text-align: right !important; font-variant-numeric: tabular-nums; white-space: nowrap; }
+
+.btnRow { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; margin: 8px 0; }
+.inlineForm { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin: 8px 0; }
+.input, .inputNarrow {
+  padding: 5px 8px;
+  border: 1px solid var(--border-mid);
+  border-radius: 3px;
+  background: var(--input-bg);
+  color: var(--text-primary);
+  font-family: inherit;
+  font-size: 0.82rem;
+}
+.inputNarrow { width: 90px; }
+.textarea {
+  width: 100%;
+  box-sizing: border-box;
+  padding: 8px 10px;
+  border: 1px solid var(--border-mid);
+  border-radius: 3px;
+  background: var(--input-bg);
+  color: var(--text-primary);
+  font-family: inherit;
+  font-size: 0.85rem;
+  line-height: 1.5;
+  resize: vertical;
+}
+.fieldError { margin: 4px 0; font-size: 0.76rem; color: var(--danger); }
+
+.tableScroll { max-width: 100%; overflow-x: auto; }
+.table { width: 100%; border-collapse: collapse; font-size: 0.82rem; margin: 6px 0 12px; }
+.tableScroll .table { white-space: nowrap; }
+.table th, .table td { padding: 6px 10px; border-bottom: 1px solid var(--border); text-align: left; vertical-align: top; }
+.table th { color: var(--text-muted); font-weight: 600; font-size: 0.74rem; background: var(--table-header-bg); }
+.table tbody tr:nth-child(even) { background: var(--table-stripe); }
+.rowActions { white-space: nowrap; display: flex; gap: 6px; }
+.logMessage { max-width: 320px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: var(--text-secondary); }
+.table td[data-log-status='FAILED'] { color: var(--danger); font-weight: 600; }
+.table td[data-log-status='INTERRUPTED'] { color: var(--macro-amber, #d99a00); font-weight: 600; }
+.table td[data-log-status='PARTIAL'], .table td[data-log-status='SKIPPED'] { color: var(--macro-amber, #d99a00); }
+.table td[data-log-status='SUCCESS'] { color: var(--accent-3); }
+/* Rows of the run shown in the summary line above the table. */
+.table tr[data-current-run='true'] td:first-child { box-shadow: inset 3px 0 0 var(--accent); }
+
+.runSummary { margin: 2px 0 6px; font-size: 0.8rem; color: var(--text-secondary); }
+.runSummary strong { color: var(--text-primary); font-weight: 600; }
+.runFailed { color: var(--danger); }
+
+.progress { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 12px; margin: 6px 0 10px; }
+.progressTrack { flex: 1 1 200px; max-width: 360px; height: 8px; border-radius: 4px; background: var(--border); overflow: hidden; }
+.progressFill { height: 100%; background: var(--accent); transition: width 0.4s; }
+
+.manualCard {
+  margin: 12px 0;
+  padding: 12px 14px;
+  border: 1px solid var(--border);
+  border-radius: 4px;
+  background: var(--panel-bg);
+}
+.manualHead { display: flex; align-items: center; gap: 12px; margin-bottom: 6px; }
+.manualHead button { margin-left: auto; }

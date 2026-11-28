@@ -513,10 +513,54 @@ export const getConfig = () => API.get<AppConfig>('/config');
 export const saveConfig = (config: { twelvedataApiKey?: string; fredApiKey?: string }) =>
   API.put<{ status: string }>('/config', config);
 
+// ===== Network proxy (网络代理) =====
+export interface ProxyTargetSetting {
+  id: string;
+  label: string;
+  /** The module the source feeds, e.g. "美股估值". */
+  group: string;
+  hosts: string[];
+  viaProxy: boolean;
+}
+
+export interface ProxySettings {
+  enabled: boolean;
+  address: string;
+  source: KeySource;
+  targets: ProxyTargetSetting[];
+}
+
+export interface ProxyAttempt {
+  ok: boolean;
+  /** HTTP status; 0 when there was no response. */
+  status: number;
+  error: string | null;
+  millis: number;
+}
+
+export interface ProxyProbeResult {
+  id: string;
+  label: string;
+  direct: ProxyAttempt;
+  /** Null when no proxy address was given. */
+  proxy: ProxyAttempt | null;
+  recommendation: 'DIRECT' | 'PROXY' | 'UNREACHABLE';
+}
+
+export const getProxySettings = () => API.get<ProxySettings>('/config/proxy');
+export const saveProxySettings = (body: { enabled: boolean; address: string; proxiedSources: string[] }) =>
+  API.put<ProxySettings>('/config/proxy', body);
+/** Probes ~13 hosts in parallel; allow for the per-request timeouts. */
+export const testProxy = (address: string) =>
+  API.post<ProxyProbeResult[]>('/config/proxy/test', { address }, { timeout: 60_000 });
+
 // ===== Liquidity Monitor (美元流动性监测) APIs =====
 export type LiquidityStatus = 'GREEN' | 'YELLOW' | 'RED' | 'NONE';
 export type ThresholdDirection = 'HIGHER_IS_WORSE' | 'LOWER_IS_WORSE';
 export type SyncMode = 'INCREMENTAL' | 'FULL';
+
+/** One observation on the wire: ["2026-11-20", 14.9] (V-F4). */
+export type Point = [date: string, value: number];
 export type SeriesKind = 'RAW' | 'DERIVED' | 'MANUAL';
 export type SeriesGroup =
   'RATE' | 'SPREAD' | 'STOCK' | 'FACILITY' | 'CREDIT' | 'MANUAL' | 'PRESSURE' | 'POLICY' | 'BALANCE_SHEET';
@@ -537,17 +581,54 @@ export interface LiquidityPoint {
   value: number;
 }
 
+/** What a card's change is measured against (C10): 较上周 / 较上月 / 较上季. */
+export type ChangeBasis = 'WEEK' | 'MONTH' | 'QUARTER';
+
+/** "滞后 lagDays 天（正常 ≤ maxLagDays 天）"; maxLagDays is null for irregular series, which are never stale. */
+export interface Freshness {
+  lagDays: number;
+  maxLagDays: number | null;
+  stale: boolean;
+}
+
+export type FreshnessStatus = 'OK' | 'STALE' | 'NO_DATA' | 'IRREGULAR';
+
+/** One stored series in the settings page's freshness table. */
+export interface FreshnessRow {
+  code: string;
+  name: string;
+  source: string;
+  frequency: string | null;
+  latestDate: string | null;
+  lagDays: number | null;
+  maxLagDays: number | null;
+  status: FreshnessStatus;
+}
+
 export interface LiquidityCard {
   code: string;
   name: string;
   unit: string;
   row: number;
   latest: LiquidityPoint | null;
-  prevWeek: LiquidityPoint | null;
+  /** The point {@link change} is measured against. */
+  prev: LiquidityPoint | null;
   change: number | null;
+  /** Null when there is no comparison point. */
+  changeBasis: ChangeBasis | null;
   status: LiquidityStatus;
+  /** The status the comparison point had (NONE without one). */
+  prevStatus: LiquidityStatus;
+  /** Enabled traffic-light rule; null when the indicator is only observed. */
+  rule: LiquidityThresholdRule | null;
   spark: LiquidityPoint[];
   needsFredKey: boolean;
+  freshness: Freshness | null;
+  frequency: LiquidityCatalogEntry['frequency'] | null;
+  sources: string[];
+  description: string | null;
+  /** A consistency problem of the card's inputs (e.g. IORB older than the last rate change, L-D7); null when fine. */
+  warning?: string | null;
 }
 
 export interface LiquiditySourceStatus {
@@ -555,6 +636,9 @@ export interface LiquiditySourceStatus {
   lastSuccessAt: string | null;
   lastStatus: 'RUNNING' | 'SUCCESS' | 'FAILED' | 'SKIPPED' | null;
   latestObsDate: string | null;
+  /** FAILED runs in a row since the last success; ≥ 2 shows the retry banner. */
+  consecutiveFailures: number;
+  lastError: string | null;
 }
 
 export interface LiquidityDashboard {
@@ -565,10 +649,12 @@ export interface LiquidityDashboard {
   fredConfigured: boolean;
   syncRunning: boolean;
   observationCount: number;
+  /** Data consistency problems shown above the cards (L-D7). */
+  warnings?: string[];
 }
 
 /** code -> [["YYYY-MM-DD", value], ...] */
-export type LiquiditySeriesData = Record<string, [string, number][]>;
+export type LiquiditySeriesData = Record<string, Point[]>;
 
 export interface LiquidityScatterPoint {
   weekEnd: string;
@@ -597,6 +683,19 @@ export interface LiquidityWeeklyReport {
   overallStatus: LiquidityStatus;
   rows: LiquidityWeeklyRow[];
   observations: string[];
+  /** The QE radar at the week's end; missing in snapshots saved before it was added, null when the radar failed. */
+  radar?: LiquidityWeeklyRadar | null;
+}
+
+/** Stage and likelihood at the week's end, and the stage runs of the year before it (from the data known that week). */
+export interface LiquidityWeeklyRadar {
+  asOf: string;
+  level: number;
+  name: string;
+  since: string | null;
+  likelihood: QeLikelihoodLevel;
+  groups: QeLikelihoodGroup[];
+  history: { from: string; to: string; level: number }[];
 }
 
 export interface LiquiditySnapshotSummary {
@@ -615,9 +714,43 @@ export interface LiquiditySnapshotDetail {
   updatedAt: string;
 }
 
+/** One source's outcome inside a sync run (C3). */
+export interface SyncRunSource {
+  source: string;
+  mode: SyncMode;
+  status: 'RUNNING' | 'SUCCESS' | 'PARTIAL' | 'FAILED' | 'SKIPPED';
+  rows: number;
+  message: string | null;
+  startedAt: string;
+  finishedAt: string | null;
+}
+
+/** The run in progress, otherwise the last one; trigger is null for a run rebuilt from the log after a restart. */
+export interface SyncRunSummary {
+  runId: string;
+  mode: SyncMode;
+  trigger: 'MANUAL' | 'SCHEDULED' | 'CATCH_UP' | null;
+  startedAt: string;
+  finishedAt: string | null;
+  running: boolean;
+  sources: SyncRunSource[];
+  counts: Partial<Record<SyncRunSource['status'], number>>;
+}
+
+/** POST /sync and the FactSet week retry answer with the id of the run they started. */
+export interface SyncStarted {
+  status: string;
+  mode?: SyncMode;
+  runId: string;
+}
+
+/** GET /observations: the newest stored points first. */
+export type ObservationRow = Point;
+
 export interface LiquidityFetchLog {
   id: number;
-  source: string;
+  runId: string | null;
+  source: SyncSource;
   mode: SyncMode;
   rangeFrom: string | null;
   rangeTo: string | null;
@@ -629,7 +762,7 @@ export interface LiquidityFetchLog {
 }
 
 export interface LiquiditySyncProgress {
-  source: string;
+  source: SyncSource;
   sourceIndex: number;
   sourceCount: number;
   step: number;
@@ -642,6 +775,7 @@ export interface LiquiditySyncStatus {
   running: boolean;
   current: LiquiditySyncProgress | null;
   lastLogs: LiquidityFetchLog[];
+  run: SyncRunSummary | null;
 }
 
 export interface LiquidityThresholdRule {
@@ -671,8 +805,11 @@ export interface LiquidityManualSeries {
 
 export const getLiquidityCatalog = () => API.get<LiquidityCatalogEntry[]>('/liquidity/catalog');
 export const getLiquidityDashboard = () => API.get<LiquidityDashboard>('/liquidity/dashboard');
+export const getLiquidityFreshness = () => API.get<FreshnessRow[]>('/liquidity/freshness');
 export const getLiquiditySeries = (codes: string[], from?: string, to?: string) =>
   API.get<LiquiditySeriesData>('/liquidity/series', { params: { codes: codes.join(','), from, to } });
+export const exportLiquiditySeriesCsv = (codes: string[], from?: string, to?: string) =>
+  API.get<Blob>('/liquidity/series.csv', { params: { codes: codes.join(','), from, to }, responseType: 'blob' });
 export const getLiquidityScatter = (from?: string) =>
   API.get<LiquidityScatterPoint[]>('/liquidity/scatter', { params: { from } });
 
@@ -689,7 +826,7 @@ export const deleteLiquiditySnapshot = (id: number) => API.delete(`/liquidity/we
 export type SyncSource = LiquiditySourceStatus['source'];
 export const SYNC_SOURCES: SyncSource[] = ['NYFED', 'TREASURY', 'FRED', 'FEDTEXT'];
 export const startLiquiditySync = (mode: SyncMode, source?: SyncSource) =>
-  API.post<{ status: string; mode: SyncMode }>('/liquidity/sync', null, { params: { mode, source } });
+  API.post<SyncStarted>('/liquidity/sync', null, { params: { mode, source } });
 export const getLiquiditySyncStatus = () => API.get<LiquiditySyncStatus>('/liquidity/sync/status');
 
 export const getLiquidityThresholds = () => API.get<LiquidityThresholdView[]>('/liquidity/thresholds');
@@ -705,6 +842,8 @@ export const saveLiquidityObservations = (code: string, points: LiquidityPoint[]
   API.post<{ saved: number }>(`/liquidity/manual-series/${code}/observations`, points);
 export const deleteLiquidityObservation = (code: string, date: string) =>
   API.delete(`/liquidity/manual-series/${code}/observations/${date}`);
+export const getLiquidityObservations = (code: string, limit = 20) =>
+  API.get<ObservationRow[]>('/liquidity/observations', { params: { code, limit } });
 
 // ----- QE Radar (放水雷达) -----
 export type QeLikelihoodLevel = 'LOW' | 'MEDIUM' | 'HIGH';
@@ -738,10 +877,21 @@ export interface FedTextDetail extends FedTextSummary {
   directiveChanges: { added: string[]; removed: string[] } | null;
 }
 
+export type QeLikelihoodGroupKey = 'FIN_STRESS' | 'FUNDING' | 'MACRO' | 'INTENT';
+
+/** One likelihood group (L-D3): correlated indicators count once. */
+export interface QeLikelihoodGroup {
+  group: QeLikelihoodGroupKey;
+  name: string;
+  status: LiquidityStatus;
+  /** Members at yellow or red. */
+  flagged: string[];
+}
+
 export interface QeRadarView {
   asOf: string | null;
   stage: QeStage;
-  likelihood: { level: QeLikelihoodLevel; reasons: string[] };
+  likelihood: { level: QeLikelihoodLevel; reasons: string[]; groups?: QeLikelihoodGroup[] };
   nextSteps: string[];
   layers: { pressure: LiquidityCard[]; intent: LiquidityCard[]; action: LiquidityCard[] };
   latestTexts: FedTextSummary[];
@@ -763,6 +913,52 @@ export interface QeEpisode {
   /** Display text such as "QE" or "L3 → L2". */
   type: string;
   summary: string;
+  /** The rung the stage engine should reach after the first key date (below 4: and never L4). */
+  expectedStage?: number;
+  /** The likelihood the radar should reach in the 180 days before the first key date. */
+  expectedLikelihood?: QeLikelihoodLevel;
+}
+
+/** One episode of the back-test (L-D3); null levels mean the window has no data. */
+export interface QeBacktestEpisode {
+  id: string;
+  name: string;
+  type: string;
+  expectedLikelihood: QeLikelihoodLevel;
+  maxLikelihood: QeLikelihoodLevel | null;
+  firstHit: string | null;
+  leadDays: number | null;
+  likelihoodHit: boolean;
+  expectedStage: number;
+  maxStage: number | null;
+  stageHit: boolean;
+}
+
+export interface QeBacktestSummary {
+  episodes: QeBacktestEpisode[];
+  likelihoodHits: number;
+  stageHits: number;
+  total: number;
+  /** Weekly evaluations outside every episode window. */
+  weeksOutside: number;
+  falseHighPct: number;
+  falseMediumPct: number;
+  rule: string[];
+}
+
+export interface QeEngineParam {
+  key: string;
+  label: string;
+  value: number;
+  unit: string;
+  description: string;
+}
+
+export interface QeEngineParams {
+  params: QeEngineParam[];
+  /** Group name -> member codes. */
+  likelihoodGroups: Record<string, string[]>;
+  likelihoodRule: string[];
 }
 
 export interface QeReplayLead {
@@ -782,6 +978,8 @@ export interface QeReplay {
   series: LiquiditySeriesData;
   leads: QeReplayLead[];
   texts: { id: number; docDate: string; title: string; categories: string[] }[];
+  /** How the radar did on this episode with the current thresholds. */
+  backtest?: QeBacktestEpisode | null;
 }
 
 export interface QeAlert {
@@ -802,18 +1000,27 @@ export const getQeTexts = (limit = 50) => API.get<FedTextSummary[]>(`${QE_RADAR}
 export const getQeText = (id: number) => API.get<FedTextDetail>(`${QE_RADAR}/texts/${id}`);
 export const getQeEpisodes = () => API.get<QeEpisode[]>(`${QE_RADAR}/episodes`);
 export const getQeReplay = (episodeId: string) => API.get<QeReplay>(`${QE_RADAR}/replay/${episodeId}`);
+export const getQeBacktest = () => API.get<QeBacktestSummary>(`${QE_RADAR}/backtest`);
+export const getQeEngineParams = () => API.get<QeEngineParams>(`${QE_RADAR}/engine-params`);
 export const getQeAlerts = (unreadOnly = false, limit = 50) =>
   API.get<QeAlert[]>(`${QE_RADAR}/alerts`, { params: { unreadOnly, limit } });
 export const getQeUnreadCount = () => API.get<{ count: number }>(`${QE_RADAR}/alerts/unread-count`);
 export const ackQeAlert = (id: number) => API.post(`${QE_RADAR}/alerts/${id}/ack`);
 export const ackAllQeAlerts = () => API.post(`${QE_RADAR}/alerts/ack-all`);
 
+export interface QeAlertPrefs {
+  /** No new "likelihood change" alerts; muting also marks the unread ones as read. */
+  muteLikelihood: boolean;
+}
+export const getQeAlertPrefs = () => API.get<QeAlertPrefs>(`${QE_RADAR}/alerts/prefs`);
+export const saveQeAlertPrefs = (prefs: QeAlertPrefs) => API.put<QeAlertPrefs>(`${QE_RADAR}/alerts/prefs`, prefs);
+
 // ===== Market Valuation (美股估值监测) APIs =====
 export type MvWindow = '10Y' | '20Y' | 'SINCE_1990' | 'ALL';
 export type MvDirection = 'HIGHER_IS_EXPENSIVE' | 'LOWER_IS_EXPENSIVE' | 'NONE';
 export type MvGroup =
   'VALUATION' | 'RELATIVE' | 'PROFITABILITY' | 'STRUCTURE' | 'PRICE' | 'MACRO' | 'FACTSET' | 'MARKETS' | 'MANUAL';
-export type MvSyncSource = 'YAHOO' | 'MULTPL' | 'WPR' | 'FACTSET' | 'FRED';
+export type MvSyncSource = 'YAHOO' | 'MULTPL' | 'SHILLER' | 'WPR' | 'FACTSET' | 'FRED';
 export type MvMissing = 'NO_FRED_KEY' | 'NO_DATA' | null;
 
 export interface MvCatalogEntry {
@@ -850,27 +1057,41 @@ export interface MvTemperatureComponent {
 }
 
 export interface MvTemperature {
+  /** Mean of the usable components; only a reference value when {@link conclusive} is false. */
   value: number | null;
+  /** Null unless {@link conclusive}. */
   level: string | null;
   components: MvTemperatureComponent[];
+  used: number;
+  total: number;
+  /** Enough components are usable to state a verdict. */
+  conclusive: boolean;
+  warnings: string[];
 }
 
 export interface MvCard {
   code: string;
   name: string;
   unit: string;
-  group: 'ABSOLUTE' | 'RELATIVE' | 'STRUCTURE';
+  group: 'ABSOLUTE' | 'RELATIVE' | 'STRUCTURE' | 'MANUAL';
   direction: MvDirection;
   value: number | null;
   date: string | null;
   prev: MvPrev | null;
   change: number | null;
+  changeBasis: ChangeBasis | null;
   /** Already direction-adjusted (100 − p for LOWER_IS_EXPENSIVE). */
   percentile: number | null;
-  spark: [string, number][];
+  spark: Point[];
   stale: boolean;
+  freshness: Freshness | null;
   estimate: boolean;
   missing: MvMissing;
+  frequency: MvCatalogEntry['frequency'];
+  sources: string[];
+  description: string | null;
+  /** Daily estimates: the newest fundamentals anchor the value is extrapolated from (V-D7). */
+  anchorDate?: string | null;
 }
 
 export interface MvProfitItem {
@@ -882,8 +1103,13 @@ export interface MvProfitItem {
   quarter: string | null;
   prev: MvPrev | null;
   change: number | null;
+  changeBasis: ChangeBasis | null;
   stale: boolean;
+  freshness: Freshness | null;
   missing: MvMissing;
+  frequency: MvCatalogEntry['frequency'];
+  sources: string[];
+  description: string | null;
 }
 
 export interface MvProfitability {
@@ -902,29 +1128,50 @@ export interface MvQuadrant {
   text: string;
 }
 
+/** The thermometer one month earlier; percentiles maps each usable component key to its percentile then. */
+export interface MvTemperatureRef {
+  date: string;
+  value: number | null;
+  level: string | null;
+  conclusive: boolean;
+  percentiles: Partial<Record<MvTemperatureComponent['key'], number>>;
+}
+
+/** Rule-based takeaway next to the quadrant verdict (V-U8). */
+export interface MvSignal {
+  tone: 'WARN' | 'GOOD' | 'INFO';
+  text: string;
+}
+
 export interface MvSourceStatus {
-  source: string;
+  source: MvSyncSource;
   lastSuccessAt: string | null;
   lastStatus: string | null;
   latestObsDate: string | null;
+  consecutiveFailures: number;
+  lastError: string | null;
 }
 
 export interface MvDashboard {
   asOf: string | null;
   window: MvWindow;
   temperature: MvTemperature;
+  temperaturePrev: MvTemperatureRef | null;
   cards: MvCard[];
   profitability: MvProfitability;
   quadrant: MvQuadrant | null;
+  signals: MvSignal[];
   sources: MvSourceStatus[];
   fredConfigured: boolean;
   syncRunning: boolean;
   /** False while the observation table is still empty (initial backfill). */
   hasData: boolean;
+  /** Manual series pinned to the overview (group MANUAL). */
+  pinned?: MvCard[];
 }
 
 /** code -> [["YYYY-MM-DD", value], ...] */
-export type MvSeriesData = Record<string, [string, number][]>;
+export type MvSeriesData = Record<string, Point[]>;
 
 export interface MvStats {
   n: number;
@@ -959,7 +1206,7 @@ export interface MvMarketRow {
   date: string | null;
   pe: number | null;
   windows: Partial<Record<MvMarketWindowKey, MvMarketWindow>>;
-  history: [string, number][];
+  history: Point[];
 }
 
 export interface MvDecompositionPart {
@@ -985,7 +1232,7 @@ export interface MvScatterPoint {
 }
 
 export interface MvSyncProgress {
-  source: string;
+  source: MvSyncSource;
   sourceIndex: number;
   sourceCount: number;
   step: number;
@@ -996,7 +1243,8 @@ export interface MvSyncProgress {
 
 export interface MvFetchLog {
   id: number;
-  source: string;
+  runId: string | null;
+  source: MvSyncSource;
   mode: SyncMode;
   rangeFrom: string | null;
   rangeTo: string | null;
@@ -1011,22 +1259,39 @@ export interface MvSyncStatus {
   running: boolean;
   current: MvSyncProgress | null;
   lastLogs: MvFetchLog[];
+  run: SyncRunSummary | null;
 }
 
 export interface MvFactsetReport {
   weekFriday: string;
   reportDate: string | null;
   fileName: string | null;
-  status: 'PARSED' | 'PARSE_FAILED' | 'NOT_FOUND';
+  status: 'PARSED' | 'PARSE_FAILED' | 'NOT_FOUND' | 'MANUAL';
   fiscalQuarter: string | null;
   message: string | null;
+  /** Comma-separated FS_* codes a PARSED report did not contain (V-D4). */
+  missingFields?: string | null;
+  parserVersion?: number;
   fetchedAt: string;
+}
+
+/** Hit rate of one FactSet field over the newest PARSED weeks; {@code alert} when it has been missing too long (V-D4). */
+export interface MvFactsetFieldStat {
+  code: string;
+  name: string;
+  hits: number;
+  weeks: number;
+  lastHit: string | null;
+  missStreak: number;
+  seasonal: boolean;
+  alert: boolean;
 }
 
 export interface MvFactsetReports {
   reports: MvFactsetReport[];
   processedWeeks: number;
   totalWeeks: number;
+  fieldStats?: MvFactsetFieldStat[];
 }
 
 export interface MvManualSeries {
@@ -1034,28 +1299,96 @@ export interface MvManualSeries {
   name: string;
   unit: string;
   description: string | null;
+  /** Shown as a card on the overview. */
+  pinned?: boolean;
   createdAt: string;
 }
 
+export interface MvTemperaturePoint {
+  date: string;
+  value: number;
+  used: number;
+  conclusive: boolean;
+}
+
+/** Annualised forward real total return (%) of the months in one band (V-U3). */
+export interface MvForwardStats {
+  years: number;
+  n: number;
+  mean: number | null;
+  median: number | null;
+  min: number | null;
+  max: number | null;
+}
+
+export interface MvReturnBand {
+  label: string;
+  from: number;
+  to: number;
+  months: number;
+  forward: MvForwardStats[];
+  /** Today's reading is in this band. */
+  current: boolean;
+}
+
+export interface MvTemperatureHistory {
+  window: MvWindow;
+  points: MvTemperaturePoint[];
+  bands: MvReturnBand[];
+  /** CAPE's percentile in its trailing 20 years, from 1891: the long-history check. */
+  capeBands: MvReturnBand[];
+  capePercentile: number | null;
+  returnsThrough: string | null;
+  notes: string[];
+}
+
+/** CAPE-implied 10-year return, % a year. */
+export interface MvImpliedReturn {
+  date: string | null;
+  cape: number | null;
+  earningsYield: number | null;
+  breakevenInflation: number | null;
+  earningsYieldNominal: number | null;
+  regression: number | null;
+  regressionLow: number | null;
+  regressionHigh: number | null;
+  regressionR2: number | null;
+  regressionMonths: number | null;
+  regressionFrom: string | null;
+  regressionTo: string | null;
+  historicalMean: number | null;
+  notes: string[];
+}
+
 const MV = '/market-valuation';
-export const MV_SYNC_SOURCES: MvSyncSource[] = ['YAHOO', 'MULTPL', 'WPR', 'FACTSET', 'FRED'];
+export const MV_SYNC_SOURCES: MvSyncSource[] = ['YAHOO', 'MULTPL', 'SHILLER', 'WPR', 'FACTSET', 'FRED'];
 
 export const getMvCatalog = () => API.get<MvCatalogEntry[]>(`${MV}/catalog`);
 export const getMvDashboard = (window: MvWindow) => API.get<MvDashboard>(`${MV}/dashboard`, { params: { window } });
+/** The thermometer with every component ranked over the period all of them cover (V-D1). */
+export const getMvTemperatureCommon = (window: MvWindow) =>
+  API.get<MvTemperature>(`${MV}/temperature`, { params: { window, sample: 'common' } });
+export const getMvTemperatureHistory = (window: MvWindow) =>
+  API.get<MvTemperatureHistory>(`${MV}/temperature/history`, { params: { window } });
+export const getMvImpliedReturn = () => API.get<MvImpliedReturn>(`${MV}/implied-return`);
+export const getMvFreshness = () => API.get<FreshnessRow[]>(`${MV}/freshness`);
 export const getMvSeries = (codes: string[], from?: string, to?: string, window?: MvWindow) =>
   API.get<MvSeriesResponse>(`${MV}/series`, { params: { codes: codes.join(','), from, to, window } });
+/** Never thinned, wide CSV with a header per series. */
+export const exportMvSeriesCsv = (codes: string[], from?: string, to?: string) =>
+  API.get<Blob>(`${MV}/series.csv`, { params: { codes: codes.join(','), from, to }, responseType: 'blob' });
 export const getMvMarkets = () => API.get<MvMarketRow[]>(`${MV}/markets`);
 export const getMvDecomposition = () => API.get<MvDecompositionRow[]>(`${MV}/decomposition`);
 export const getMvPbRoeScatter = () => API.get<MvScatterPoint[]>(`${MV}/scatter/pb-roe`);
 
 export const startMvSync = (mode: SyncMode, source?: MvSyncSource) =>
-  API.post<{ status: string; mode: SyncMode }>(`${MV}/sync`, null, { params: { mode, source } });
+  API.post<SyncStarted>(`${MV}/sync`, null, { params: { mode, source } });
 export const refreshMvIfStale = () =>
   API.post<{ triggered: boolean; lastSuccessAt: string | null }>(`${MV}/refresh-if-stale`);
 export const getMvSyncStatus = () => API.get<MvSyncStatus>(`${MV}/sync/status`);
 export const getMvFactsetReports = (limit = 30) => API.get<MvFactsetReports>(`${MV}/factset/reports`, { params: { limit } });
 export const retryMvFactsetReport = (weekFriday: string) =>
-  API.post<{ status: string }>(`${MV}/factset/reports/${weekFriday}/retry`);
+  API.post<SyncStarted>(`${MV}/factset/reports/${weekFriday}/retry`);
 
 export const getMvManualSeries = () => API.get<MvManualSeries[]>(`${MV}/manual-series`);
 export const createMvManualSeries = (payload: { code: string; name: string; unit: string; description?: string }) =>
@@ -1065,5 +1398,57 @@ export const saveMvObservations = (code: string, points: { date: string; value: 
   API.post<{ saved: number }>(`${MV}/manual-series/${code}/observations`, points);
 export const deleteMvObservation = (code: string, date: string) =>
   API.delete(`${MV}/manual-series/${code}/observations/${date}`);
+export const getMvObservations = (code: string, limit = 20) =>
+  API.get<ObservationRow[]>(`${MV}/observations`, { params: { code, limit } });
+export const pinMvManualSeries = (code: string, pinned: boolean) =>
+  API.put<MvManualSeries>(`${MV}/manual-series/${code}/pinned`, { pinned });
+export const saveMvFactsetManual = (weekFriday: string, forwardPe: number, reportDate?: string) =>
+  API.put<MvFactsetReport>(`${MV}/factset/reports/${weekFriday}/manual`, { forwardPe, reportDate });
+
+// ----- valuation alerts (stage 5) -----
+export type MvAlertType = 'LEVEL_CHANGE' | 'THRESHOLD_ON' | 'THRESHOLD_OFF';
+
+export interface MvAlert {
+  id: number;
+  ruleId: number | null;
+  alertType: MvAlertType;
+  title: string;
+  detail: string | null;
+  refDate: string | null;
+  acknowledged: boolean;
+  createdAt: string;
+}
+
+export type MvAlertRuleType = 'LEVEL_CHANGE' | 'ABOVE' | 'BELOW';
+
+export interface MvAlertRuleView {
+  id: number;
+  ruleType: MvAlertRuleType;
+  /** "TEMPERATURE" or a series code. */
+  seriesCode: string;
+  name: string;
+  unit: string;
+  threshold: number | null;
+  hysteresis: number;
+  enabled: boolean;
+  builtin: boolean;
+  /** Confirmed state: ON / OFF or the thermometer level; null before the first evaluation. */
+  state: string | null;
+  pendingState: string | null;
+  value: number | null;
+  valueDate: string | null;
+}
+
+export const getMvAlerts = (unreadOnly = false, limit = 50) =>
+  API.get<MvAlert[]>(`${MV}/alerts`, { params: { unreadOnly, limit } });
+export const getMvUnreadCount = () => API.get<{ count: number }>(`${MV}/alerts/unread-count`);
+export const ackMvAlert = (id: number) => API.post(`${MV}/alerts/${id}/ack`);
+export const ackAllMvAlerts = () => API.post(`${MV}/alerts/ack-all`);
+export const getMvAlertRules = () => API.get<MvAlertRuleView[]>(`${MV}/alert-rules`);
+export const createMvAlertRule = (rule: { seriesCode: string; ruleType: 'ABOVE' | 'BELOW'; threshold: number; hysteresis: number }) =>
+  API.post(`${MV}/alert-rules`, rule);
+export const updateMvAlertRule = (id: number, patch: { enabled?: boolean; threshold?: number; hysteresis?: number }) =>
+  API.put(`${MV}/alert-rules/${id}`, patch);
+export const deleteMvAlertRule = (id: number) => API.delete(`${MV}/alert-rules/${id}`);
 
 

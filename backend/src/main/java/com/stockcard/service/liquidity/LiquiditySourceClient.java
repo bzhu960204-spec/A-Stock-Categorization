@@ -1,5 +1,6 @@
 package com.stockcard.service.liquidity;
 
+import com.stockcard.service.common.SeriesPoint;
 import java.time.LocalDate;
 import java.util.List;
 import java.util.Map;

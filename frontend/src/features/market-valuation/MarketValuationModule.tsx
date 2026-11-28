@@ -1,16 +1,24 @@
 import { useEffect, useRef, useState } from 'react';
+import { useSyncWatcher } from '../../shared/hooks/useSyncWatcher';
 import { useQueryClient } from '@tanstack/react-query';
 import {
-  getErrorMessage, MV_SYNC_SOURCES, refreshMvIfStale, startMvSync, type MvSyncSource, type MvWindow, type SyncMode,
+  getErrorMessage, refreshMvIfStale, startMvSync, type MvSyncSource, type MvWindow, type SyncMode,
 } from '../../api';
-import { ThemePicker } from '../../ThemePicker';
+import { parseList, pickEnum, useQueryParams } from '../../shared/hooks/useQueryParams';
+import { MacroHeader, MacroTabBar } from '../../shared/ui/macro/MacroHeader';
+import { SettingsDrawer } from '../../shared/ui/macro/SettingsDrawer';
+import { SplitButton } from '../../shared/ui/macro/SplitButton';
 import { useToast } from '../../shared/ui/feedback/useFeedback';
-import { downloadTextFile, todayIso } from '../liquidity/liquidityUtils';
+import { CUSTOM_PANEL_ID } from '../../shared/charts/customSeries';
+import { downloadTextFile } from '../../shared/utils/download';
+import { todayIso } from '../../shared/utils/date';
+import { presetPanelFor, PROFIT_PANELS, VALUATION_PANELS } from './mvPanels';
 import {
   MV_KEY, MV_SYNC_STATUS_KEY, mvCatalogOptions, mvDashboardOptions, mvDecompositionOptions, mvMarketsOptions,
   useMvDashboard, useMvSyncStatus,
 } from './mvQueries';
-import { aiSummaryFileName, buildAiSummary, loadStoredWindow, MV_WINDOWS, storeWindow } from './mvUtils';
+import { aiSummaryFileName, buildAiSummary } from './mvAiSummary';
+import { loadStoredWindow, MV_WINDOWS, sourceName, storeWindow } from './mvUtils';
 import { MarketsTab } from './tabs/MarketsTab';
 import { OverviewTab } from './tabs/OverviewTab';
 import { ProfitabilityTab } from './tabs/ProfitabilityTab';
@@ -18,15 +26,15 @@ import { SettingsTab } from './tabs/SettingsTab';
 import { ValuationTab } from './tabs/ValuationTab';
 import styles from './MarketValuation.module.css';
 
-type TabId = 'overview' | 'valuation' | 'markets' | 'profitability' | 'settings';
+type TabId = 'overview' | 'valuation' | 'markets' | 'profitability';
 
 const TABS: { id: TabId; label: string }[] = [
   { id: 'overview', label: '总览' },
   { id: 'valuation', label: '估值趋势' },
   { id: 'markets', label: '多市场对比' },
   { id: 'profitability', label: '盈利能力' },
-  { id: 'settings', label: '设置' },
 ];
+const TAB_IDS = TABS.map(t => t.id);
 
 /** Overview cards that belong to the profitability tab; every other card opens the valuation trends. */
 const PROFITABILITY_CODES = new Set([
@@ -40,18 +48,19 @@ interface Props {
 export default function MarketValuationModule({ onGoHome }: Props) {
   const toast = useToast();
   const queryClient = useQueryClient();
-  const [tab, setTab] = useState<TabId>('overview');
-  const [focusCode, setFocusCode] = useState<string | null>(null);
-  const [window, setWindow] = useState<MvWindow>(loadStoredWindow);
+  const { params, update } = useQueryParams();
+  const tab = pickEnum(params.get('tab'), TAB_IDS, 'overview');
+  const focusPanel = params.get('panel');
+  const customCodes = parseList(params.get('custom'));
+  const [pctWindow, setPctWindow] = useState<MvWindow>(loadStoredWindow);
+  // `?drawer=settings` (home badge, desktop notification) opens the settings with the alert list.
+  const [settingsOpen, setSettingsOpen] = useState(() => params.get('drawer') === 'settings');
   const [copying, setCopying] = useState(false);
 
-  const dashboard = useMvDashboard(window);
+  const dashboard = useMvDashboard(pctWindow);
   const syncStatus = useMvSyncStatus();
   const running = syncStatus.data?.running ?? false;
-  const progress = syncStatus.data?.current;
-  const progressSuffix = progress ? ` · ${progress.source}${progress.steps > 0 ? ` ${progress.step}/${progress.steps}` : ''}` : '…';
-  const wasRunning = useRef(false);
-  const lastRunSize = useRef(MV_SYNC_SOURCES.length);
+  const { markStarted } = useSyncWatcher({ run: syncStatus.data?.run, dataKey: MV_KEY, sourceName });
   const refreshAsked = useRef(false);
 
   // Opening the module refreshes data that is more than a few hours old; the backend decides ("stale") and starts the sync.
@@ -67,26 +76,11 @@ export default function MarketValuationModule({ onGoHome }: Props) {
       .catch(() => { /* a failed freshness check just means no automatic refresh */ });
   }, [queryClient, toast]);
 
-  // When a sync finishes: reload every market-valuation query and tell the user how it went.
-  useEffect(() => {
-    if (wasRunning.current && !running) {
-      void queryClient.invalidateQueries({ queryKey: MV_KEY });
-      const latestRun = (syncStatus.data?.lastLogs ?? []).slice(0, lastRunSize.current);
-      lastRunSize.current = MV_SYNC_SOURCES.length;
-      const failed = latestRun.filter(l => l.status === 'FAILED');
-      if (failed.length > 0) {
-        const reason = failed[0].message ? `：${failed[0].message.slice(0, 80)}` : '';
-        toast.error(`同步完成，但 ${failed.map(l => l.source).join('、')} 失败${reason}（详见设置页日志）`);
-      } else toast.success('同步完成');
-    }
-    wasRunning.current = running;
-  }, [running, syncStatus.data, queryClient, toast]);
-
   async function startSync(mode: SyncMode, source?: MvSyncSource) {
     try {
-      await startMvSync(mode, source);
-      lastRunSize.current = source ? 1 : MV_SYNC_SOURCES.length;
-      const scope = source ? ` ${source}` : '';
+      const res = await startMvSync(mode, source);
+      markStarted(res.data.runId);
+      const scope = source ? ` ${sourceName(source)}` : '';
       toast.info(mode === 'FULL' ? `已开始${scope}全量重建，可能需要数分钟` : `已开始${scope}增量同步`);
     } catch (err) {
       toast.error(getErrorMessage(err, '无法开始同步'));
@@ -95,19 +89,25 @@ export default function MarketValuationModule({ onGoHome }: Props) {
     }
   }
 
+  function reload() {
+    void queryClient.invalidateQueries({ queryKey: MV_KEY });
+    toast.info('已重新加载缓存数据');
+  }
+
   function changeWindow(next: MvWindow) {
-    setWindow(next);
+    setPctWindow(next);
     storeWindow(next);
   }
 
-  function openIndicator(code: string) {
-    setFocusCode(code);
-    setTab(PROFITABILITY_CODES.has(code) ? 'profitability' : 'valuation');
+  function selectTab(id: TabId) {
+    update({ tab: id === 'overview' ? null : id, panel: null, custom: null, range: null });
   }
 
-  function selectTab(id: TabId) {
-    setFocusCode(null);
-    setTab(id);
+  /** A card opens the preset panel that already draws it; only indicators without one go to the custom panel. */
+  function openIndicator(code: string) {
+    const target: TabId = PROFITABILITY_CODES.has(code) ? 'profitability' : 'valuation';
+    const panel = presetPanelFor(code, target === 'profitability' ? PROFIT_PANELS : VALUATION_PANELS);
+    update({ tab: target, panel: panel ?? CUSTOM_PANEL_ID, custom: panel ? null : code });
   }
 
   /** Builds the Markdown snapshot from the cached queries (fetching the ones this tab has not loaded yet). */
@@ -115,7 +115,7 @@ export default function MarketValuationModule({ onGoHome }: Props) {
     setCopying(true);
     try {
       const [d, markets, decomposition, catalog] = await Promise.all([
-        queryClient.ensureQueryData(mvDashboardOptions(window)),
+        queryClient.ensureQueryData(mvDashboardOptions(pctWindow)),
         queryClient.ensureQueryData(mvMarketsOptions()).catch(() => []),
         queryClient.ensureQueryData(mvDecompositionOptions()).catch(() => []),
         queryClient.ensureQueryData(mvCatalogOptions()).catch(() => []),
@@ -136,7 +136,7 @@ export default function MarketValuationModule({ onGoHome }: Props) {
       await navigator.clipboard.writeText(summary.text);
       toast.success('已复制，可直接粘贴给 AI');
     } catch {
-      toast.error('复制失败（浏览器未授权剪贴板），请改用“下载 .md”');
+      toast.error('复制失败（浏览器未授权剪贴板），请改用 ▾ 里的“下载 .md”');
     }
   }
 
@@ -148,54 +148,48 @@ export default function MarketValuationModule({ onGoHome }: Props) {
   const data = dashboard.data;
   return (
     <div className="app-container">
-      <header className="glass-header">
-        <div className="header-left">
-          <button className="icon-btn" onClick={onGoHome} title="返回主页">⌂</button>
-          <h1 className="app-title">美股估值监测</h1>
-          <span className={styles.titleEn}>MARKET VALUATION</span>
+      <MacroHeader title="美股估值监测" titleEn="MARKET VALUATION" onGoHome={onGoHome}
+                   onOpenSettings={() => setSettingsOpen(true)} running={running} progress={syncStatus.data?.current}
+                   sourceName={sourceName} asOf={data?.asOf} onReload={reload} onSync={() => void startSync('INCREMENTAL')}>
+        <div className={styles.windowGroup} role="group" aria-label="分位窗口">
+          <span className={styles.muted}>分位窗口</span>
+          {MV_WINDOWS.map(w => (
+            <button key={w.id} type="button" className={styles.chip} data-active={pctWindow === w.id} onClick={() => changeWindow(w.id)}>
+              {w.label}
+            </button>
+          ))}
         </div>
-        <div className="header-right">
-          <span className={styles.syncPill} data-running={running}>
-            {running ? `⟳ 同步中${progressSuffix}` : data?.asOf ? `数据截至 ${data.asOf}` : ''}
-          </span>
-          <div className={styles.windowGroup} role="group" aria-label="分位窗口">
-            <span className={styles.muted}>分位窗口</span>
-            {MV_WINDOWS.map(w => (
-              <button key={w.id} type="button" className={styles.chip} data-active={window === w.id} onClick={() => changeWindow(w.id)}>
-                {w.label}
-              </button>
-            ))}
-          </div>
-          <button className="cancel-btn" onClick={() => void copySummary()} disabled={copying} title="复制估值与盈利快照（Markdown），粘贴给 AI 分析">
-            📋 复制给 AI
-          </button>
-          <button className="cancel-btn" onClick={() => void downloadSummary()} disabled={copying} title="下载 Markdown 摘要">下载 .md</button>
-          <button className="icon-btn" title="刷新" onClick={() => void queryClient.invalidateQueries({ queryKey: MV_KEY })}>↻</button>
-          <ThemePicker />
-        </div>
-      </header>
+        <SplitButton label="📋 复制给 AI" title="复制估值与盈利快照（Markdown），粘贴给 AI 分析" disabled={copying}
+                     onClick={() => void copySummary()}
+                     items={[{ label: '下载 .md', title: '下载 Markdown 摘要', onClick: () => void downloadSummary() }]} />
+      </MacroHeader>
 
-      <div className={styles.tabBar}>
-        {TABS.map(t => (
-          <button key={t.id} type="button" className={styles.tab} data-active={tab === t.id} onClick={() => selectTab(t.id)}>
-            {t.label}
-          </button>
-        ))}
-      </div>
+      <MacroTabBar tabs={TABS} active={tab} onSelect={selectTab} />
 
       <div className={styles.body}>
         {tab === 'overview' && (
           <OverviewTab dashboard={data} loading={dashboard.isLoading}
                        error={dashboard.isError ? getErrorMessage(dashboard.error, '总览加载失败') : null}
-                       onOpen={openIndicator} />
+                       onRetry={() => void dashboard.refetch()} onOpen={openIndicator}
+                       onRetrySource={source => void startSync('INCREMENTAL', source)} syncRunning={running}
+                       onOpenAlerts={() => setSettingsOpen(true)} />
         )}
-        {tab === 'valuation' && <ValuationTab key={focusCode ?? ''} focusCodes={focusCode ? [focusCode] : []} window={window} />}
-        {tab === 'markets' && <MarketsTab window={window} />}
+        {tab === 'valuation' && (
+          <ValuationTab focusPanel={focusPanel} customCodes={customCodes} pctWindow={pctWindow}
+                        onFocusPanel={id => update({ panel: id }, { replace: true })}
+                        onCustomChange={codes => update({ custom: codes.join(',') }, { replace: true })} />
+        )}
+        {tab === 'markets' && <MarketsTab pctWindow={pctWindow} />}
         {tab === 'profitability' && (
-          <ProfitabilityTab key={focusCode ?? ''} focusCode={focusCode} window={window}
-                            fundamentalsDate={data?.profitability.netMargin.date ?? null} />
+          <ProfitabilityTab focusPanel={focusPanel} customCodes={customCodes} pctWindow={pctWindow}
+                            fundamentalsDate={data?.profitability.netMargin.date ?? null}
+                            onFocusPanel={id => update({ panel: id }, { replace: true })}
+                            onCustomChange={codes => update({ custom: codes.join(',') }, { replace: true })} />
         )}
-        {tab === 'settings' && <SettingsTab fredConfigured={data?.fredConfigured ?? false} onStartSync={startSync} />}
+
+        <SettingsDrawer open={settingsOpen} title="估值监测 · 设置" onClose={() => setSettingsOpen(false)}>
+          <SettingsTab fredConfigured={data?.fredConfigured ?? false} onStartSync={startSync} onRunStarted={markStarted} />
+        </SettingsDrawer>
       </div>
     </div>
   );

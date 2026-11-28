@@ -3,7 +3,7 @@ package com.stockcard.service.marketvaluation;
 import com.stockcard.entity.MvObservation;
 import com.stockcard.repository.MvManualSeriesRepository;
 import com.stockcard.repository.MvObservationRepository;
-import com.stockcard.service.liquidity.SeriesPoint;
+import com.stockcard.service.common.SeriesPoint;
 import org.springframework.stereotype.Service;
 
 import java.time.LocalDate;
@@ -27,6 +27,7 @@ import java.util.regex.Pattern;
 @Service
 public class MvCalcService {
 
+    private static final org.slf4j.Logger log = org.slf4j.LoggerFactory.getLogger(MvCalcService.class);
     /** How the price belonging to a fundamentals anchor is chosen (design §3.2.1). */
     public enum AnchorPriceRule { MONTH_AVG, AS_OF_CLOSE }
 
@@ -40,6 +41,20 @@ public class MvCalcService {
     private static final Pattern WPE_Z = Pattern.compile("WPE_([A-Z]+)_Z(\\d+)Y");
     private static final int ANCHOR_LOOKBACK_DAYS = 400;
     private static final int REVISION_TOLERANCE_DAYS = 14;
+    /** An index whose last close is older than this (vs. the S&P 500) is considered discontinued for extrapolation. */
+    private static final int INDEX_STALE_DAYS = 10;
+
+    /**
+     * Backup series stored by another source: when the primary stops updating (or never loaded), the backup's later points
+     * extend it, so a broken scraper does not blank everything derived from it.
+     */
+    static final Map<String, String> FALLBACKS = Map.of(
+            "PX_SPX", "PX_SPX_FRED",
+            "VIX", "VIX_FRED",
+            "SPX_CAPE", "SH_CAPE",
+            "SPX_PE", "SH_PE",
+            "SPX_DY", "SH_DY",
+            "SPX_EPS", "SH_EPS");
 
     private final MvObservationRepository obsRepo;
     private final MvManualSeriesRepository manualRepo;
@@ -97,7 +112,8 @@ public class MvCalcService {
             List<MvObservation> rows = obsRepo.findRange(code, from, LATEST);
             List<SeriesPoint> out = new ArrayList<>(rows.size());
             for (MvObservation o : rows) out.add(new SeriesPoint(o.getObsDate(), o.getObsValue()));
-            return out;
+            String backup = FALLBACKS.get(code);
+            return backup == null ? out : extendWith(out, get(backup, from));
         }
 
         private List<SeriesPoint> in(String code, LocalDate from, int extraDays) {
@@ -122,7 +138,8 @@ public class MvCalcService {
                 case SPX_CAPE_EY_D -> map(get("SPX_CAPE_D", from), v -> 100 / v);
                 case US_EQ_MV -> sameDateJoin(get("EQ_NONFIN", from), get("EQ_FIN", from), Double::sum);
                 case BUFFETT_Q -> buffettQuarterly(get("US_EQ_MV", from), in("GDP", from, 100));
-                case BUFFETT_D -> buffettDaily(in("US_EQ_MV", from, 400), in("GDP", from, 400), in("PX_W5000", from, 400));
+                case BUFFETT_D -> buffettDaily(in("US_EQ_MV", from, 400), in("GDP", from, 400),
+                        freshestIndex(in("PX_W5000", from, 400), in("PX_SPX", from, 400)));
                 case TOBIN_Q -> sameDateJoin(get("EQ_NONFIN", from), get("NW_NONFIN", from), (a, b) -> a / b);
                 case ERP_REAL_D -> sameDateJoin(get("SPX_CAPE_EY_D", from), get("TIPS10Y", from), (a, b) -> a - b);
                 case ERP_NOM_D -> sameDateJoin(get("SPX_EY_D", from), get("UST10Y", from), (a, b) -> a - b);
@@ -149,6 +166,28 @@ public class MvCalcService {
     }
 
     // ---------------------------------------------------------------- pure functions
+
+    /** {@code primary} followed by the {@code backup} points dated after primary's last point (all of backup when primary is empty). */
+    public static List<SeriesPoint> extendWith(List<SeriesPoint> primary, List<SeriesPoint> backup) {
+        if (backup.isEmpty()) return primary;
+        if (primary.isEmpty()) return backup;
+        LocalDate lastPrimary = primary.get(primary.size() - 1).date();
+        int i = firstIndexOnOrAfter(backup, lastPrimary.plusDays(1));
+        if (i >= backup.size()) return primary;
+        List<SeriesPoint> out = new ArrayList<>(primary.size() + backup.size() - i);
+        out.addAll(primary);
+        out.addAll(backup.subList(i, backup.size()));
+        return out;
+    }
+
+    /** The preferred index unless it stopped updating well before the fallback index; ratios are taken within one index only. */
+    public static List<SeriesPoint> freshestIndex(List<SeriesPoint> preferred, List<SeriesPoint> fallback) {
+        SeriesPoint p = last(preferred);
+        SeriesPoint f = last(fallback);
+        if (f == null) return preferred;
+        if (p == null || p.date().isBefore(f.date().minusDays(INDEX_STALE_DAYS))) return fallback;
+        return preferred;
+    }
 
     /**
      * Daily valuation from sparse fundamentals (design §1.3, §3.2.1). Every anchor implies a fundamental
@@ -292,29 +331,53 @@ public class MvCalcService {
         return out;
     }
 
+    /** Z.1 (equity values, dated quarter end) is published about ten weeks after the quarter ends. */
+    static final int Z1_RELEASE_LAG_DAYS = 70;
+    /** GDP is dated the quarter's first day; the advance estimate comes about a month after the quarter ends. */
+    static final int GDP_RELEASE_LAG_DAYS = 120;
+
     /**
-     * Daily Buffett indicator: the latest quarter-end equity value is carried forward on Wilshire 5000 and divided by the
-     * latest GDP known on that day.
+     * Daily Buffett indicator, point in time (V-D2): each day uses the latest quarter-end equity value and GDP that had been
+     * <em>published</em> by then ({@link #Z1_RELEASE_LAG_DAYS}, {@link #GDP_RELEASE_LAG_DAYS}), the equity value carried forward on
+     * Wilshire 5000 from its quarter end. On the last price day everything stored counts as known, so a release that came earlier
+     * than the assumed lag is used at once. Later revisions of GDP / Z.1 are not undone (FRED's current vintage is used).
      */
     public static List<SeriesPoint> buffettDaily(List<SeriesPoint> equityValue, List<SeriesPoint> gdp, List<SeriesPoint> w5000) {
         List<SeriesPoint> out = new ArrayList<>();
+        SeriesPoint lastPrice = last(w5000);
+        if (lastPrice == null) return out;
+        LocalDate latest = lastPrice.date();
         for (SeriesPoint w : w5000) {
-            SeriesPoint q = asOf(equityValue, w.date());
+            SeriesPoint q = knownAsOf(equityValue, w.date(), Z1_RELEASE_LAG_DAYS, latest);
             if (q == null) continue;
             SeriesPoint base = asOf(w5000, q.date());
-            SeriesPoint g = asOf(gdp, w.date());
+            SeriesPoint g = knownAsOf(gdp, w.date(), GDP_RELEASE_LAG_DAYS, latest);
             if (base == null || g == null || !(g.value() > 0)) continue;
             out.add(new SeriesPoint(w.date(), q.value() * w.value() / base.value() / g.value() * 100));
         }
         return out;
     }
 
-    /** {@code 100 / forwardPE - yield} using the latest yield within ten days of each report. */
+    /** The latest point published by {@code day}, assuming it appears {@code lagDays} after its date; everything on or after {@code latest}. */
+    static SeriesPoint knownAsOf(List<SeriesPoint> series, LocalDate day, int lagDays, LocalDate latest) {
+        return asOf(series, day.isBefore(latest) ? day.minusDays(lagDays) : day);
+    }
+
+    /**
+     * {@code 100 / forwardPE - yield} using the latest yield within ten days of each report; reports without such a yield are
+     * dropped and counted in the log (V-D7), so a FRED outage does not thin the series unnoticed.
+     */
     public static List<SeriesPoint> forwardErp(List<SeriesPoint> forwardPe, List<SeriesPoint> yield) {
         List<SeriesPoint> out = new ArrayList<>();
+        List<LocalDate> dropped = new ArrayList<>();
         for (SeriesPoint p : forwardPe) {
             SeriesPoint y = asOf(yield, p.date(), 10);
             if (y != null && p.value() > 0) out.add(new SeriesPoint(p.date(), 100 / p.value() - y.value()));
+            else if (y == null && !yield.isEmpty() && !p.date().isBefore(yield.get(0).date())) dropped.add(p.date());
+        }
+        if (!dropped.isEmpty()) {
+            log.warn("ERP_FWD: {} report(s) dropped for lack of a 10-year yield within 10 days, e.g. {}", dropped.size(),
+                    dropped.subList(Math.max(0, dropped.size() - 3), dropped.size()));
         }
         return out;
     }

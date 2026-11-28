@@ -25,6 +25,12 @@ public enum MvSeries {
     SPX_SPS("TTM 每股销售额", "pt", Frequency.QUARTERLY, MvSource.MULTPL, Group.PROFITABILITY, Direction.NONE, 430, false, "multpl 季度；滞后约 14 个月"),
     SPX_BVPS("每股净资产", "pt", Frequency.QUARTERLY, MvSource.MULTPL, Group.PROFITABILITY, Direction.NONE, 430, false, "multpl 季度；滞后约 14 个月"),
 
+    // ---- raw: Shiller ie_data.xls (backup for the multpl monthly tables, see MvCalcService.FALLBACKS) ----
+    SH_CAPE("席勒 CAPE（Shiller 原始数据）", "x", Frequency.MONTHLY, MvSource.SHILLER, Group.VALUATION, Direction.NONE, 45, false, "shillerdata.com ie_data.xls，月初约定；multpl 断更时补齐 SPX_CAPE"),
+    SH_PE("TTM PE（Shiller 原始数据）", "x", Frequency.MONTHLY, MvSource.SHILLER, Group.VALUATION, Direction.NONE, 180, false, "月均价 ÷ TTM 盈利，月初约定；补齐 SPX_PE"),
+    SH_DY("股息率（Shiller 原始数据）", "%", Frequency.MONTHLY, MvSource.SHILLER, Group.VALUATION, Direction.NONE, 120, false, "TTM 股息 ÷ 月均价，月末约定；补齐 SPX_DY"),
+    SH_EPS("TTM 每股收益（Shiller 原始数据）", "pt", Frequency.MONTHLY, MvSource.SHILLER, Group.PROFITABILITY, Direction.NONE, 180, false, "月末约定；补齐 SPX_EPS"),
+
     // ---- raw: Yahoo Finance ----
     PX_SPX("标普 500", "pt", Frequency.DAILY, MvSource.YAHOO, Group.PRICE, Direction.NONE, 5, false, "Yahoo ^GSPC 收盘价"),
     PX_NDX("纳指 100", "pt", Frequency.DAILY, MvSource.YAHOO, Group.PRICE, Direction.NONE, 5, false, "Yahoo ^NDX 收盘价"),
@@ -43,14 +49,16 @@ public enum MvSeries {
     CP_AFTER_TAX("企业税后利润", "bn", Frequency.QUARTERLY, MvSource.FRED, Group.MACRO, Direction.NONE, 130, false, "FRED CPATAX（含 IVA、CCAdj）；日期为季初"),
     UST10Y("10 年期国债收益率", "%", Frequency.DAILY, MvSource.FRED, Group.RELATIVE, Direction.NONE, 6, false, "FRED DGS10"),
     TIPS10Y("10 年期 TIPS 实际收益率", "%", Frequency.DAILY, MvSource.FRED, Group.RELATIVE, Direction.NONE, 6, false, "FRED DFII10；2003 起"),
+    PX_SPX_FRED("标普 500（FRED 备用）", "pt", Frequency.DAILY, MvSource.FRED, Group.PRICE, Direction.NONE, 5, false, "FRED SP500，仅近 10 年；Yahoo 不可用时补齐 PX_SPX"),
+    VIX_FRED("VIX（FRED 备用）", "pt", Frequency.DAILY, MvSource.FRED, Group.STRUCTURE, Direction.NONE, 5, false, "FRED VIXCLS；Yahoo 不可用时补齐 VIX"),
 
     // ---- raw: FactSet Earnings Insight (weekly PDF) ----
     FS_FWD_PE("远期 12 个月 PE（FactSet）", "x", Frequency.WEEKLY, MvSource.FACTSET, Group.FACTSET, Direction.HIGHER_IS_EXPENSIVE, 10, false, "FactSet Earnings Insight，每周"),
     FS_FWD_PE_AVG5Y("远期 PE 5 年均值", "x", Frequency.WEEKLY, MvSource.FACTSET, Group.FACTSET, Direction.NONE, 10, false, "FactSet 报告引用的 5 年均值"),
     FS_FWD_PE_AVG10Y("远期 PE 10 年均值", "x", Frequency.WEEKLY, MvSource.FACTSET, Group.FACTSET, Direction.NONE, 10, false, "FactSet 报告引用的 10 年均值"),
     FS_TTM_PE("TTM PE（FactSet 口径）", "x", Frequency.WEEKLY, MvSource.FACTSET, Group.FACTSET, Direction.NONE, 10, false, "FactSet 报告中的 TTM PE"),
-    FS_EPS_G_Q("当季混合 EPS 同比增速", "%", Frequency.WEEKLY, MvSource.FACTSET, Group.FACTSET, Direction.NONE, 10, false, "FactSet blended earnings growth；季度见周报簿记"),
-    FS_REV_G_Q("当季混合营收同比增速", "%", Frequency.WEEKLY, MvSource.FACTSET, Group.FACTSET, Direction.NONE, 10, false, "FactSet blended revenue growth"),
+    FS_EPS_G_Q("当季混合 EPS 同比增速", "%", Frequency.WEEKLY, MvSource.FACTSET, Group.FACTSET, Direction.NONE, 10, false, "FactSet blended earnings growth（季前为 estimated，标为估算）；季度见周报簿记"),
+    FS_REV_G_Q("当季混合营收同比增速", "%", Frequency.WEEKLY, MvSource.FACTSET, Group.FACTSET, Direction.NONE, 10, false, "FactSet blended revenue growth（季前为 estimated，标为估算）"),
     FS_BEAT_EPS("EPS 超预期公司占比", "%", Frequency.WEEKLY, MvSource.FACTSET, Group.FACTSET, Direction.NONE, 10, false, "FactSet earnings scorecard"),
     FS_EPS_G_NY("下一自然年 EPS 增速预期", "%", Frequency.WEEKLY, MvSource.FACTSET, Group.FACTSET, Direction.NONE, 10, false, "FactSet CY 预测（年份 = 报告年份 + 1）"),
     FS_REV_G_NY("下一自然年营收增速预期", "%", Frequency.WEEKLY, MvSource.FACTSET, Group.FACTSET, Direction.NONE, 10, false, "FactSet CY 预测（年份 = 报告年份 + 1）"),
@@ -69,7 +77,7 @@ public enum MvSeries {
     // ---- derived: Buffett indicator, Tobin's Q (§3.2.2) ----
     US_EQ_MV("美国企业股权总市值", "bn", Frequency.QUARTERLY, null, Group.MACRO, Direction.NONE, 130, false, "非金融 + 国内金融部门股权市值（Z.1）", "EQ_NONFIN", "EQ_FIN"),
     BUFFETT_Q("巴菲特指标（季度）", "%", Frequency.QUARTERLY, null, Group.VALUATION, Direction.HIGHER_IS_EXPENSIVE, 130, false, "股权总市值 ÷ 同季名义 GDP（官方口径）", "US_EQ_MV", "GDP"),
-    BUFFETT_D("巴菲特指标（日度估算）", "%", Frequency.DAILY, null, Group.VALUATION, Direction.HIGHER_IS_EXPENSIVE, 5, true, "季末市值按 Wilshire 5000 外推 ÷ 最新 GDP", "US_EQ_MV", "GDP", "PX_W5000"),
+    BUFFETT_D("巴菲特指标（日度估算）", "%", Frequency.DAILY, null, Group.VALUATION, Direction.HIGHER_IS_EXPENSIVE, 5, true, "当时已发布的季末市值按 Wilshire 5000 外推 ÷ 当时已发布的 GDP（按发布滞后：Z.1 季末 +70 天、GDP 季末 +30 天，避免前视偏差；Wilshire 断档时改用标普 500 外推）", "US_EQ_MV", "GDP", "PX_W5000", "PX_SPX"),
     TOBIN_Q("托宾 Q（非金融企业）", "x", Frequency.QUARTERLY, null, Group.VALUATION, Direction.HIGHER_IS_EXPENSIVE, 130, false, "非金融企业股权市值 ÷ 净值；仅作参考", "EQ_NONFIN", "NW_NONFIN"),
 
     // ---- derived: relative valuation (§3.2.3) ----

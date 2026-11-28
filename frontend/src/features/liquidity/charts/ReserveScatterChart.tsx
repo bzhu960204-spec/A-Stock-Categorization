@@ -1,9 +1,9 @@
 import { useMemo } from 'react';
 import type { LiquidityScatterPoint } from '../../../api';
 import { formatValue } from '../liquidityUtils';
-import { EChart } from './EChart';
-import { useChartPalette } from './chartPalette';
-import type { ECOption } from './echartsCore';
+import { EChart } from '../../../shared/charts/EChart';
+import { useChartPalette } from '../../../shared/charts/chartPalette';
+import type { ECOption } from '../../../shared/charts/echartsCore';
 
 /** Periods of the Goldman Sachs Exhibit 5 colouring; the boundaries live in the backend (LiquidityCalcService). */
 const SCATTER_ERAS: { id: LiquidityScatterPoint['era']; label: string }[] = [

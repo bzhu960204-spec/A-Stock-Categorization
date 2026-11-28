@@ -34,6 +34,14 @@ public class MvFactsetReport {
     @Column(length = 1000)
     private String message;
 
+    /** Comma-separated FS_* codes a PARSED report did not contain; null when none (or not parsed). */
+    @Column(length = 300)
+    private String missingFields;
+
+    /** {@code FactsetClient.PARSER_VERSION} that booked the row; older PARSED rows with missing fields are read again. */
+    @Column(nullable = false)
+    private int parserVersion = 1;
+
     @Column(nullable = false)
     private LocalDateTime fetchedAt;
 }

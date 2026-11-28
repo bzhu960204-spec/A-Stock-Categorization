@@ -9,9 +9,14 @@ import com.stockcard.entity.EarningsCalendarEntry;
 import com.stockcard.entity.EarningsMonthFetch;
 import com.stockcard.repository.EarningsCalendarEntryRepository;
 import com.stockcard.repository.EarningsMonthFetchRepository;
+import com.stockcard.service.net.ProxySettingsService;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
 
+import java.io.IOException;
+import java.net.Proxy;
+import java.net.ProxySelector;
+import java.net.SocketAddress;
 import java.net.URI;
 import java.net.http.HttpClient;
 import java.net.http.HttpRequest;
@@ -38,10 +43,23 @@ public class EarningsCalendarService {
 
     private final EarningsCalendarEntryRepository entryRepo;
     private final EarningsMonthFetchRepository monthRepo;
+    private final ProxySettingsService proxies;
 
     private final ObjectMapper mapper = new ObjectMapper();
+    // The selector reads the proxy settings per request (首页 ⚙ → 网络代理), so changes apply without a restart.
     private final HttpClient http = HttpClient.newBuilder()
             .connectTimeout(Duration.ofSeconds(15))
+            .proxy(new ProxySelector() {
+                @Override
+                public List<Proxy> select(URI uri) {
+                    return List.of(proxies.proxyFor(uri.getHost()));
+                }
+
+                @Override
+                public void connectFailed(URI uri, SocketAddress sa, IOException ioe) {
+                    // nothing to fall back to: the caller sees the failure
+                }
+            })
             .build();
 
     // ── 筛选阈值 ──────────────────────────────────────────────────────────────

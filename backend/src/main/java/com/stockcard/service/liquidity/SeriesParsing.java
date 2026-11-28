@@ -1,5 +1,6 @@
 package com.stockcard.service.liquidity;
 
+import com.stockcard.service.common.SeriesPoint;
 import com.fasterxml.jackson.databind.JsonNode;
 
 import java.time.LocalDate;

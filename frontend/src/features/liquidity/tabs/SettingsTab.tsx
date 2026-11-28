@@ -1,86 +1,36 @@
 import { useState } from 'react';
-import { useQueryClient } from '@tanstack/react-query';
+import { useQueryClient, type QueryClient } from '@tanstack/react-query';
 import {
-  createLiquidityManualSeries, deleteLiquidityManualSeries, deleteLiquidityObservation, getErrorMessage,
+  createLiquidityManualSeries, deleteLiquidityManualSeries, deleteLiquidityObservation, getErrorMessage, getLiquidityObservations,
   resetLiquidityThreshold, saveLiquidityObservations, saveLiquidityThreshold, SYNC_SOURCES,
-  type LiquidityManualSeries, type LiquidityThresholdView, type SyncMode, type SyncSource, type ThresholdDirection,
+  type LiquidityThresholdView, type SyncMode, type SyncSource, type ThresholdDirection,
 } from '../../../api';
-import { useConfirm, useToast } from '../../../shared/ui/feedback/useFeedback';
+import { useToast } from '../../../shared/ui/feedback/useFeedback';
+import { FreshnessTable } from '../../../shared/ui/macro/FreshnessTable';
+import { ManualSeriesCard, type ManualSeriesApi } from '../../../shared/ui/macro/ManualSeriesCard';
+import { SyncPanel } from '../../../shared/ui/macro/SyncPanel';
 import {
-  LIQUIDITY_KEY, useLiquidityManualSeries, useLiquiditySeries, useLiquiditySyncStatus, useLiquidityThresholds,
+  LIQUIDITY_KEY, useLiquidityFreshness, useLiquidityManualSeries, useLiquiditySyncStatus, useLiquidityThresholds, useQeEngineParams,
 } from '../liquidityQueries';
-import { describeProgress, elapsedText, formatValue, isOrphanedRun, MANUAL_CODE_PATTERN, parseObservationLines, subtractMonths, todayIso } from '../liquidityUtils';
-import styles from '../Liquidity.module.css';
+import { formatValue, liqSourceName, MANUAL_CODE_PATTERN } from '../liquidityUtils';
+import styles from '../../../shared/ui/macro/Settings.module.css';
+import macro from '../../../shared/ui/macro/Macro.module.css';
 
 interface Props {
   fredConfigured: boolean;
   onStartSync: (mode: SyncMode, source?: SyncSource) => void;
 }
 
-const STATUS_TEXT = { RUNNING: '运行中', SUCCESS: '成功', FAILED: '失败', SKIPPED: '已跳过' } as const;
 const SOURCE_LABEL: Partial<Record<SyncSource, string>> = { FEDTEXT: 'FEDTEXT（联储文本）' };
 
 // ---------- sync ----------
 
 function SyncSection({ onStartSync }: { onStartSync: Props['onStartSync'] }) {
-  const confirm = useConfirm();
   const { data } = useLiquiditySyncStatus();
-  const running = data?.running ?? false;
-  const current = data?.current ?? null;
-  const [source, setSource] = useState<SyncSource | ''>('');
-  const target = source || undefined;
-
-  async function fullRebuild() {
-    const ok = await confirm({
-      message: `全量重建会重新拉取${source ? ` ${source} ` : ''}2007 年至今的全部历史数据，可能需要数分钟（单个数据源最长 15 分钟后会自动中止）。继续吗？`,
-      confirmText: '开始重建',
-    });
-    if (ok) onStartSync('FULL', target);
-  }
-
-  const idleText = '空闲（每天 09:30 / 22:30 自动增量同步）';
-
   return (
-    <section className={styles.section}>
-      <h3 className={styles.sectionTitle}>数据同步</h3>
-      <div className={styles.btnRow}>
-        <select className={styles.input} value={source} onChange={e => setSource(e.target.value as SyncSource | '')}
-                disabled={running} aria-label="同步数据源">
-          <option value="">全部数据源</option>
-          {SYNC_SOURCES.map(s => <option key={s} value={s}>{SOURCE_LABEL[s] ?? s}</option>)}
-        </select>
-        <button type="button" className="confirm-btn" onClick={() => onStartSync('INCREMENTAL', target)} disabled={running}>增量同步</button>
-        <button type="button" className="cancel-btn" onClick={fullRebuild} disabled={running}>全量重建历史</button>
-        <span className={styles.muted} role="status">
-          {running
-            ? `同步进行中：${current ? `${describeProgress(current)}（已运行 ${elapsedText(current.startedAt, null)}）` : '准备中…'}`
-            : idleText}
-        </span>
-      </div>
-      <table className={styles.table}>
-        <thead>
-          <tr><th>数据源</th><th>模式</th><th>区间</th><th>状态</th><th className={styles.num}>行数</th><th>耗时</th><th>信息</th></tr>
-        </thead>
-        <tbody>
-          {(data?.lastLogs ?? []).map(l => {
-            const orphaned = isOrphanedRun(l, running);
-            const message = orphaned ? '同步已中断（应用重启或异常退出），未完成' : l.message;
-            return (
-              <tr key={l.id}>
-                <td>{l.source}</td>
-                <td>{l.mode === 'FULL' ? '全量' : '增量'}</td>
-                <td>{l.rangeFrom ?? '—'} ~ {l.rangeTo ?? '—'}</td>
-                <td data-log-status={orphaned ? 'INTERRUPTED' : l.status}>{orphaned ? '已中断' : STATUS_TEXT[l.status]}</td>
-                <td className={styles.num}>{l.rowsUpserted}</td>
-                <td>{orphaned ? '—' : elapsedText(l.startedAt, l.finishedAt)}</td>
-                <td className={styles.logMessage} title={message ?? undefined}>{message ?? ''}</td>
-              </tr>
-            );
-          })}
-          {data && data.lastLogs.length === 0 && <tr><td colSpan={7} className={styles.muted}>暂无同步记录</td></tr>}
-        </tbody>
-      </table>
-    </section>
+    <SyncPanel status={data} sources={SYNC_SOURCES.map(s => ({ value: s, label: SOURCE_LABEL[s] ?? s }))} sourceName={liqSourceName}
+               idleText="空闲（每天 09:30 / 22:30 自动增量同步）" onStartSync={onStartSync}
+               fullRebuildMessage={source => `全量重建会重新拉取${source ? ` ${source} ` : ''}2007 年至今的全部历史数据，可能需要数分钟（单个数据源最长 15 分钟后会自动中止）；写入后会删除该源本次没有返回的旧观测值（如已改名的序列）。继续吗？`} />
   );
 }
 
@@ -146,6 +96,7 @@ function ThresholdSection() {
     <section className={styles.section}>
       <h3 className={styles.sectionTitle}>状态灯阈值</h3>
       <p className={styles.panelNote}>阈值含边界：越高越差时，值 ≥ 红色阈值为红、≥ 黄色阈值为黄；越低越差则相反。综合状态取五个核心指标（SOFR−IORB、TGCR−IORB、SOFR 99 分位−IORB、准备金比例、SRF 用量）中最差的一个。</p>
+      <div className={styles.tableScroll}>
       <table className={styles.table}>
         <thead><tr><th>指标</th><th>方向</th><th>黄色</th><th>红色</th><th>启用</th><th /></tr></thead>
         <tbody>
@@ -155,114 +106,79 @@ function ThresholdSection() {
           ))}
         </tbody>
       </table>
+      </div>
+    </section>
+  );
+}
+
+/** The radar's fixed parameters (L-D8): read-only, changing one needs a code change. */
+function EngineParamsSection() {
+  const query = useQeEngineParams();
+  const data = query.data;
+  return (
+    <section className={styles.section}>
+      <h3 className={styles.sectionTitle}>放水雷达固定参数（只读）</h3>
+      <p className={styles.panelNote}>下列参数写在代码里，不随上面的阈值表变化；修改需要改代码。L2 / L3 / L4 的金额门槛见上表的 SOMA_13W、SOMA_LONG_13W、QE_OPS_28D 等行。</p>
+      {query.isError && <div className={styles.fieldError}>{getErrorMessage(query.error, '参数加载失败')}</div>}
+      {data && (
+        <>
+          <div className={styles.tableScroll}>
+            <table className={styles.table}>
+              <thead><tr><th>参数</th><th className={styles.num}>值</th><th>说明</th></tr></thead>
+              <tbody>
+                {data.params.map(p => (
+                  <tr key={p.key}>
+                    <td>{p.label}<div className={styles.rowNote}>{p.key}</div></td>
+                    <td className={styles.num}>{p.value} {p.unit}</td>
+                    <td>{p.description}</td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+          <div className={styles.rowNote}>
+            升级可能性按组计数：{Object.entries(data.likelihoodGroups).map(([group, codes]) => `${group}（${codes.join('、')}）`).join('；')}。
+          </div>
+          <ul className={styles.rowNote}>
+            {data.likelihoodRule.map(r => <li key={r}>{r}</li>)}
+          </ul>
+        </>
+      )}
     </section>
   );
 }
 
 // ---------- manual series ----------
 
-function ManualSeriesCard({ series }: { series: LiquidityManualSeries }) {
-  const toast = useToast();
-  const confirm = useConfirm();
+/** Manual series show up as overview cards, in the weekly report and in custom trend panels. */
+const MANUAL_AFFECTED = ['dashboard', 'freshness', 'weekly'] as const;
+
+function useManualApi(): ManualSeriesApi {
   const queryClient = useQueryClient();
-  const [date, setDate] = useState(todayIso());
-  const [value, setValue] = useState('');
-  const [bulk, setBulk] = useState('');
-  const [busy, setBusy] = useState(false);
+  return {
+    root: LIQUIDITY_KEY[0],
+    affected: MANUAL_AFFECTED,
+    fetchLatest: (code, limit) => getLiquidityObservations(code, limit).then(r => r.data),
+    save: saveLiquidityObservations,
+    deleteObservation: deleteLiquidityObservation,
+    deleteSeries: deleteLiquidityManualSeries,
+    onSeriesDeleted: () => invalidateManualList(queryClient),
+  };
+}
 
-  const today = todayIso();
-  const recent = useLiquiditySeries([series.code], subtractMonths(today, 60), today);
-  const rows = (recent.data?.[series.code] ?? []).slice(-20).reverse();
-  const refresh = () => queryClient.invalidateQueries({ queryKey: LIQUIDITY_KEY });
-
-  async function run(action: () => Promise<unknown>, success?: string): Promise<boolean> {
-    setBusy(true);
-    try {
-      await action();
-      await refresh();
-      if (success) toast.success(success);
-      return true;
-    } catch (err) {
-      toast.error(getErrorMessage(err, '操作失败，请重试。'));
-      return false;
-    } finally {
-      setBusy(false);
-    }
-  }
-
-  async function addOne() {
-    const v = Number(value);
-    if (!date || value.trim() === '' || !Number.isFinite(v)) {
-      toast.error('请填写日期和有效数值');
-      return;
-    }
-    if (await run(() => saveLiquidityObservations(series.code, [{ date, value: v }]), '已保存')) setValue('');
-  }
-
-  async function addBulk() {
-    const parsed = parseObservationLines(bulk);
-    if (parsed.errors.length > 0) {
-      toast.error(parsed.errors.slice(0, 3).join('；'));
-      return;
-    }
-    if (parsed.points.length === 0) {
-      toast.error('没有可保存的行');
-      return;
-    }
-    if (await run(() => saveLiquidityObservations(series.code, parsed.points), `已保存 ${parsed.points.length} 条`)) setBulk('');
-  }
-
-  async function removeSeries() {
-    const ok = await confirm({
-      message: `确定删除手动序列「${series.name}」及其全部观测值？此操作不可恢复。`, confirmText: '删除', danger: true,
-    });
-    if (ok) await run(() => deleteLiquidityManualSeries(series.code), '已删除');
-  }
-
-  return (
-    <div className={styles.manualCard}>
-      <div className={styles.manualHead}>
-        <strong>{series.name}</strong>
-        <span className={styles.muted}>{series.code} · {series.unit}</span>
-        <button type="button" className="cancel-btn" onClick={removeSeries} disabled={busy}>删除序列</button>
-      </div>
-      {series.description && <p className={styles.panelNote}>{series.description}</p>}
-      <div className={styles.inlineForm}>
-        <input className={styles.input} type="date" value={date} onChange={e => setDate(e.target.value)} />
-        <input className={styles.inputNarrow} type="number" step="any" placeholder="数值" value={value}
-               onChange={e => setValue(e.target.value)} onKeyDown={e => { if (e.key === 'Enter') void addOne(); }} />
-        <button type="button" className="confirm-btn" onClick={addOne} disabled={busy}>录入</button>
-      </div>
-      <textarea className={styles.commentary} rows={3} value={bulk} onChange={e => setBulk(e.target.value)}
-                placeholder={'批量录入：每行 YYYY-MM-DD,数值\n2026-11-18,305\n2026-11-19,257'} />
-      <div className={styles.btnRow}>
-        <button type="button" className="cancel-btn" onClick={addBulk} disabled={busy || !bulk.trim()}>批量保存</button>
-      </div>
-      <table className={styles.table}>
-        <thead><tr><th>最近 20 条</th><th className={styles.num}>数值</th><th /></tr></thead>
-        <tbody>
-          {rows.map(([d, v]) => (
-            <tr key={d}>
-              <td>{d}</td>
-              <td className={styles.num}>{formatValue(v, series.unit)}</td>
-              <td className={styles.rowActions}>
-                <button type="button" className="cancel-btn" disabled={busy}
-                        onClick={() => run(() => deleteLiquidityObservation(series.code, d))}>删除</button>
-              </td>
-            </tr>
-          ))}
-          {rows.length === 0 && <tr><td colSpan={3} className={styles.muted}>暂无观测值</td></tr>}
-        </tbody>
-      </table>
-    </div>
-  );
+/** Creating or deleting a series changes the catalog, the series list and the overview cards. */
+function invalidateManualList(queryClient: QueryClient) {
+  return Promise.all(['catalog', 'manual-series', 'dashboard', 'freshness'].map(segment =>
+    queryClient.invalidateQueries({ queryKey: [...LIQUIDITY_KEY, segment] })));
 }
 
 const ORCL_CDS = { code: 'CDS_ORCL_5Y', name: '甲骨文 5 年期 CDS', unit: 'bp', description: '手动录入（无免费数据源）' };
+const BULK_PLACEHOLDER = '批量录入：每行 YYYY-MM-DD,数值\n2026-11-18,305\n2026-11-19,257';
 
 function ManualSection() {
   const toast = useToast();
   const queryClient = useQueryClient();
+  const api = useManualApi();
   const { data } = useLiquidityManualSeries();
   const [code, setCode] = useState('');
   const [name, setName] = useState('');
@@ -278,7 +194,7 @@ function ManualSection() {
     setBusy(true);
     try {
       await createLiquidityManualSeries(payload);
-      await queryClient.invalidateQueries({ queryKey: LIQUIDITY_KEY });
+      await invalidateManualList(queryClient);
       toast.success('已创建');
       return true;
     } catch (err) {
@@ -308,7 +224,9 @@ function ManualSection() {
         {!hasOrcl && <button type="button" className="cancel-btn" onClick={() => create(ORCL_CDS)} disabled={busy}>添加甲骨文 5Y CDS</button>}
       </div>
       {code.trim() !== '' && !codeValid && <div className={styles.fieldError}>代码需以 M_ 或 CDS_ 开头，只含大写字母、数字、下划线</div>}
-      {data?.map(series => <ManualSeriesCard key={series.code} series={series} />)}
+      {data?.map(series => (
+        <ManualSeriesCard key={series.code} series={series} api={api} formatValue={formatValue} bulkPlaceholder={BULK_PLACEHOLDER} />
+      ))}
     </section>
   );
 }
@@ -317,13 +235,28 @@ export function SettingsTab({ fredConfigured, onStartSync }: Props) {
   return (
     <div className={styles.settings}>
       {!fredConfigured && (
-        <div className={styles.notice} data-tone="warn">
+        <div className={macro.notice} data-tone="warn">
           未配置 FRED API Key：FRED 数据源（IORB、准备金、银行总资产、高收益债利差）会被跳过。请到首页 ⚙ 设置中填写。
         </div>
       )}
       <SyncSection onStartSync={onStartSync} />
+      <FreshnessSection />
       <ThresholdSection />
+      <EngineParamsSection />
       <ManualSection />
     </div>
+  );
+}
+
+function FreshnessSection() {
+  const freshness = useLiquidityFreshness();
+  return (
+    <section className={styles.section}>
+      <h3 className={styles.sectionTitle}>序列新鲜度</h3>
+      <p className={styles.rowNote}>每条已存储序列的最新日期与正常发布滞后；超过上限的标为"滞后"，通常意味着数据源断更或同步失败。</p>
+      <FreshnessTable rows={freshness.data} loading={freshness.isLoading} sourceName={liqSourceName}
+                      error={freshness.isError ? getErrorMessage(freshness.error, '新鲜度加载失败') : null}
+                      onRetry={() => void freshness.refetch()} />
+    </section>
   );
 }

@@ -1,9 +1,9 @@
 import { useMemo } from 'react';
 import type { MvDecompositionRow } from '../../../api';
-import { EChart } from '../../liquidity/charts/EChart';
-import { useChartPalette } from '../../liquidity/charts/chartPalette';
-import type { ECOption } from '../../liquidity/charts/echartsCore';
-import { formatSignedPercent } from '../mvUtils';
+import { EChart } from '../../../shared/charts/EChart';
+import { useChartPalette } from '../../../shared/charts/chartPalette';
+import type { ECOption } from '../../../shared/charts/echartsCore';
+import { formatSignedPercent } from '../mvFormat';
 
 export type DecompositionBasis = 'ttm' | 'cape' | 'forward';
 

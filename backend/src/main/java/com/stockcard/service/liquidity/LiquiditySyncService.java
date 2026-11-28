@@ -3,6 +3,15 @@ package com.stockcard.service.liquidity;
 import com.stockcard.entity.LiquidityFetchLog;
 import com.stockcard.repository.LiquidityFetchLogRepository;
 import com.stockcard.repository.LiquidityObservationRepository;
+import com.stockcard.service.common.FetchLogStore;
+import com.stockcard.service.common.ObservationWriter;
+import com.stockcard.service.common.SeriesPoint;
+import com.stockcard.service.common.SourceHealth;
+import com.stockcard.service.common.SyncRunner;
+import com.stockcard.service.common.SyncRunner.Job;
+import com.stockcard.service.common.SyncRunner.Outcome;
+import com.stockcard.service.common.SyncRunner.Range;
+import com.stockcard.service.common.SyncRunner.Trigger;
 import com.stockcard.service.liquidity.qe.FedTextService;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
@@ -17,24 +26,25 @@ import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.scheduling.annotation.Scheduled;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.PlatformTransactionManager;
-import org.springframework.transaction.support.TransactionTemplate;
 import org.springframework.web.server.ResponseStatusException;
 
-import java.sql.Date;
-import java.sql.Timestamp;
 import java.time.Clock;
 import java.time.Duration;
 import java.time.LocalDate;
 import java.time.LocalDateTime;
+import java.time.temporal.ChronoUnit;
 import java.util.ArrayList;
 import java.util.Comparator;
+import java.util.HashMap;
+import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
-import java.util.Optional;
 import java.util.concurrent.ExecutorService;
-import java.util.concurrent.atomic.AtomicBoolean;
 
-/** Pulls the external sources into {@code liquidity_observation} (design §5.4) and the Fed texts into {@code fed_text_event}. One source failing never affects the others. */
+/**
+ * Pulls the external sources into {@code liquidity_observation} (design §5.4) and the Fed texts into {@code fed_text_event}, on the
+ * shared {@link SyncRunner}: one source failing never affects the others, and each run has an id that /sync/status reports (C3).
+ */
 @Service
 public class LiquiditySyncService {
 
@@ -42,35 +52,37 @@ public class LiquiditySyncService {
 
     public enum Mode { INCREMENTAL, FULL }
 
-    public record SourceStatus(String source, LocalDateTime lastSuccessAt, String lastStatus, LocalDate latestObsDate) {}
+    /** {@code consecutiveFailures} ≥ 2 puts a "retry this source" banner on the overview (C4). */
+    public record SourceStatus(String source, LocalDateTime lastSuccessAt, String lastStatus, LocalDate latestObsDate,
+                               int consecutiveFailures, String lastError) {}
 
-    /** What the worker is doing right now: source {@code sourceIndex}/{@code sourceCount}, step {@code step}/{@code steps} (0 when unknown). */
-    public record Progress(String source, int sourceIndex, int sourceCount, int step, int steps, String label, LocalDateTime startedAt) {}
+    static final String INTERRUPTED_MESSAGE = SyncRunner.INTERRUPTED_MESSAGE;
 
-    static final String INTERRUPTED_MESSAGE = "同步被中断（应用重启或异常退出），未完成";
-
-    private static final String MERGE_SQL = "MERGE INTO liquidity_observation "
-            + "(series_code, obs_date, obs_value, source, fetched_at) KEY (series_code, obs_date) VALUES (?, ?, ?, ?, ?)";
-    private static final int BATCH_SIZE = 1000;
     private static final int REVISION_LOOKBACK_DAYS = 10;
-    private static final int MAX_MESSAGE = 1000;
     private static final Duration CATCH_UP_AFTER = Duration.ofHours(12);
     /** A single source that takes longer than this is aborted (checked between requests) so the sync can never hang for hours. */
     private static final Duration MAX_SOURCE_DURATION = Duration.ofMinutes(15);
+    private static final Duration RETRY_DELAY = Duration.ofSeconds(30);
+    /** Catch-up back-off of a failing source: 1h after the first failure, doubling, at most 12h (V-B4). */
+    private static final Duration BACKOFF_BASE = Duration.ofHours(1);
+    private static final Duration BACKOFF_CAP = Duration.ofHours(12);
+    /** Automatic FULL rebuilds of one source per day (L-B4): a source that keeps failing must not re-download its history hourly. */
+    private static final int MAX_AUTO_FULL_PER_DAY = 2;
+    private static final int HEALTH_ROWS = 10;
+    private static final String FEDTEXT = LiquiditySource.FEDTEXT.name();
 
     private final List<LiquiditySourceClient> clients;
-    private final JdbcTemplate jdbc;
-    private final TransactionTemplate tx;
     private final LiquidityFetchLogRepository logRepo;
     private final LiquidityObservationRepository obsRepo;
     private final FedTextService fedText;
     private final ApplicationEventPublisher events;
-    private final ExecutorService executor;
     private final LocalDate historyStart;
     private final boolean enabled;
     private final Clock clock;
-    private final AtomicBoolean running = new AtomicBoolean(false);
-    private volatile Progress current;
+    private final FetchLogStore<LiquidityFetchLog> store;
+    private final ObservationWriter writer;
+    private final JdbcTemplate jdbc;
+    private final SyncRunner runner;
 
     @Autowired
     public LiquiditySyncService(List<LiquiditySourceClient> clients,
@@ -82,8 +94,9 @@ public class LiquiditySyncService {
                                 ApplicationEventPublisher events,
                                 @Qualifier("liquiditySyncExecutor") ExecutorService executor,
                                 @Value("${app.liquidity.history-start:2007-01-01}") String historyStart,
-                                @Value("${app.liquidity.enabled:true}") boolean enabled) {
-        this(clients, jdbc, txManager, logRepo, obsRepo, fedText, events, executor, LocalDate.parse(historyStart), enabled, Clock.systemDefaultZone());
+                                @Value("${app.liquidity.enabled:true}") boolean enabled,
+                                Clock clock) {
+        this(clients, jdbc, txManager, logRepo, obsRepo, fedText, events, executor, LocalDate.parse(historyStart), enabled, clock);
     }
 
     LiquiditySyncService(List<LiquiditySourceClient> clients, JdbcTemplate jdbc, PlatformTransactionManager txManager,
@@ -91,65 +104,51 @@ public class LiquiditySyncService {
                          FedTextService fedText, ApplicationEventPublisher events,
                          ExecutorService executor, LocalDate historyStart, boolean enabled, Clock clock) {
         this.clients = clients.stream().sorted(Comparator.comparing(LiquiditySourceClient::source)).toList();
-        this.jdbc = jdbc;
-        this.tx = new TransactionTemplate(txManager);
         this.logRepo = logRepo;
         this.obsRepo = obsRepo;
         this.fedText = fedText;
         this.events = events;
-        this.executor = executor;
         this.historyStart = historyStart;
         this.enabled = enabled;
         this.clock = clock;
+        this.store = new FetchLogStore<>(logRepo, LiquidityFetchLog::new, jdbc, "liquidity_fetch_log");
+        this.writer = new ObservationWriter(jdbc, txManager, "liquidity_observation", false, clock);
+        this.jdbc = jdbc;
+        this.runner = new SyncRunner("liquidity", executor, clock, store, MAX_SOURCE_DURATION, RETRY_DELAY, this::publishFinished);
+    }
+
+    /** Tests run without the 30 s pause before a failed source's second attempt. */
+    void setRetryDelay(Duration delay) {
+        runner.setRetryDelay(delay);
     }
 
     public boolean isRunning() {
-        return running.get();
+        return runner.isRunning();
     }
 
     /** The step currently being worked on, or null when idle. */
-    public Progress currentProgress() {
-        return running.get() ? current : null;
+    public SyncRunner.Progress currentProgress() {
+        return runner.currentProgress();
     }
 
-    /**
-     * A run that was killed mid-way (restart, crash) leaves its fetch-log row in RUNNING forever; the in-memory lock does not
-     * survive a restart, so at start-up no RUNNING row can still be alive. Mark them failed so the UI does not show them as running.
-     */
+    /** The run in progress, otherwise the last one; null before the first run with an id. */
+    public SyncRunner.RunSummary currentRun() {
+        return runner.currentRun();
+    }
+
     @EventListener(ApplicationReadyEvent.class)
     public void recoverInterruptedRuns() {
-        if (running.get()) return;
-        try {
-            List<LiquidityFetchLog> stale = logRepo.findByStatus("RUNNING");
-            LocalDateTime now = LocalDateTime.now(clock);
-            for (LiquidityFetchLog entry : stale) {
-                entry.setStatus("FAILED");
-                entry.setFinishedAt(now);
-                entry.setMessage(INTERRUPTED_MESSAGE);
-            }
-            logRepo.saveAll(stale);
-            if (!stale.isEmpty()) log.warn("Marked {} interrupted liquidity sync run(s) as FAILED", stale.size());
-        } catch (RuntimeException e) {
-            log.warn("Could not recover interrupted liquidity sync runs: {}", abbreviate(e.getMessage()));
-        }
+        runner.recoverInterrupted();
     }
 
-    /** Starts a sync on the background worker and returns immediately; 409 if one is already running. */
-    public void triggerAsync(Mode mode) {
-        triggerAsync(mode, null);
+    /** Starts a sync on the background worker and returns its run id at once; 409 if one is already running. */
+    public String triggerAsync(Mode mode) {
+        return triggerAsync(mode, null);
     }
 
     /** As {@link #triggerAsync(Mode)}, restricted to one source when {@code source} is non-null; 400 if that source cannot be synced. */
-    public void triggerAsync(Mode mode, LiquiditySource source) {
-        List<LiquiditySourceClient> selected = select(source);
-        boolean withText = includesFedText(source);
-        acquire();
-        try {
-            executor.execute(() -> runAndRelease(mode, selected, withText));
-        } catch (RuntimeException e) {
-            running.set(false);
-            throw e;
-        }
+    public String triggerAsync(Mode mode, LiquiditySource source) {
+        return runner.startAsync(mode.name(), Trigger.MANUAL, jobs(select(mode, source)));
     }
 
     /** Runs a sync on the calling thread; 409 if one is already running. */
@@ -158,42 +157,79 @@ public class LiquiditySyncService {
     }
 
     public void sync(Mode mode, LiquiditySource source) {
-        List<LiquiditySourceClient> selected = select(source);
-        boolean withText = includesFedText(source);
-        acquire();
-        runAndRelease(mode, selected, withText);
+        runner.runNow(mode.name(), Trigger.MANUAL, jobs(select(mode, source)));
     }
 
-    private List<LiquiditySourceClient> select(LiquiditySource source) {
-        if (source == null) return clients;
-        if (source == LiquiditySource.FEDTEXT) return List.of();
-        List<LiquiditySourceClient> selected = clients.stream().filter(c -> c.source() == source).toList();
-        if (selected.isEmpty()) {
+    /** Source name -> mode, in sync order; the Fed texts run after the numeric sources, or alone for {@code ?source=FEDTEXT}. */
+    private Map<String, Mode> select(Mode mode, LiquiditySource source) {
+        Map<String, Mode> out = new LinkedHashMap<>();
+        if (source == null) {
+            clients.forEach(c -> out.put(c.source().name(), mode));
+            out.put(FEDTEXT, mode);
+        } else if (source == LiquiditySource.FEDTEXT) {
+            out.put(FEDTEXT, mode);
+        } else if (clients.stream().anyMatch(c -> c.source() == source)) {
+            out.put(source.name(), mode);
+        } else {
             throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "该数据源不支持同步：" + source);
         }
-        return selected;
-    }
-
-    /** The Fed text source has no client; it runs after the numeric sources, or alone for {@code ?source=FEDTEXT}. */
-    private static boolean includesFedText(LiquiditySource source) {
-        return source == null || source == LiquiditySource.FEDTEXT;
-    }
-
-    public List<LiquidityFetchLog> recentLogs() {
-        return logRepo.findTop20ByOrderByIdDesc();
-    }
-
-    public List<SourceStatus> sourceStatuses() {
-        List<SourceStatus> out = new ArrayList<>(clients.stream().map(c -> statusOf(c.source().name(), obsRepo.maxObsDateBySource(c.source().name()))).toList());
-        out.add(statusOf(LiquiditySource.FEDTEXT.name(), fedText.latestDocDate()));
         return out;
     }
 
-    private SourceStatus statusOf(String source, LocalDate latest) {
-        LocalDateTime lastSuccess = logRepo.findFirstBySourceAndStatusOrderByIdDesc(source, "SUCCESS")
-                .map(LiquidityFetchLog::getFinishedAt).orElse(null);
-        String lastStatus = logRepo.findFirstBySourceOrderByIdDesc(source).map(LiquidityFetchLog::getStatus).orElse(null);
-        return new SourceStatus(source, lastSuccess, lastStatus, latest);
+    private List<Job> jobs(Map<String, Mode> modes) {
+        List<Job> out = new ArrayList<>();
+        for (LiquiditySourceClient client : clients) {
+            Mode mode = modes.get(client.source().name());
+            if (mode == null) continue;
+            String source = client.source().name();
+            out.add(new Job(source, mode.name(), today -> new Range(resolveFrom(client.source(), mode, today), today), (range, steps) -> {
+                Map<String, List<SeriesPoint>> points = client.fetch(range.from(), range.to(), steps::onStep);
+                LocalDateTime started = LocalDateTime.now(clock).truncatedTo(ChronoUnit.MILLIS);
+                int rows = writer.write(source, points, p -> new ObservationWriter.Obs(p.date(), p.value(), false));
+                if (mode == Mode.FULL && rows > 0) {
+                    int pruned = pruneNotRewritten(source, range, started, points);
+                    if (pruned > 0) return new Outcome(rows, List.of(), "全量重建：删除 " + pruned + " 行本次未返回的旧观测值");
+                }
+                return Outcome.rows(rows);
+            }));
+        }
+        Mode textMode = modes.get(FEDTEXT);
+        if (textMode != null) {
+            out.add(new Job(FEDTEXT, textMode.name(), today -> new Range(null, today),
+                    (range, steps) -> Outcome.rows(fedText.sync(textMode == Mode.FULL))));
+        }
+        return out;
+    }
+
+    /** Listeners run on the sync thread after the lock is released (QE radar cache, alerts). */
+    private void publishFinished(SyncRunner.RunSummary run) {
+        events.publishEvent(new LiquiditySyncFinishedEvent(Mode.valueOf(run.mode()), run.failedSources(), run.runId()));
+    }
+
+    public List<LiquidityFetchLog> recentLogs() {
+        return store.recent();
+    }
+
+    /** One grouped query each for the log rows, the last successes and the newest observations (L-B2). */
+    public List<SourceStatus> sourceStatuses() {
+        Map<String, List<FetchLogStore.Row>> recent = store.recentBySource(HEALTH_ROWS);
+        Map<String, SourceHealth> health = FetchLogStore.health(recent);
+        Map<String, LocalDateTime> lastSuccess = store.lastFinishedBySource(List.of("SUCCESS"));
+        Map<String, LocalDate> latest = new HashMap<>();
+        for (Object[] row : obsRepo.maxObsDateBySourceGrouped()) latest.put((String) row[0], (LocalDate) row[1]);
+
+        List<SourceStatus> out = new ArrayList<>();
+        for (LiquiditySourceClient c : clients) out.add(statusOf(c.source().name(), latest.get(c.source().name()), recent, health, lastSuccess));
+        out.add(statusOf(FEDTEXT, fedText.latestDocDate(), recent, health, lastSuccess));
+        return out;
+    }
+
+    private static SourceStatus statusOf(String source, LocalDate latest, Map<String, List<FetchLogStore.Row>> recent,
+                                         Map<String, SourceHealth> health, Map<String, LocalDateTime> lastSuccess) {
+        List<FetchLogStore.Row> rows = recent.getOrDefault(source, List.of());
+        SourceHealth h = health.getOrDefault(source, SourceHealth.of(List.of()));
+        return new SourceStatus(source, lastSuccess.get(source), rows.isEmpty() ? null : rows.get(0).status(), latest,
+                h.consecutiveFailures(), h.lastError());
     }
 
     // ---- triggers ----
@@ -201,26 +237,57 @@ public class LiquiditySyncService {
     @Scheduled(cron = "${app.liquidity.cron:0 30 9,22 * * *}", zone = "Asia/Shanghai")
     public void scheduledSync() {
         if (!enabled) return;
-        startQuietly(Mode.INCREMENTAL);
+        startQuietly(select(Mode.INCREMENTAL, null), Trigger.SCHEDULED);
     }
 
-    /**
-     * Runs shortly after start-up and then hourly: syncs if the last success is older than 12h. FULL when nothing is stored yet,
-     * and also when SOMA_TOTAL is missing (a database from before the QE radar has no 2007-2018 history and no SOMA data).
-     */
+    /** Runs shortly after start-up and then hourly; see {@link #catchUpPlan()}. */
     @Scheduled(initialDelayString = "${app.liquidity.catch-up-initial-delay-ms:120000}",
                fixedDelayString = "${app.liquidity.catch-up-interval-ms:3600000}")
     public void catchUpIfDue() {
-        if (!enabled) return;
-        Optional<LocalDateTime> lastSuccess = logRepo.findFirstByStatusOrderByIdDesc("SUCCESS").map(LiquidityFetchLog::getFinishedAt);
-        boolean stale = lastSuccess.isEmpty() || lastSuccess.get().isBefore(LocalDateTime.now(clock).minus(CATCH_UP_AFTER));
-        boolean needsBackfill = !obsRepo.existsBySeriesCode("SOMA_TOTAL");
-        if (stale || needsBackfill) startQuietly(needsBackfill ? Mode.FULL : Mode.INCREMENTAL);
+        if (!enabled || runner.isRunning()) return;
+        Map<String, Mode> plan = catchUpPlan();
+        if (!plan.isEmpty()) startQuietly(plan, Trigger.CATCH_UP);
     }
 
-    private void startQuietly(Mode mode) {
+    /**
+     * Which sources the catch-up should sync, and how. FULL only for a source that lacks its history (nothing stored, or NY Fed
+     * without SOMA_TOTAL from before the QE radar), at most twice a day (L-B4); every source when the last success is older than
+     * 12h; otherwise only the sources whose last run FAILED and whose back-off has expired (V-B4).
+     */
+    Map<String, Mode> catchUpPlan() {
+        LocalDateTime now = LocalDateTime.now(clock);
+        boolean stale = store.lastFinished(List.of("SUCCESS")).map(t -> t.isBefore(now.minus(CATCH_UP_AFTER))).orElse(true);
+        Map<String, SourceHealth> health = FetchLogStore.health(store.recentBySource(HEALTH_ROWS));
+        LocalDateTime dayStart = now.toLocalDate().atStartOfDay();
+
+        Map<String, Mode> plan = new LinkedHashMap<>();
+        List<String> sources = new ArrayList<>(clients.stream().map(c -> c.source().name()).toList());
+        sources.add(FEDTEXT);
+        for (String source : sources) {
+            if (needsBackfill(source) && store.countStarted(source, Mode.FULL.name(), dayStart) < MAX_AUTO_FULL_PER_DAY) {
+                plan.put(source, Mode.FULL);
+            } else if (stale || health.getOrDefault(source, SourceHealth.of(List.of())).retryDue(now, BACKOFF_BASE, BACKOFF_CAP)) {
+                plan.put(source, Mode.INCREMENTAL);
+            }
+        }
+        return plan;
+    }
+
+    /** A series added after a source was first synced: its absence means the source's history must be re-fetched once. */
+    private static final Map<String, List<String>> REQUIRED_SERIES = Map.of(
+            LiquiditySource.NYFED.name(), List.of("SOMA_TOTAL"),
+            LiquiditySource.FRED.name(), List.of("TGA_WED", "RRP_WED"));
+
+    private boolean needsBackfill(String source) {
+        if (source.equals(FEDTEXT)) return fedText.latestDocDate() == null;
+        if (!obsRepo.existsBySource(source)) return true;
+        return REQUIRED_SERIES.getOrDefault(source, List.of()).stream().anyMatch(code -> !obsRepo.existsBySeriesCode(code));
+    }
+
+    private void startQuietly(Map<String, Mode> modes, Trigger trigger) {
+        Mode headline = modes.containsValue(Mode.FULL) ? Mode.FULL : Mode.INCREMENTAL;
         try {
-            triggerAsync(mode);
+            runner.startAsync(headline.name(), trigger, jobs(modes));
         } catch (ResponseStatusException e) {
             log.info("Liquidity sync skipped: {}", e.getReason());
         } catch (RuntimeException e) {
@@ -228,130 +295,49 @@ public class LiquiditySyncService {
         }
     }
 
-    // ---- sync ----
+    // ---- ranges ----
 
-    private void acquire() {
-        if (!running.compareAndSet(false, true)) {
-            throw new ResponseStatusException(HttpStatus.CONFLICT, "同步进行中");
+    /**
+     * After a FULL rebuild, deletes the rows of this source that the rebuild did not rewrite (L-D8). Same end state as
+     * delete-then-insert for what the source still serves, without a window where the data is gone, and without losing history the
+     * source no longer serves:
+     * <ul>
+     *   <li>a returned series loses only the dates inside its own returned span (withdrawn / revised away observations); older rows
+     *       stay, because some sources only serve a rolling window (FRED's ICE BofA spreads: 3 years);</li>
+     *   <li>a series that is not returned at all is deleted only when the catalog no longer lists it for this source (renamed /
+     *       removed); a known series missing from one response is kept.</li>
+     * </ul>
+     * Only called when the run wrote rows, so an empty response can never wipe a source.
+     */
+    int pruneNotRewritten(String source, Range range, LocalDateTime writtenFrom, Map<String, List<SeriesPoint>> points) {
+        java.sql.Timestamp before = java.sql.Timestamp.valueOf(writtenFrom);
+        String delete = "DELETE FROM liquidity_observation WHERE source = ? AND series_code = ? AND obs_date BETWEEN ? AND ? AND fetched_at < ?";
+        int pruned = 0;
+        for (Map.Entry<String, List<SeriesPoint>> e : points.entrySet()) {
+            List<LocalDate> dates = e.getValue().stream().map(SeriesPoint::date).filter(java.util.Objects::nonNull).toList();
+            if (dates.isEmpty()) continue;
+            LocalDate min = dates.stream().min(Comparator.naturalOrder()).orElseThrow();
+            LocalDate max = dates.stream().max(Comparator.naturalOrder()).orElseThrow();
+            pruned += jdbc.update(delete, source, e.getKey(), java.sql.Date.valueOf(min), java.sql.Date.valueOf(max), before);
         }
-    }
-
-    private void runAndRelease(Mode mode, List<LiquiditySourceClient> selected, boolean withFedText) {
-        int total = selected.size() + (withFedText ? 1 : 0);
-        int index = 0;
-        log.info("Liquidity sync started: mode={}, sources={}", mode, total);
-        try {
-            LocalDate to = LocalDate.now(clock);
-            for (LiquiditySourceClient client : selected) {
-                syncSource(client, mode, to, ++index, total);
-            }
-            if (withFedText) {
-                runLogged(LiquiditySource.FEDTEXT.name(), null, to, mode, ++index, total, progress -> fedText.sync(mode == Mode.FULL));
-            }
-        } finally {
-            current = null;
-            running.set(false);
-            log.info("Liquidity sync finished: mode={}", mode);
-            publishFinished(mode);
+        List<String> untouched = jdbc.queryForList("SELECT DISTINCT series_code FROM liquidity_observation WHERE source = ? "
+                + "AND obs_date BETWEEN ? AND ? AND fetched_at < ?", String.class, source, java.sql.Date.valueOf(range.from()),
+                java.sql.Date.valueOf(range.to()), before);
+        for (String code : untouched) {
+            boolean known = LiquiditySeries.find(code).map(s -> s.source() != null && s.source().name().equals(source)).orElse(false);
+            if (points.containsKey(code) || known) continue;
+            pruned += jdbc.update(delete, source, code, java.sql.Date.valueOf(range.from()), java.sql.Date.valueOf(range.to()), before);
         }
+        if (pruned > 0) log.info("Liquidity FULL {}: pruned {} rows the source no longer returns", source, pruned);
+        return pruned;
     }
 
-    /** Listeners run on the sync thread after the lock is released; whatever they do must not turn into a sync failure. */
-    private void publishFinished(Mode mode) {
-        try {
-            events.publishEvent(new LiquiditySyncFinishedEvent(mode));
-        } catch (RuntimeException e) {
-            log.warn("A liquidity sync listener failed: {}", abbreviate(e.getMessage()));
-        }
-    }
-
-    private void syncSource(LiquiditySourceClient client, Mode mode, LocalDate to, int index, int total) {
-        String source = client.source().name();
-        LocalDate from = resolveFrom(client.source(), mode);
-        runLogged(source, from, to, mode, index, total, progress -> {
-            Map<String, List<SeriesPoint>> points = client.fetch(from, to, progress);
-            return tx.execute(status -> upsert(points, source));
-        });
-    }
-
-    /** One source's work; it reports steps through {@code progress}, which aborts the work once the source's deadline has passed. */
-    @FunctionalInterface
-    private interface Work {
-        Integer run(LiquiditySourceClient.SyncProgress progress) throws Exception;
-    }
-
-    /** Wraps one source's work in a fetch-log entry; {@code work} returns the number of rows (or documents) written. */
-    private void runLogged(String source, LocalDate from, LocalDate to, Mode mode, int index, int total, Work work) {
-        LiquidityFetchLog entry = new LiquidityFetchLog();
-        entry.setSource(source);
-        entry.setMode(mode.name());
-        entry.setRangeFrom(from);
-        entry.setRangeTo(to);
-        LocalDateTime started = LocalDateTime.now(clock);
-        entry.setStartedAt(started);
-        entry.setStatus("RUNNING");
-        entry = logRepo.save(entry);
-        current = new Progress(source, index, total, 0, 0, null, started);
-        log.info("Liquidity sync of {} started ({}/{}): {} ~ {}", source, index, total, from, to);
-
-        LiquiditySourceClient.SyncProgress progress = (step, steps, label) -> {
-            if (Duration.between(started, LocalDateTime.now(clock)).compareTo(MAX_SOURCE_DURATION) > 0) {
-                throw new IllegalStateException("同步超时（超过 " + MAX_SOURCE_DURATION.toMinutes() + " 分钟），已中止");
-            }
-            current = new Progress(source, index, total, step, steps, label, started);
-            log.debug("Liquidity sync of {}: {}/{} {}", source, step, steps, label);
-        };
-
-        try {
-            Integer rows = work.run(progress);
-            finish(entry, "SUCCESS", rows == null ? 0 : rows, null);
-            log.info("Liquidity sync of {} succeeded: {} rows in {}s", source, rows, Duration.between(started, LocalDateTime.now(clock)).toSeconds());
-        } catch (MissingApiKeyException e) {
-            finish(entry, "SKIPPED", 0, e.getMessage());
-            log.info("Liquidity sync of {} skipped: {}", source, e.getMessage());
-        } catch (Exception e) {
-            log.warn("Liquidity sync of {} failed: {}", source, abbreviate(LiquidityHttp.redact(e.getMessage())));
-            finish(entry, "FAILED", 0, e.getMessage() == null ? e.getClass().getSimpleName() : e.getMessage());
-        } catch (Error e) {
-            // OutOfMemoryError and friends: record the failure so the row does not stay RUNNING, then let the error propagate.
-            log.error("Liquidity sync of {} aborted by an error", source, e);
-            finish(entry, "FAILED", 0, e.getClass().getSimpleName() + (e.getMessage() == null ? "" : ": " + e.getMessage()));
-            throw e;
-        }
-    }
-
-    private LocalDate resolveFrom(LiquiditySource source, Mode mode) {
+    private LocalDate resolveFrom(LiquiditySource source, Mode mode, LocalDate today) {
         if (mode == Mode.FULL) return historyStart;
         LocalDate latest = obsRepo.maxObsDateBySource(source.name());
         if (latest == null) return historyStart;
         LocalDate from = latest.minusDays(REVISION_LOOKBACK_DAYS);
+        if (from.isAfter(today)) from = today;
         return from.isBefore(historyStart) ? historyStart : from;
-    }
-
-    private static String abbreviate(String text) {
-        return text == null || text.length() <= 300 ? text : text.substring(0, 300) + "…";
-    }
-
-    private void finish(LiquidityFetchLog entry, String status, int rows, String message) {
-        entry.setStatus(status);
-        entry.setRowsUpserted(rows);
-        entry.setFinishedAt(LocalDateTime.now(clock));
-        if (message != null) {
-            String safe = LiquidityHttp.redact(message);
-            entry.setMessage(safe.length() > MAX_MESSAGE ? safe.substring(0, MAX_MESSAGE) : safe);
-        }
-        logRepo.save(entry);
-    }
-
-    private int upsert(Map<String, List<SeriesPoint>> points, String source) {
-        Timestamp now = Timestamp.valueOf(LocalDateTime.now(clock));
-        List<Object[]> rows = points.entrySet().stream()
-                .flatMap(e -> e.getValue().stream()
-                        .map(p -> new Object[]{e.getKey(), Date.valueOf(p.date()), p.value(), source, now}))
-                .toList();
-        jdbc.batchUpdate(MERGE_SQL, rows, BATCH_SIZE, (ps, row) -> {
-            for (int i = 0; i < row.length; i++) ps.setObject(i + 1, row[i]);
-        });
-        return rows.size();
     }
 }

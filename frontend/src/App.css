@@ -4115,6 +4115,10 @@ body {
   text-align: center;
 }
 
+.home-nav-badge[data-severity='info'] {
+  background: var(--text-muted);
+}
+
 .home-nav-label {
   font-size: 0.88rem;
   font-weight: 700;

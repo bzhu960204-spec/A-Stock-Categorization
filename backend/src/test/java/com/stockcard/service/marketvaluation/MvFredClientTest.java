@@ -1,7 +1,7 @@
 package com.stockcard.service.marketvaluation;
 
-import com.stockcard.service.liquidity.FredClient;
-import com.stockcard.service.liquidity.SeriesPoint;
+import com.stockcard.service.common.FredApi;
+import com.stockcard.service.common.SeriesPoint;
 import org.junit.jupiter.api.Test;
 
 import java.time.LocalDate;
@@ -12,8 +12,8 @@ import static org.assertj.core.api.Assertions.assertThat;
 class MvFredClientTest {
 
     private List<SeriesPoint> parsedQuarterly() {
-        double divisor = FredClient.unitDivisor(MvFixtures.json("fred-series-millions.json"));
-        return FredClient.parseObservations(MvFixtures.json("fred-observations-quarterly.json"), divisor);
+        double divisor = FredApi.unitDivisor(MvFixtures.json("fred-series-millions.json"));
+        return FredApi.parseObservations(MvFixtures.json("fred-observations-quarterly.json"), divisor);
     }
 
     @Test

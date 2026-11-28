@@ -21,4 +21,8 @@ public interface QeRadarAlertRepository extends JpaRepository<QeRadarAlert, Long
     @Modifying
     @Query("update QeRadarAlert a set a.acknowledged = true where a.acknowledged = false")
     int acknowledgeAll();
+
+    @Modifying
+    @Query("update QeRadarAlert a set a.acknowledged = true where a.acknowledged = false and a.alertType = :type")
+    int acknowledgeAllOfType(String type);
 }

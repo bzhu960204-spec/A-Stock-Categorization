@@ -624,7 +624,7 @@ app.market-valuation.read-timeout=60s
 | GET | `/catalog` | 全部序列元数据：`code, name, unit, frequency, source, kind(RAW/DERIVED/MANUAL), group, direction(HIGHER_IS_EXPENSIVE/LOWER_IS_EXPENSIVE/NONE), typicalLagDays, estimate(是否为外推估算), description` |
 | GET | `/dashboard?window=` | §5.6 |
 | GET | `/series?codes=A,B&from=&to=&window=` | `{ "series": { "A": [["2026-11-20", 36.44], …] }, "stats": { "A": {n, sampleStart, mean, sd, p10, p50, p90} } }`。`stats` 只在传了 `window` 时返回，并基于该 code 的“分位基准序列”（§3.4；没有专门基准的用自身序列按月末重采样）计算。`from` 默认为 10 年前，codes 最多 12 个 |
-| GET | `/markets?window=10Y` | 多市场表：每个市场 `{ market, name, scopeNote, date, pe, windows: { "1Y": {avg, sd, z, label}, … }, history: [[date, pe], …] }` |
+| GET | `/markets` | 多市场表（每行自带全部窗口，页面自行选择）：每个市场 `{ market, name, scopeNote, date, pe, windows: { "1Y": {avg, sd, z, label}, … }, history: [[date, pe], …] }` |
 | GET | `/decomposition` | §3.5 的结果 |
 | GET | `/scatter/pb-roe` | `[{ date, roe, pb, era }]`：季末日期上 `SPX_ROE` 与 `SPX_PB` 都有值的点；最后追加一个最新点（`SPX_PB_D` 最新值 + 最新 `SPX_ROE`，`era = "LATEST"`） |
 | POST | `/sync?mode=INCREMENTAL\|FULL&source=` | 202；已在运行 → 409；`source` 不支持 → 400 |

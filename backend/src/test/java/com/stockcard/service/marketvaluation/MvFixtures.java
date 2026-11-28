@@ -2,7 +2,7 @@ package com.stockcard.service.marketvaluation;
 
 import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
-import com.stockcard.service.liquidity.SeriesPoint;
+import com.stockcard.service.common.SeriesPoint;
 
 import java.io.IOException;
 import java.io.InputStream;

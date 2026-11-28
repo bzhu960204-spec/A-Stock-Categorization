@@ -6,8 +6,10 @@ import com.stockcard.repository.QeRadarAlertRepository;
 import com.stockcard.service.AppConfigService;
 import com.stockcard.service.liquidity.LiquidityCalcService;
 import com.stockcard.service.liquidity.LiquidityStatus;
+import com.stockcard.service.liquidity.LiquiditySyncFinishedEvent;
+import com.stockcard.service.liquidity.LiquiditySyncService;
 import com.stockcard.service.liquidity.LiquidityThresholdService;
-import com.stockcard.service.liquidity.SeriesPoint;
+import com.stockcard.service.common.SeriesPoint;
 import com.stockcard.service.liquidity.ThresholdRule;
 import com.stockcard.service.liquidity.ThresholdRule.Direction;
 import org.junit.jupiter.api.Test;
@@ -24,6 +26,8 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.anySet;
 import static org.mockito.Mockito.mock;
+import static org.mockito.Mockito.times;
+import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
 class QeRadarServiceTest {
@@ -94,6 +98,68 @@ class QeRadarServiceTest {
         when(config.resolveFredApiKey()).thenReturn("");
 
         assertThat(service.current().likelihood().reasons()).contains("缺少 FRED 数据，部分指标未计入");
+    }
+
+    @Test
+    void theRadarIsCachedUntilASyncFinishesButTheUnreadCountIsAlwaysFresh() {
+        series.put("VIX", pts("2026-11-18", 27, "2026-11-19", 28.44));
+        QeRadarService service = service();
+        when(alertRepo.countByAcknowledgedFalse()).thenReturn(1L, 3L);
+
+        QeRadarService.RadarView first = service.current();
+        QeRadarService.RadarView second = service.current();
+
+        verify(calc, times(1)).getSeries(anySet(), any(), any());
+        assertThat(second.layers()).isSameAs(first.layers());
+        assertThat(first.unreadAlerts()).isEqualTo(1);
+        assertThat(second.unreadAlerts()).isEqualTo(3);
+
+        service.onSyncFinished(new LiquiditySyncFinishedEvent(LiquiditySyncService.Mode.INCREMENTAL, List.of()));
+        service.current();
+        verify(calc, times(2)).getSeries(anySet(), any(), any());
+    }
+
+    @Test
+    void changedThresholdsRecomputeTheRadarOnTheSameLoadedData() {
+        series.put("VIX", pts("2026-11-18", 27, "2026-11-19", 28.44));
+        QeRadarService service = service();
+        assertThat(service.current().layers().pressure().stream().filter(c -> c.code().equals("VIX")).findFirst().orElseThrow().status())
+                .isEqualTo(LiquidityStatus.YELLOW);
+        when(thresholds.effectiveRules()).thenReturn(Map.of("VIX", new ThresholdRule("VIX", Direction.HIGHER_IS_WORSE, 20, 28, true)));
+
+        assertThat(service.current().layers().pressure().stream().filter(c -> c.code().equals("VIX")).findFirst().orElseThrow().status())
+                .isEqualTo(LiquidityStatus.RED);
+        verify(calc, times(1)).getSeries(anySet(), any(), any());
+    }
+
+    @Test
+    void theBacktestAndStageHistoryReuseTheRadarsLoadAndTheBacktestIsCachedUntilASync() {
+        series.put("VIX", pts("2026-11-18", 27, "2026-11-19", 28.44));
+        QeRadarService service = service();
+
+        service.current();
+        QeBacktest.Summary first = service.backtest();
+        service.stageHistory(LocalDate.of(2020, 1, 1));
+
+        assertThat(service.backtest()).isSameAs(first);
+        assertThat(first.total()).isEqualTo(QeEpisodes.ALL.size());
+        assertThat(first.rule()).isEqualTo(QeLikelihood.RULE_TEXT);
+        verify(calc, times(1)).getSeries(anySet(), any(), any()); // one load for all three
+
+        service.onSyncFinished(new LiquiditySyncFinishedEvent(LiquiditySyncService.Mode.INCREMENTAL, List.of()));
+        assertThat(service.backtest()).isNotSameAs(first);
+        verify(calc, times(2)).getSeries(anySet(), any(), any());
+    }
+
+    @Test
+    void engineParamsListTheFixedStageParametersAndTheLikelihoodGroups() {
+        QeRadarService.EngineParams params = service().engineParams();
+
+        assertThat(params.params()).extracting(QeRadarService.EngineParam::key).contains("QT_THRESHOLD_BN", "L3_LOOKBACK_DAYS", "SRF_MIN_DAYS");
+        assertThat(params.params()).filteredOn(p -> p.key().equals("QT_THRESHOLD_BN")).singleElement()
+                .satisfies(p -> assertThat(p.value()).isEqualTo(QeStageEngine.QT_THRESHOLD_BN));
+        assertThat(params.likelihoodGroups().get("金融压力")).containsExactly("STLFSI4", "NFCI", "VIX", "HY_OAS");
+        assertThat(params.likelihoodGroups().get("意图")).containsExactly("CUT_PRICING", "FFTR_HIGH", "RATE_CHANGE_6M", "TEXT_SIGNAL");
     }
 
     @Test

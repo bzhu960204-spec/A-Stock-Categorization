@@ -25,6 +25,10 @@ public class MvManualSeries {
     @Column(length = 500)
     private String description;
 
+    /** Shown as a card on the overview (V-U5). */
+    @Column(nullable = false)
+    private boolean pinned;
+
     @Column(nullable = false, updatable = false)
     private LocalDateTime createdAt;
 

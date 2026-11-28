@@ -5,7 +5,9 @@ import com.stockcard.entity.MvObservation;
 import com.stockcard.entity.MvObservationId;
 import com.stockcard.repository.MvManualSeriesRepository;
 import com.stockcard.repository.MvObservationRepository;
-import com.stockcard.service.liquidity.SeriesPoint;
+import com.stockcard.service.common.SeriesPoint;
+import org.springframework.context.ApplicationEventPublisher;
+import org.springframework.data.domain.PageRequest;
 import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -25,14 +27,18 @@ public class MvManualService {
                                String direction, int typicalLagDays, boolean estimate, String description) {}
 
     /** The prefix keeps manual codes from ever clashing with a built-in code. */
+    private static final int MAX_LATEST = 500;
+
     private static final Pattern CODE = Pattern.compile("^M_[A-Z0-9_]{1,44}$");
 
     private final MvManualSeriesRepository seriesRepo;
     private final MvObservationRepository obsRepo;
+    private final ApplicationEventPublisher events;
 
-    public MvManualService(MvManualSeriesRepository seriesRepo, MvObservationRepository obsRepo) {
+    public MvManualService(MvManualSeriesRepository seriesRepo, MvObservationRepository obsRepo, ApplicationEventPublisher events) {
         this.seriesRepo = seriesRepo;
         this.obsRepo = obsRepo;
+        this.events = events;
     }
 
     public List<CatalogEntry> catalog() {
@@ -46,6 +52,18 @@ public class MvManualService {
                     MvSeries.Kind.MANUAL.name(), MvSeries.Group.MANUAL.name(), MvSeries.Direction.NONE.name(), 90, false, m.getDescription()));
         }
         return out;
+    }
+
+    /**
+     * The newest {@code limit} stored observations of a raw or manual series, newest first, as {@code [date, value]} (C12: the
+     * settings page shows the last rows without loading the whole history). Derived series are not stored, so they are a 400.
+     */
+    public List<Object[]> latestObservations(String code, int limit) {
+        if (limit < 1 || limit > MAX_LATEST) throw new IllegalArgumentException("limit 必须在 1 到 " + MAX_LATEST + " 之间");
+        boolean stored = MvCatalog.find(code).map(i -> i.kind() == MvSeries.Kind.RAW).orElseGet(() -> seriesRepo.existsById(code));
+        if (!stored) throw new IllegalArgumentException("只支持原始序列或手动序列: " + code);
+        return obsRepo.findBySeriesCodeOrderByObsDateDesc(code, PageRequest.of(0, limit)).stream()
+                .map(o -> new Object[]{o.getObsDate().toString(), o.getObsValue()}).toList();
     }
 
     public List<MvManualSeries> list() {
@@ -68,7 +86,20 @@ public class MvManualService {
         series.setName(name.trim());
         series.setUnit(unit.trim());
         series.setDescription(description == null || description.isBlank() ? null : description.trim());
-        return seriesRepo.save(series);
+        MvManualSeries saved = seriesRepo.save(series);
+        events.publishEvent(new MvManualDataChangedEvent(normalized));
+        return saved;
+    }
+
+    /** Pins / unpins the series to the overview (V-U5). */
+    @Transactional
+    public MvManualSeries setPinned(String code, boolean pinned) {
+        MvManualSeries series = seriesRepo.findById(code)
+                .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "手动序列不存在: " + code));
+        series.setPinned(pinned);
+        MvManualSeries saved = seriesRepo.save(series);
+        events.publishEvent(new MvManualDataChangedEvent(code));
+        return saved;
     }
 
     /** Deletes the series together with all its observations. */
@@ -77,6 +108,7 @@ public class MvManualService {
         requireSeries(code);
         obsRepo.deleteAllBySeriesCode(code);
         seriesRepo.deleteById(code);
+        events.publishEvent(new MvManualDataChangedEvent(code));
     }
 
     /** Upserts observations (same date overwrites); returns the number of rows written. */
@@ -97,6 +129,7 @@ public class MvManualService {
             o.setFetchedAt(now);
             obsRepo.save(o);
         }
+        events.publishEvent(new MvManualDataChangedEvent(code));
         return points.size();
     }
 
@@ -106,6 +139,7 @@ public class MvManualService {
         MvObservationId id = new MvObservationId(code, date);
         if (!obsRepo.existsById(id)) throw new ResponseStatusException(HttpStatus.NOT_FOUND, "观测值不存在");
         obsRepo.deleteById(id);
+        events.publishEvent(new MvManualDataChangedEvent(code));
     }
 
     private void requireSeries(String code) {

@@ -68,8 +68,30 @@ class MultplClientTest {
     }
 
     @Test
+    void droppedRowsAreCountedAndEarningsHaveARealRange() {
+        String html = "<table><tr><td>Oct 31, 2026</td><td>0.00</td></tr><tr><td>Sep 30, 2026</td><td>n/a</td></tr>"
+                + "<tr><td>Aug 31, 2026</td><td>241.50</td></tr></table>";
+
+        MultplClient.Parsed parsed = MultplClient.parseCounting(html, spec("SPX_EPS"), TODAY);
+
+        assertThat(parsed.series().get("SPX_EPS")).extracting(MvPoint::value).containsExactly(241.5);
+        assertThat(parsed.dropped()).isEqualTo(2);
+    }
+
+    @Test
     void aPageWithoutAnyUsableRowIsAFailure() {
         assertThatThrownBy(() -> MultplClient.parse("<html>maintenance</html>", spec("SPX_CAPE"), TODAY))
                 .isInstanceOf(IllegalStateException.class).hasMessageContaining("页面结构可能已变化");
+    }
+
+    @Test
+    void anIncrementalFetchKeepsOnlyTheRowsSinceTheRequestedStart() {
+        Map<String, List<MvPoint>> full = MultplClient.parse(MvFixtures.text("multpl-shiller-pe.html"), spec("SPX_CAPE"), TODAY);
+
+        Map<String, List<MvPoint>> recent = MultplClient.since(full, LocalDate.of(2026, 11, 1));
+
+        assertThat(full.get("SPX_CAPE")).extracting(MvPoint::date).contains(LocalDate.of(2026, 10, 1));
+        assertThat(recent.get("SPX_CAPE")).extracting(MvPoint::date).containsExactly(LocalDate.of(2026, 11, 1));
+        assertThat(recent.get("SPX_CAPE_SPOT")).hasSize(1);
     }
 }

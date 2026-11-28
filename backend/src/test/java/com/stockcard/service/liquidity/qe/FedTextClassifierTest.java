@@ -78,6 +78,48 @@ class FedTextClassifierTest {
     }
 
     @Test
+    void routineStandingRepoAndFimaWordingIsNotAnEmergency() {
+        // L-D6: these used to hit EMERGENCY through the bare word "facility"
+        List<String> routine = List.of(
+                "The Federal Reserve will continue to offer standing overnight repurchase agreement operations at a minimum bid rate of 4.0 percent.",
+                "Conduct standing overnight repurchase agreement operations at a minimum bid rate of 3.75 percent with an aggregate operation limit of $500 billion.",
+                "Repo operations are conducted through the Standing Repo Facility (SRF).",
+                "Conduct overnight repurchase agreement operations with foreign official accounts through the FIMA Repo Facility.",
+                "The Committee decided to establish domestic and foreign official standing overnight repurchase agreement facilities.",
+                "The facility will remain available as a backstop.",
+                "Usage of the facility was modest at quarter-end.",
+                "The Federal Reserve Bank of New York publishes the results of each facility operation.");
+        for (String s : routine) {
+            assertThat(FedTextClassifier.classify(s).categories()).as(s).doesNotContain("EMERGENCY");
+        }
+    }
+
+    @Test
+    void settingUpANewFacilityOrExpandingSwapLinesIsAnEmergency() {
+        List<String> emergency = List.of(
+                "The Federal Reserve Board announced the establishment of a Commercial Paper Funding Facility.",
+                "The Federal Reserve has launched the Term Asset-Backed Securities Loan Facility to facilitate the extension of credit.",
+                "The Board is creating a new Money Market Mutual Fund Liquidity Facility.",
+                "The loans are made under section 13(3) of the Federal Reserve Act.",
+                "The Federal Reserve announced the establishment of temporary U.S. dollar liquidity swap arrangements with nine central banks.",
+                "The central banks agreed to lower the pricing on the standing U.S. dollar liquidity swap arrangements by 25 basis points.");
+        for (String s : emergency) {
+            assertThat(FedTextClassifier.classify(s).categories()).as(s).contains("EMERGENCY");
+        }
+    }
+
+    @Test
+    void excludeWordsMatchWholeWordsOnly() {
+        // "reduce" excludes a purchase sentence; a word that merely contains the letters does not
+        assertThat(FedTextClassifier.classify("The Committee will increase its holdings of Treasury securities to reduce strains.")
+                .categories()).doesNotContain("QE_PURCHASE");
+        assertThat(FedTextClassifier.classify("The Committee will increase its holdings of Treasury securities given irreducible strains.")
+                .categories()).containsExactly("QE_PURCHASE");
+        assertThat(FedTextClassifier.classify("The Committee will increase its holdings of Treasury securities; reinvestments continue.")
+                .categories()).doesNotContain("QE_PURCHASE");
+    }
+
+    @Test
     void normalisesTypographicCharactersBeforeMatching() {
         String curly = "The Committee will increase the size of the Federal Reserve\u2019s balance sheet.";
         assertThat(FedTextClassifier.classify(curly).categories()).containsExactly("QE_PURCHASE");

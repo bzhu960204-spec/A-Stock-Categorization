@@ -1,46 +1,7 @@
-/* Market valuation monitor. Colours come from the theme variables; the orange / lime / amber hues are fixed (percentile scale). */
+/* Market valuation monitor. Colours come from the theme variables; the orange / lime / amber hues are fixed (percentile scale).
+   Header, tab bar, collapsible panels and drawer live in shared/ui/macro/Macro.module.css. */
 
-.titleEn {
-  margin-left: 10px;
-  font-family: 'JetBrains Mono', monospace;
-  font-size: 0.62rem;
-  letter-spacing: 0.14em;
-  color: var(--text-muted);
-}
-
-.syncPill {
-  font-size: 0.75rem;
-  color: var(--text-muted);
-  margin-right: 4px;
-}
-.syncPill[data-running='true'] { color: var(--accent); }
-
-.windowGroup { display: flex; align-items: center; gap: 4px; margin-right: 6px; }
-
-.tabBar {
-  display: flex;
-  border-bottom: 1px solid var(--border);
-  padding: 0 24px;
-  background: var(--bg-primary);
-  flex-shrink: 0;
-}
-.tab {
-  padding: 10px 22px;
-  border: none;
-  border-bottom: 2px solid transparent;
-  background: transparent;
-  color: var(--text-secondary);
-  font-size: 0.875rem;
-  font-family: inherit;
-  cursor: pointer;
-  transition: color 0.12s, border-color 0.12s;
-}
-.tab:hover { color: var(--text-primary); }
-.tab[data-active='true'] {
-  border-bottom-color: var(--accent);
-  color: var(--text-primary);
-  font-weight: 600;
-}
+.windowGroup { display: flex; flex-wrap: wrap; align-items: center; gap: 4px; }
 
 .body {
   --mv-orange: #e8870e;
@@ -87,6 +48,9 @@
 
 /* ---------- temperature bar ---------- */
 .temperature { max-width: 720px; }
+.temperature[data-inconclusive] .temperatureTrack { filter: grayscale(1); opacity: 0.55; }
+.temperature[data-inconclusive] .temperatureTitle { color: var(--text-secondary); }
+.bannerWarnings { margin: 8px 0 0; padding-left: 18px; font-size: 0.8rem; color: var(--mv-amber); }
 .temperatureTitle { font-size: 1.15rem; font-weight: 700; color: var(--text-primary); margin-bottom: 8px; }
 .temperatureTitle .muted { margin-left: 6px; font-weight: 400; }
 .temperatureTrack {
@@ -107,7 +71,7 @@
 }
 .temperatureTicks { display: flex; justify-content: space-between; margin-top: 4px; font-size: 0.68rem; color: var(--text-muted); }
 
-/* ---------- cards ---------- */
+/* ---------- cards (layout in shared/ui/macro MetricCard; these are the valuation-only bits) ---------- */
 .rowTitle {
   margin: 8px 0 10px;
   font-size: 0.78rem;
@@ -120,29 +84,6 @@
   grid-template-columns: repeat(auto-fill, minmax(230px, 1fr));
   gap: 12px;
 }
-.card {
-  display: flex;
-  flex-direction: column;
-  gap: 6px;
-  padding: 12px 14px;
-  text-align: left;
-  font-family: inherit;
-  color: var(--text-primary);
-  background: var(--panel-bg);
-  border: 1px solid var(--border);
-  border-top: 3px solid var(--text-muted);
-  border-radius: 4px;
-  cursor: pointer;
-  transition: background 0.12s, border-color 0.12s;
-}
-.card:hover { background: var(--hover-bg); border-color: var(--border-bright); }
-.card[data-tone='red'] { border-top-color: var(--danger); }
-.card[data-tone='orange'] { border-top-color: var(--mv-orange); }
-.card[data-tone='lightgreen'] { border-top-color: var(--mv-lime); }
-.card[data-tone='green'] { border-top-color: var(--accent-3); }
-.cardHead { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
-.cardName { font-size: 0.8rem; color: var(--text-secondary); }
-.badges { display: flex; gap: 4px; flex-shrink: 0; }
 .badge {
   display: inline-block;
   margin-left: 6px;
@@ -153,18 +94,41 @@
   font-size: 0.68rem;
   white-space: nowrap;
 }
-.badges .badge { margin-left: 0; }
 .badge[data-kind='estimate'] { border-color: var(--accent); color: var(--accent); }
 .badge[data-kind='warn'] { border-color: var(--mv-amber); color: var(--mv-amber); }
-.cardValue { font-size: 1.45rem; font-weight: 700; font-variant-numeric: tabular-nums; }
-.cardMeta { display: flex; justify-content: space-between; gap: 8px; font-size: 0.74rem; }
-.cardChange { color: var(--text-secondary); font-variant-numeric: tabular-nums; }
-.cardDate { color: var(--text-muted); }
-.cardDate[data-stale='true'] { color: var(--mv-amber); font-weight: 600; }
-.cardFoot { display: flex; align-items: center; justify-content: space-between; gap: 8px; min-height: 32px; }
 .cardPercentile { font-size: 0.74rem; font-weight: 600; color: var(--text-muted); }
-.cardPlaceholder { padding: 14px 0 8px; font-size: 0.8rem; color: var(--text-muted); }
-.spark { height: 32px; }
+
+/* ---------- overview key points, details and method (V-U1, V-U2) ---------- */
+.temperatureAction { margin-left: 12px; font-size: 0.78rem; font-weight: 400; }
+.toggleLink {
+  padding: 0;
+  border: none;
+  background: transparent;
+  color: var(--accent);
+  font-family: inherit;
+  font-size: 0.78rem;
+  cursor: pointer;
+}
+.toggleLink:hover { text-decoration: underline; }
+.highlights { margin: 10px 0 0; padding-left: 18px; font-size: 0.85rem; line-height: 1.7; color: var(--text-primary); }
+.highlights li::marker { color: var(--text-muted); }
+.highlights li[data-tone='warn']::marker { color: var(--danger); }
+.highlights li[data-tone='good']::marker { color: var(--accent-3); }
+.highlights li[data-tone='warn'] { color: var(--text-primary); }
+.bannerActions { margin-top: 8px; display: flex; flex-wrap: wrap; gap: 6px 18px; }
+.method {
+  margin: 10px 0 4px;
+  padding: 10px 14px;
+  border: 1px dashed var(--border-mid);
+  border-radius: 4px;
+  font-size: 0.8rem;
+  line-height: 1.65;
+  color: var(--text-secondary);
+}
+.method p { margin: 2px 0; }
+.method ul { margin: 2px 0 4px; padding-left: 18px; }
+.method strong { color: var(--text-primary); }
+.methodWarn { color: var(--mv-amber); }
 
 .cardPercentile[data-tone='red'], .pctText[data-tone='red'] { color: var(--danger); }
 .cardPercentile[data-tone='orange'], .pctText[data-tone='orange'] { color: var(--mv-orange); }
@@ -232,9 +196,6 @@
 .rowNote { font-size: 0.74rem; color: var(--text-muted); }
 .rowActions { white-space: nowrap; display: flex; gap: 6px; }
 .logMessage { max-width: 320px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: var(--text-secondary); }
-.table td[data-log-status='FAILED'] { color: var(--danger); font-weight: 600; }
-.table td[data-log-status='INTERRUPTED'], .table td[data-log-status='PARTIAL'], .table td[data-log-status='SKIPPED'] { color: var(--mv-amber); }
-.table td[data-log-status='SUCCESS'] { color: var(--accent-3); }
 
 .zCell { font-weight: 600; color: var(--text-secondary); }
 .zCell[data-tone='red'] { color: var(--danger); }
@@ -283,3 +244,25 @@
 }
 .manualHead { display: flex; align-items: center; gap: 12px; margin-bottom: 6px; }
 .manualHead button { margin-left: auto; }
+
+/* ---------- temperature history and implied return (V-U3) ---------- */
+.subTitle { margin: 10px 0 4px; font-size: 0.82rem; color: var(--text-primary); }
+.history { margin-top: 10px; padding-top: 8px; border-top: 1px dashed var(--border-mid); }
+.historyHead { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+.historyTables { display: grid; grid-template-columns: repeat(auto-fit, minmax(380px, 1fr)); gap: 0 20px; }
+.historyNotes { margin: 4px 0 0; padding-left: 18px; font-size: 0.74rem; line-height: 1.6; color: var(--text-muted); }
+.table tbody tr[data-current] { background: var(--accent-dim); }
+.implied { display: flex; flex-wrap: wrap; gap: 8px 28px; align-items: baseline; }
+.impliedValue { font-size: 1.2rem; font-weight: 700; color: var(--text-primary); font-variant-numeric: tabular-nums; }
+.impliedLabel { font-size: 0.76rem; color: var(--text-secondary); }
+
+/* ---------- narrow screens ---------- */
+/* Wide tables scroll sideways instead of squeezing the columns. */
+.tableScroll { max-width: 100%; overflow-x: auto; }
+@media (max-width: 720px) {
+  .body { padding: 14px 12px; }
+  .tableScroll .table { white-space: nowrap; }
+}
+@media (max-width: 480px) {
+  .cardGrid { grid-template-columns: 1fr; }
+}

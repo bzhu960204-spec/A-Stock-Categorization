@@ -3,7 +3,7 @@ package com.stockcard.service.marketvaluation;
 import com.stockcard.entity.MvObservation;
 import com.stockcard.repository.MvManualSeriesRepository;
 import com.stockcard.repository.MvObservationRepository;
-import com.stockcard.service.liquidity.SeriesPoint;
+import com.stockcard.service.common.SeriesPoint;
 import org.junit.jupiter.api.Test;
 
 import java.time.LocalDate;
@@ -87,15 +87,18 @@ class MvCalcServiceTest {
     }
 
     @Test
-    void buffettDailyCarriesTheQuarterEndValueOnTheWilshireIndex() {
-        List<SeriesPoint> mv = List.of(pt("2026-06-30", 60000));
-        List<SeriesPoint> gdp = List.of(pt("2026-04-01", 30000), pt("2026-07-01", 31000));
-        List<SeriesPoint> w5000 = List.of(pt("2026-06-30", 100), pt("2026-09-30", 110), pt("2026-11-20", 120));
+    void buffettDailyOnlyUsesWhatHadBeenPublishedByEachDay() {
+        List<SeriesPoint> mv = List.of(pt("2026-03-31", 55000), pt("2026-06-30", 60000));
+        List<SeriesPoint> gdp = List.of(pt("2026-01-01", 29000), pt("2026-04-01", 30000), pt("2026-07-01", 31000));
+        List<SeriesPoint> w5000 = List.of(pt("2026-03-31", 95), pt("2026-06-30", 100), pt("2026-09-30", 110), pt("2026-11-20", 120));
 
         List<SeriesPoint> out = MvCalcService.buffettDaily(mv, gdp, w5000);
 
-        assertThat(value(out, "2026-06-30")).isCloseTo(200.0, within(1e-9));
-        assertThat(value(out, "2026-09-30")).isCloseTo(60000 * 1.1 / 31000 * 100, within(1e-9));
+        // June 30: Q2's Z.1 (out ~Sep 8) and Q2 GDP (out ~Jul 30) are unknown; Q1 equity carried forward, Q1 GDP.
+        assertThat(value(out, "2026-06-30")).isCloseTo(55000 * 100.0 / 95 / 29000 * 100, within(1e-9));
+        // Sep 30: Q2 Z.1 and Q2 GDP are out, Q3 GDP (Jul 1, out ~Oct 29) is not.
+        assertThat(value(out, "2026-09-30")).isCloseTo(60000 * 1.1 / 30000 * 100, within(1e-9));
+        // The latest day uses everything stored.
         assertThat(value(out, "2026-11-20")).isCloseTo(60000 * 1.2 / 31000 * 100, within(1e-9));
     }
 

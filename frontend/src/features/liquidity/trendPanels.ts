@@ -1,5 +1,5 @@
 import type { LiquidityCatalogEntry, LiquiditySeriesData } from '../../api';
-import type { ChartMarkLine, ChartSeries } from './charts/TimeSeriesChart';
+import type { ChartMarkLine, ChartSeries } from '../../shared/charts/TimeSeriesChart';
 import { assignAxes } from './liquidityUtils';
 
 interface PanelSeriesDef {
@@ -55,7 +55,7 @@ export const PANELS: PanelDef[] = [
   },
   {
     id: 'stocks',
-    title: '流动性存量（bn）',
+    title: '流动性存量（美元）',
     note: '准备金、ON RRP、TGA 为左轴；美联储总资产为右轴。',
     series: [
       { code: 'RESERVES' }, { code: 'ONRRP_AMT' }, { code: 'TGA' }, { code: 'FED_ASSETS', axis: 1 },
@@ -73,7 +73,7 @@ export const PANELS: PanelDef[] = [
   },
   {
     id: 'facilities',
-    title: '联储工具使用（bn）',
+    title: '联储工具使用（美元）',
     series: [{ code: 'SRF_AMT', type: 'bar' }, { code: 'RMP_MONTHLY', type: 'bar' }],
   },
   {
@@ -85,7 +85,7 @@ export const PANELS: PanelDef[] = [
   },
   {
     id: 'soma',
-    title: 'SOMA 结构（bn）',
+    title: 'SOMA 结构（美元）',
     note: '美联储持有的短债、中长期国债、MBS/机构债（堆叠面积），折线为总持仓。短债增加而长债/MBS 减少是技术性扩表，长债/MBS 同时增加才是 QE。',
     series: [
       { code: 'SOMA_BILLS', stack: 'soma', area: true },
@@ -96,14 +96,28 @@ export const PANELS: PanelDef[] = [
   },
   {
     id: 'netliq',
-    title: '净流动性（bn）',
-    note: '净流动性 = 美联储总资产 − TGA − ON RRP（折线，左轴）；柱为 13 周变化（右轴）。TGA 下降带来的上升是财政放水，不是 QE。',
+    title: '净流动性（美元）',
+    note: '净流动性 = 美联储总资产 − TGA − 逆回购（不含外国官方），三项都取 H.4.1 周三余额（WALCL − WTREGEN − WLRRAOL；折线，左轴）；柱为 13 周变化（右轴）。TGA 下降带来的上升是财政放水，不是 QE。',
     series: [{ code: 'NET_LIQ' }, { code: 'NET_LIQ_13W', type: 'bar', axis: 1 }],
   },
 ];
 
 /** The /series endpoint accepts at most 12 codes per request. */
 const MAX_PER_REQUEST = 12;
+
+/** The reserve scatter (formerly its own tab) is a panel of the trend page, placed after the reserve ratio. */
+export const SCATTER_PANEL = { id: 'scatter', title: '准备金散点（高盛 Exhibit 5）', after: 'ratio' } as const;
+
+/** Every panel of the trend page in display order, for the table of contents. */
+export const TREND_TOC: { id: string; title: string }[] = PANELS.flatMap(p => (
+  p.id === SCATTER_PANEL.after ? [{ id: p.id, title: p.title }, { id: SCATTER_PANEL.id, title: '准备金散点' }] : [{ id: p.id, title: p.title }]
+));
+
+/** The first preset panel that draws `code` (a card click scrolls there instead of building a duplicate custom chart). */
+export function presetPanelFor(code: string): string | null {
+  const hit = PANELS.find(p => p.series.some(s => s.code === code) || p.band?.lower === code || p.band?.upper === code);
+  return hit?.id ?? null;
+}
 
 /** Every series code a panel needs from the backend. */
 export function panelCodes(def: PanelDef, manualCodes: string[]): string[] {
@@ -161,18 +175,4 @@ export function buildPanelSeries(
     });
   }
   return out;
-}
-
-/** Series for the custom panel; the axes follow the units. Returns null when more than two units are selected. */
-export function buildCustomSeries(
-  codes: string[], data: LiquiditySeriesData, catalog: Map<string, LiquidityCatalogEntry>,
-): ChartSeries[] | null {
-  const axes = assignAxes(codes.map(c => unitOf(c, catalog)));
-  if (!axes) return null;
-  return codes.flatMap(code => {
-    const points = data[code];
-    if (!points || points.length === 0) return [];
-    const unit = unitOf(code, catalog);
-    return [{ key: code, name: nameOf(code, catalog), unit, points, axis: axes[unit] ?? 0 }];
-  });
 }

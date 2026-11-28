@@ -378,7 +378,7 @@ app.fred.api-key=${FRED_API_KEY:}
 |---|---|---|
 | GET | `/catalog` | 全部序列元数据（内置原始 + 派生 + 手动）：`code, name, unit, frequency, source, kind(RAW/DERIVED/MANUAL), group, description` |
 | GET | `/dashboard` | 指标卡片数据：每个核心指标的 `latest{date,value}`、`prevWeek{date,value}`、`change`、`status`、近 60 个观测的 `spark`；`overallStatus`；每个数据源的 `lastSuccessAt / lastStatus / latestObsDate`；`fredConfigured` |
-| GET | `/series?codes=A,B,C&from=&to=` | 返回 `{ "A": [["2026-11-19", 3.91], ...], ... }`（紧凑数组，前端直接交给 ECharts）。`from` 默认为一年前，`to` 默认为今天；codes 最多 12 个 |
+| GET | `/series?codes=A,B,C&from=&to=` | 返回 `{ "A": [["2026-11-19", 3.91], ...], ... }`（紧凑数组，前端直接交给 ECharts）。`from` 默认为一年前，`to` 默认为今天；codes 最多 12 个。点的跨度超过 10 年时按周、超过 30 年时按月取最后一点 |
 | GET | `/scatter?from=2018-04-01` | 高盛散点图：`[{ weekEnd, ratio, tgcrIorb, era }]`，`era` 见 §6.5 |
 | GET | `/weekly?weekEnd=YYYY-MM-DD` | 实时计算的周报（不入库） |
 | GET | `/weekly/snapshots` | 快照列表（id、weekEnd、是否有点评、更新时间） |
@@ -464,7 +464,9 @@ frontend/src/features/liquidity/
 - **事件叠加开关**：调用 `/api/market-events/range`，用竖线 + 标题标注（`markLine` 的 `xAxis` 数据），默认关闭。
 - **单位显示**：bn ≥ 1000 时显示为“x.xx 万亿美元”，bp 显示带正负号。
 
-### 6.5 Tab 3：准备金散点（复刻高盛 Exhibit 5）
+### 6.5 准备金散点（复刻高盛 Exhibit 5）
+
+> 2026-11 起不再是独立 Tab，而是趋势图里的一个面板（`?tab=trends&panel=scatter`）；设置页移到 Header 的 ⚙ 抽屉（见 macro-optimization L-U4）。
 
 - X 轴：`LIQ_RATIO`（%）；Y 轴：该周 `TGCR − IORB` 的周均（bp）。
 - 三个时期分色（时期边界写成常量数组，方便以后调整）：

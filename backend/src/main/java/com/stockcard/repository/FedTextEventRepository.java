@@ -23,11 +23,15 @@ public interface FedTextEventRepository extends JpaRepository<FedTextEvent, Long
         String getCategories();
         double getStance();
         String getDirectiveChanges();
+        /** JSON list of {category, sentence}; small, so the radar can quote the sentence behind its text signal (L-D6). */
+        String getHits();
     }
 
     List<Summary> findAllByOrderByDocDateDescIdDesc(Pageable pageable);
 
     List<Summary> findByDocDateBetweenOrderByDocDateDescIdDesc(LocalDate from, LocalDate to);
+
+    List<FedTextEvent> findAllByOrderByIdAsc();
 
     Optional<FedTextEvent> findFirstByDocTypeAndDocDateBeforeOrderByDocDateDescIdDesc(String docType, LocalDate before);
 

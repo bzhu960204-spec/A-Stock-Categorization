@@ -1,19 +1,21 @@
-import { useMemo, useState } from 'react';
+import { useState } from 'react';
 import { getErrorMessage, type LiquidityCard, type QeRadarView } from '../../../api';
+import { InlineError, SkeletonCards } from '../../../shared/ui/macro/States';
 import { IndicatorCard } from '../IndicatorCard';
-import { useLiquidityCatalog, useQeRadar } from '../liquidityQueries';
+import { useQeRadar } from '../liquidityQueries';
 import { AlertList } from '../qeRadar/AlertList';
 import { NetLiquidityChart } from '../qeRadar/NetLiquidityChart';
-import { LIKELIHOOD_LABEL, RADAR_STATUS_LABEL } from '../qeRadar/qeRadarUtils';
+import { hasSignal, LIKELIHOOD_LABEL, type RadarView } from '../qeRadar/qeRadarUtils';
 import { ReplayPanel } from '../qeRadar/ReplayPanel';
 import { StageHistoryChart } from '../qeRadar/StageHistoryChart';
 import { StageLadder } from '../qeRadar/StageLadder';
 import { TextList } from '../qeRadar/TextList';
+import { StatusLegend } from '../StatusLegend';
 import styles from '../Liquidity.module.css';
 
-type RadarView = 'radar' | 'replay' | 'texts' | 'alerts';
-
 interface Props {
+  view: RadarView;
+  onViewChange: (view: RadarView) => void;
   onOpenTrend: (code: string) => void;
 }
 
@@ -34,7 +36,18 @@ function LikelihoodSection({ view }: { view: QeRadarView }) {
         <h3 className={styles.panelTitle}>升级可能性</h3>
         <span className={styles.likelihoodPill} data-level={likelihood.level}>{LIKELIHOOD_LABEL[likelihood.level]}</span>
       </div>
-      <p className={styles.panelNote}>由压力层和意图层的最新读数估算，不预测具体哪一天宣布。</p>
+      <p className={styles.panelNote}>
+        由压力层和意图层的最新读数估算，不预测具体哪一天宣布。按组计数：同一组里几个高度相关的指标同时变红只算一次。
+      </p>
+      {likelihood.groups && likelihood.groups.length > 0 && (
+        <div className={styles.groupChips} aria-label="分组状态">
+          {likelihood.groups.map(g => (
+            <span key={g.group} className={styles.groupChip}>
+              <span className={styles.statusDot} data-status={g.status} />{g.name}
+            </span>
+          ))}
+        </div>
+      )}
       {likelihood.reasons.length > 0 && (
         <ul className={styles.obsList}>
           {likelihood.reasons.map(r => <li key={r}>{r}</li>)}
@@ -55,13 +68,10 @@ function LikelihoodSection({ view }: { view: QeRadarView }) {
 function RadarContent({ view, onOpenTrend, onOpenTexts }: {
   view: QeRadarView; onOpenTrend: (code: string) => void; onOpenTexts: () => void;
 }) {
-  const catalog = useLiquidityCatalog().data;
-  const descriptions = useMemo(() => new Map((catalog ?? []).map(c => [c.code, c.description])), [catalog]);
+  const [expanded, setExpanded] = useState<string[]>([]);
   const open = (code: string) => (code === TEXT_SIGNAL ? onOpenTexts() : onOpenTrend(code));
-  const renderCard = (card: LiquidityCard) => (
-    <IndicatorCard key={card.code} card={card} onOpen={open} statusLabels={RADAR_STATUS_LABEL}
-                   description={descriptions.get(card.code)} />
-  );
+  const renderCard = (card: LiquidityCard) => <IndicatorCard key={card.code} card={card} onOpen={open} />;
+  const toggleLayer = (key: string) => setExpanded(prev => (prev.includes(key) ? prev.filter(k => k !== key) : [...prev, key]));
 
   return (
     <div className={styles.overview}>
@@ -72,20 +82,33 @@ function RadarContent({ view, onOpenTrend, onOpenTexts }: {
       )}
       <StageLadder stage={view.stage} />
       <LikelihoodSection view={view} />
-      {LAYERS.map(({ key, title, question }) => view.layers[key].length > 0 && (
-        <section key={key}>
-          <h3 className={styles.rowTitle}>{title} · {question}</h3>
-          <div className={styles.cardGrid}>{view.layers[key].map(renderCard)}</div>
-        </section>
-      ))}
+      <StatusLegend radar />
+      {LAYERS.map(({ key, title, question }) => {
+        const cards = view.layers[key];
+        if (cards.length === 0) return null;
+        const signalled = cards.filter(c => hasSignal(c.status));
+        const quiet = cards.filter(c => !hasSignal(c.status));
+        const showQuiet = expanded.includes(key);
+        return (
+          <section key={key}>
+            <h3 className={styles.rowTitle}>{title} · {question}</h3>
+            {signalled.length > 0 && <div className={styles.cardGrid}>{signalled.map(renderCard)}</div>}
+            {quiet.length > 0 && (
+              <button type="button" className={styles.quietToggle} aria-expanded={showQuiet} onClick={() => toggleLayer(key)}>
+                {showQuiet ? '▾ 收起绿 / 灰指标' : signalled.length > 0 ? `▸ 其余 ${quiet.length} 项为绿 / 灰` : `▸ 本层 ${quiet.length} 项均为绿 / 灰`}
+              </button>
+            )}
+            {showQuiet && <div className={styles.cardGrid}>{quiet.map(renderCard)}</div>}
+          </section>
+        );
+      })}
       <StageHistoryChart />
       <NetLiquidityChart />
     </div>
   );
 }
 
-export function QeRadarTab({ onOpenTrend }: Props) {
-  const [view, setView] = useState<RadarView>('radar');
+export function QeRadarTab({ view, onViewChange, onOpenTrend }: Props) {
   const radar = useQeRadar();
   const unread = radar.data?.unreadAlerts ?? 0;
 
@@ -101,16 +124,16 @@ export function QeRadarTab({ onOpenTrend }: Props) {
       <div className={styles.segmented} role="tablist">
         {views.map(v => (
           <button key={v.id} type="button" role="tab" aria-selected={view === v.id} className={styles.chip}
-                  data-active={view === v.id} onClick={() => setView(v.id)}>
+                  data-active={view === v.id} onClick={() => onViewChange(v.id)}>
             {v.label}
           </button>
         ))}
       </div>
 
       {view === 'radar' && (
-        radar.isError ? <div className={styles.notice} data-tone="error">{getErrorMessage(radar.error, '放水雷达加载失败')}</div>
-          : radar.isLoading || !radar.data ? <div className={styles.notice}>加载中…</div>
-          : <RadarContent view={radar.data} onOpenTrend={onOpenTrend} onOpenTexts={() => setView('texts')} />
+        radar.isError ? <InlineError message={getErrorMessage(radar.error, '放水雷达加载失败')} onRetry={() => void radar.refetch()} />
+          : radar.isLoading || !radar.data ? <SkeletonCards count={8} />
+          : <RadarContent view={radar.data} onOpenTrend={onOpenTrend} onOpenTexts={() => onViewChange('texts')} />
       )}
       {view === 'replay' && <ReplayPanel />}
       {view === 'texts' && <TextList />}

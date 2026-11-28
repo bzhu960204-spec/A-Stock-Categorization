@@ -16,6 +16,8 @@
     <description>A-Share Stock Classification System</description>
     <properties>
         <java.version>17</java.version>
+        <!-- @Tag("live") tests call the real data sources; run them with -Dsurefire.excludedGroups= -Dgroups=live -->
+        <surefire.excludedGroups>live</surefire.excludedGroups>
     </properties>
     <dependencies>
         <dependency>
@@ -38,6 +40,12 @@
             <groupId>org.apache.pdfbox</groupId>
             <artifactId>pdfbox</artifactId>
             <version>3.0.5</version>
+        </dependency>
+        <!-- Shiller's ie_data.xls (market valuation fallback for multpl) -->
+        <dependency>
+            <groupId>org.apache.poi</groupId>
+            <artifactId>poi</artifactId>
+            <version>5.4.1</version>
         </dependency>
         <dependency>
             <groupId>com.h2database</groupId>
@@ -73,6 +81,13 @@
                             <artifactId>lombok</artifactId>
                         </exclude>
                     </excludes>
+                </configuration>
+            </plugin>
+            <plugin>
+                <groupId>org.apache.maven.plugins</groupId>
+                <artifactId>maven-surefire-plugin</artifactId>
+                <configuration>
+                    <excludedGroups>${surefire.excludedGroups}</excludedGroups>
                 </configuration>
             </plugin>
         </plugins>

@@ -10,6 +10,7 @@ import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.autoconfigure.orm.jpa.DataJpaTest;
 
 import java.time.Clock;
+import java.time.Duration;
 import java.time.Instant;
 import java.time.LocalDate;
 import java.time.LocalDateTime;
@@ -39,7 +40,7 @@ class QeRadarAlertServiceTest {
     private void radarShows(int level, QeLikelihood.Level likelihood) {
         QeStageEngine.StageResult stage = new QeStageEngine.StageResult(level, LocalDate.of(2026, 11, 22), List.of("SOMA 13 周 +30.0 bn ≥ 25"), null);
         when(radar.assessAt(any())).thenReturn(new QeRadarService.Assessment(LocalDate.of(2026, 11, 22), stage, null,
-                new QeLikelihood.Result(likelihood, List.of("VIX 28.44（黄）")), List.of("维持现状"), List.of(), null));
+                new QeLikelihood.Result(likelihood, List.of("VIX 28.44（黄）"), List.of()), List.of("维持现状"), List.of(), null));
     }
 
     private void seed(String key, String value) {
@@ -82,18 +83,50 @@ class QeRadarAlertServiceTest {
     }
 
     @Test
-    void aChangedLikelihoodRaisesALikelihoodAlertWithTheReasons() {
+    void aChangedLikelihoodIsOnlyAlertedOnceItHoldsIntoALaterDay() {
         seed("stage", "1");
         seed("likelihood", "LOW");
         radarShows(1, QeLikelihood.Level.MEDIUM);
 
         service().evaluate();
+        service().evaluate(); // same day: still only pending
+        assertThat(alertRepo.count()).isZero();
+        assertThat(stateRepo.findById("likelihood").orElseThrow().getStateValue()).isEqualTo("LOW");
+
+        new QeRadarAlertService(radar, stateRepo, alertRepo, Clock.offset(CLOCK, Duration.ofDays(1))).evaluate();
 
         assertThat(alertRepo.findAll()).singleElement().satisfies(a -> {
             assertThat(a.getAlertType()).isEqualTo("LIKELIHOOD_CHANGE");
             assertThat(a.getTitle()).isEqualTo("升级可能性：低 → 中");
             assertThat(a.getDetail()).contains("VIX");
         });
+        assertThat(stateRepo.findById("likelihood").orElseThrow().getStateValue()).isEqualTo("MEDIUM");
+        assertThat(stateRepo.findById("likelihood_pending")).isEmpty();
+    }
+
+    @Test
+    void aOneDayLikelihoodBlipIsDroppedWhenItRevertsToTheConfirmedLevel() {
+        seed("stage", "1");
+        seed("likelihood", "LOW");
+        radarShows(1, QeLikelihood.Level.MEDIUM);
+        service().evaluate();
+
+        radarShows(1, QeLikelihood.Level.LOW);
+        new QeRadarAlertService(radar, stateRepo, alertRepo, Clock.offset(CLOCK, Duration.ofDays(1))).evaluate();
+
+        assertThat(alertRepo.count()).isZero();
+        assertThat(stateRepo.findById("likelihood_pending")).isEmpty();
+    }
+
+    @Test
+    void aSyncWithAFailedSourceDoesNotEvaluateAlerts() {
+        seed("stage", "0");
+        radarShows(2, QeLikelihood.Level.HIGH);
+
+        service().onSyncFinished(new LiquiditySyncFinishedEvent(LiquiditySyncService.Mode.INCREMENTAL, List.of("FRED")));
+
+        assertThat(alertRepo.count()).isZero();
+        assertThat(stateRepo.findById("stage").orElseThrow().getStateValue()).isEqualTo("0");
     }
 
     @Test
@@ -106,12 +139,32 @@ class QeRadarAlertServiceTest {
     }
 
     @Test
+    void mutingLikelihoodAlertsClearsUnreadOnesAndStopsNewOnesButKeepsTrackingTheLevel() {
+        seed("stage", "1");
+        seed("likelihood", "LOW");
+        radarShows(1, QeLikelihood.Level.MEDIUM);
+        service().evaluate();
+        new QeRadarAlertService(radar, stateRepo, alertRepo, Clock.offset(CLOCK, Duration.ofDays(1))).evaluate();
+        assertThat(service().unreadCount()).isEqualTo(1);
+
+        assertThat(service().savePrefs(new QeRadarAlertService.Prefs(true)).muteLikelihood()).isTrue();
+        assertThat(service().unreadCount()).isZero();
+
+        radarShows(1, QeLikelihood.Level.HIGH);
+        service().evaluate();
+        new QeRadarAlertService(radar, stateRepo, alertRepo, Clock.offset(CLOCK, Duration.ofDays(2))).evaluate();
+        assertThat(alertRepo.count()).isEqualTo(1);
+        assertThat(stateRepo.findById("likelihood").orElseThrow().getStateValue()).isEqualTo("HIGH");
+    }
+
+    @Test
     void acknowledgingOneOrAllAlertsUpdatesTheUnreadCountAndUnknownIdsAre404() {
         seed("stage", "0");
-        seed("likelihood", "LOW");
         radarShows(2, QeLikelihood.Level.HIGH);
         QeRadarAlertService service = service();
-        service.evaluate();
+        service.evaluate(); // stage alert
+        seed("stage", "1");
+        service.evaluate(); // second stage alert
         assertThat(service.unreadCount()).isEqualTo(2);
 
         service.acknowledge(alertRepo.findAll().get(0).getId());

@@ -1,6 +1,6 @@
 import { useMemo } from 'react';
 import type { BarSeriesOption, LineSeriesOption } from 'echarts/charts';
-import { formatAxisValue, formatValue } from '../liquidityUtils';
+import { formatAxisValue, formatValue } from '../utils/macroFormat';
 import { EChart } from './EChart';
 import { useChartPalette } from './chartPalette';
 import type { ECOption } from './echartsCore';
@@ -33,6 +33,9 @@ export interface ChartMarkLine {
   value: number;
   label: string;
   tone: 'danger' | 'warning' | 'muted';
+  /** Draw only between these dates (e.g. a mean over its sample period) instead of across the whole chart. */
+  from?: string;
+  to?: string;
 }
 
 export interface ChartEvent {
@@ -46,6 +49,8 @@ interface Props {
   events?: ChartEvent[];
   height?: number;
   label: string;
+  /** Print each line's latest value at its right end. */
+  endLabels?: boolean;
 }
 
 interface TooltipItem {
@@ -60,7 +65,7 @@ const NO_MARK_LINES: ChartMarkLine[] = [];
 const NO_EVENTS: ChartEvent[] = [];
 const VISUAL_MAP_BOUND = 1000;
 
-export function TimeSeriesChart({ series, markLines = NO_MARK_LINES, events = NO_EVENTS, height = 300, label }: Props) {
+export function TimeSeriesChart({ series, markLines = NO_MARK_LINES, events = NO_EVENTS, height = 300, label, endLabels = false }: Props) {
   const palette = useChartPalette();
 
   const option = useMemo<ECOption>(() => {
@@ -79,11 +84,14 @@ export function TimeSeriesChart({ series, markLines = NO_MARK_LINES, events = NO
       const color = colorOf(s);
       const lines = markLines.filter(m => markHost(m.axis) === s);
       const markData: MarkLineData = [
-        ...lines.map(m => ({
-          yAxis: m.value,
-          label: { formatter: m.label, position: 'insideEndTop' as const, color: toneColor[m.tone] },
-          lineStyle: { color: toneColor[m.tone], type: 'dashed' as const, width: 1 },
-        })),
+        ...lines.map(m => {
+          const label = { formatter: m.label, position: 'insideEndTop' as const, color: toneColor[m.tone] };
+          const lineStyle = { color: toneColor[m.tone], type: 'dashed' as const, width: 1 };
+          if (m.from && m.to) {
+            return [{ coord: [m.from, m.value], label, lineStyle }, { coord: [m.to, m.value] }] as [object, object];
+          }
+          return { yAxis: m.value, label, lineStyle };
+        }),
         ...(s === eventHost ? events.map(e => ({
           xAxis: e.date,
           label: { formatter: e.title, position: 'insideEndTop' as const, color: palette.textMuted, rotate: 90 },
@@ -110,6 +118,18 @@ export function TimeSeriesChart({ series, markLines = NO_MARK_LINES, events = NO
         lineStyle: s.redAboveZero ? { width: 1.5 } : { width: 1.5, color, opacity: s.helper ? 0 : 1 },
         itemStyle: s.redAboveZero ? undefined : { color },
         areaStyle: s.area ? { color, opacity: 0.18 } : undefined,
+        // A mark point rather than `endLabel`: ECharts' endLabel clips stacked areas (the σ band) to the labelled line.
+        markPoint: endLabels && !s.helper && !s.stack && s.points.length > 0
+          ? {
+              silent: true,
+              symbol: 'circle',
+              symbolSize: 5,
+              animation: false,
+              itemStyle: { color },
+              label: { show: true, position: 'right', color, fontSize: 11, formatter: () => formatValue(s.points[s.points.length - 1][1], s.unit) },
+              data: [{ name: 'last', coord: s.points[s.points.length - 1] }],
+            }
+          : undefined,
       };
     });
 
@@ -117,20 +137,23 @@ export function TimeSeriesChart({ series, markLines = NO_MARK_LINES, events = NO
     const yAxis = ([0, 1] as const).slice(0, hasRightAxis ? 2 : 1).map(axis => {
       const unit = unitOfAxis[axis];
       const hasBars = visible.some(s => s.axis === axis && s.type === 'bar');
+      let maxAbs = 0;
+      for (const s of visible) if (s.axis === axis) for (const p of s.points) maxAbs = Math.max(maxAbs, Math.abs(p[1]));
+      const inTrillions = maxAbs >= 1000;
       return {
         type: 'value' as const,
         scale: !hasBars,
         position: axis === 0 ? ('left' as const) : ('right' as const),
-        axisLabel: { formatter: (v: number) => formatAxisValue(v, unit) },
+        axisLabel: { formatter: (v: number) => formatAxisValue(v, unit, inTrillions) },
         splitLine: { show: axis === 0 },
-        name: unit === 'bn' ? '十亿美元' : unit,
+        name: unit === 'bn' ? '美元' : unit,
         nameTextStyle: { align: axis === 0 ? ('left' as const) : ('right' as const) },
       };
     });
 
     return {
       animation: false,
-      grid: { left: 12, right: 12, top: 44, bottom: 64, containLabel: true },
+      grid: { left: 12, right: endLabels ? 64 : 12, top: 44, bottom: 64, containLabel: true },
       legend: { top: 4, type: 'scroll', data: visible.map(s => s.name) },
       tooltip: {
         trigger: 'axis',
@@ -159,7 +182,7 @@ export function TimeSeriesChart({ series, markLines = NO_MARK_LINES, events = NO
         : undefined,
       series: seriesOptions,
     };
-  }, [series, markLines, events, palette]);
+  }, [series, markLines, events, palette, endLabels]);
 
   return <EChart option={option} height={height} label={label} />;
 }

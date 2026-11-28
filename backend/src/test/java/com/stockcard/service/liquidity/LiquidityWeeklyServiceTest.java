@@ -1,5 +1,6 @@
 package com.stockcard.service.liquidity;
 
+import com.stockcard.service.common.SeriesPoint;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.fasterxml.jackson.databind.SerializationFeature;
 import com.stockcard.entity.LiquidityObservation;
@@ -9,6 +10,7 @@ import com.stockcard.repository.LiquidityThresholdRepository;
 import com.stockcard.repository.LiquidityWeeklyReportRepository;
 import com.stockcard.service.liquidity.LiquidityWeeklyService.WeeklyReport;
 import com.stockcard.service.liquidity.LiquidityWeeklyService.WeeklyRow;
+import com.stockcard.service.liquidity.qe.QeRadarService;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -19,6 +21,7 @@ import java.time.LocalDate;
 import java.time.LocalDateTime;
 import java.time.ZoneId;
 import java.time.ZonedDateTime;
+import java.util.List;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
@@ -42,7 +45,7 @@ class LiquidityWeeklyServiceTest {
         LiquidityThresholdService thresholds = new LiquidityThresholdService(thresholdRepo, manualRepo);
         manual = new LiquidityManualService(manualRepo, obsRepo, thresholdRepo);
         ObjectMapper mapper = new ObjectMapper().findAndRegisterModules().disable(SerializationFeature.WRITE_DATES_AS_TIMESTAMPS);
-        weekly = new LiquidityWeeklyService(calc, thresholds, manual, snapshotRepo, mapper, null);
+        weekly = new LiquidityWeeklyService(calc, thresholds, manual, snapshotRepo, mapper, null, java.time.Clock.systemDefaultZone());
 
         seed("IORB", "2026-11-01", 3.90);
         // previous week (Nov 9-13): SOFR - IORB = -2, -1, -1, 0, 0 bp
@@ -195,6 +198,30 @@ class LiquidityWeeklyServiceTest {
 
         weekly.deleteSnapshot(first.id());
         assertThatThrownBy(() -> weekly.getSnapshot(first.id())).isInstanceOf(ResponseStatusException.class);
+    }
+
+    @Test
+    void theRadarPartIsEmbeddedFrozenInSnapshotsAndAFailureOnlyDropsIt() {
+        QeRadarService radar = org.mockito.Mockito.mock(QeRadarService.class);
+        QeRadarService.WeeklyRadar part = new QeRadarService.WeeklyRadar(WEEK_END, 1, "中性", LocalDate.of(2026, 9, 9), "MEDIUM", List.of(),
+                List.of(new QeRadarService.StageBand(LocalDate.of(2025, 11, 19), LocalDate.of(2026, 9, 2), 2),
+                        new QeRadarService.StageBand(LocalDate.of(2026, 9, 9), WEEK_END, 1)));
+        org.mockito.Mockito.when(radar.weekly(WEEK_END, LiquidityWeeklyService.RADAR_HISTORY_WEEKS)).thenReturn(part);
+        ObjectMapper mapper = new ObjectMapper().findAndRegisterModules().disable(SerializationFeature.WRITE_DATES_AS_TIMESTAMPS);
+        LiquidityWeeklyService withRadar = new LiquidityWeeklyService(new LiquidityCalcService(obsRepo, manualRepo),
+                new LiquidityThresholdService(thresholdRepo, manualRepo), manual, snapshotRepo, mapper, radar,
+                java.time.Clock.systemDefaultZone());
+
+        WeeklyReport report = withRadar.report(WEEK_END);
+        assertThat(report.radar()).isEqualTo(part);
+        assertThat(report.observations().get(report.observations().size() - 1))
+                .isEqualTo("放水雷达：当前 L1 中性（自 2026-09-09），升级可能性中。");
+        assertThat(withRadar.saveSnapshot(WEEK_END, null).report().path("radar").path("history")).hasSize(2);
+
+        org.mockito.Mockito.when(radar.weekly(WEEK_END, LiquidityWeeklyService.RADAR_HISTORY_WEEKS)).thenThrow(new IllegalStateException("boom"));
+        WeeklyReport degraded = withRadar.report(WEEK_END);
+        assertThat(degraded.radar()).isNull();
+        assertThat(degraded.observations()).noneMatch(o -> o.startsWith("放水雷达"));
     }
 
     @Test

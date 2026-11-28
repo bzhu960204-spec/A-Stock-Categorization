@@ -5,7 +5,7 @@ import com.stockcard.entity.MvFetchLog;
 import com.stockcard.repository.MvFactsetReportRepository;
 import com.stockcard.repository.MvFetchLogRepository;
 import com.stockcard.repository.MvObservationRepository;
-import com.stockcard.service.liquidity.MissingApiKeyException;
+import com.stockcard.service.common.MissingApiKeyException;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
@@ -96,9 +96,17 @@ class MvSyncServiceTest {
         }
     }
 
+    private final List<Object> published = new ArrayList<>();
+
     private MvSyncService service(MvSourceClient... clients) {
-        return new MvSyncService(List.of(clients), factset, jdbc, txManager, logRepo, obsRepo, factsetRepo, executor,
-                PRICE_START, FACTSET_START, 60, Duration.ofHours(6), true, CLOCK);
+        return build(List.of(clients), FACTSET_START, 60);
+    }
+
+    private MvSyncService build(List<MvSourceClient> clients, LocalDate factsetStart, int maxPerRun) {
+        MvSyncService service = new MvSyncService(clients, factset, jdbc, txManager, logRepo, obsRepo, factsetRepo, published::add,
+                executor, PRICE_START, factsetStart, maxPerRun, Duration.ofHours(6), true, CLOCK);
+        service.setRetryDelay(Duration.ZERO);
+        return service;
     }
 
     private static MvFetchResult spx(double value, boolean estimate) {
@@ -269,8 +277,52 @@ class MvSyncServiceTest {
         MvFactsetReport r = new MvFactsetReport();
         r.setWeekFriday(LocalDate.parse(friday));
         r.setStatus(status);
+        r.setParserVersion(FactsetClient.PARSER_VERSION);
         r.setFetchedAt(LocalDateTime.now(CLOCK));
         factsetRepo.save(r);
+    }
+
+    @Test
+    void weeksAnOlderParserCouldNotFullyReadAreReReadLastAndOnlyOnce() {
+        MvSyncService service = build(List.of(), LocalDate.of(2026, 1, 2), 60);
+        for (LocalDate w : FactsetClient.fridaysBetween(LocalDate.of(2026, 1, 2), TODAY)) book(w.toString(), "PARSED");
+        MvFactsetReport partial = factsetRepo.findById(LocalDate.of(2026, 3, 6)).orElseThrow();
+        partial.setMissingFields("FS_EPS_G_Q,FS_REV_G_Q");
+        partial.setParserVersion(1);
+        factsetRepo.save(partial);
+        MvFactsetReport failed = factsetRepo.findById(LocalDate.of(2026, 2, 6)).orElseThrow();
+        failed.setStatus("PARSE_FAILED");
+        failed.setParserVersion(1);
+        factsetRepo.save(failed);
+        MvFactsetReport complete = factsetRepo.findById(LocalDate.of(2026, 1, 9)).orElseThrow();
+        complete.setParserVersion(1); // nothing was missing: no reason to download it again
+        factsetRepo.save(complete);
+
+        assertThat(service.planFactsetWeeks(FetchMode.INCREMENTAL, TODAY)).containsExactly(LocalDate.of(2026, 3, 6), LocalDate.of(2026, 2, 6));
+    }
+
+    @Test
+    void aParsedWeekReReadAsNotFoundKeepsItsValuesAndBookkeeping() {
+        book("2026-11-20", "PARSED");
+        MvFactsetReport row = factsetRepo.findById(LocalDate.of(2026, 11, 20)).orElseThrow();
+        row.setFileName("EarningsInsight_112026.pdf");
+        row.setMissingFields("FS_BEAT_EPS");
+        row.setParserVersion(1);
+        factsetRepo.save(row);
+        doAnswer(inv -> {
+            Consumer<FactsetClient.WeekResult> sink = inv.getArgument(2);
+            sink.accept(new FactsetClient.WeekResult(LocalDate.of(2026, 11, 20), "NOT_FOUND", null, null, null, null, Map.of()));
+            return 1;
+        }).when(factset).fetchWeeks(any(), any(), any(), any(), any());
+        MvSyncService service = build(List.of(), LocalDate.of(2026, 11, 20), 60);
+
+        service.sync(FetchMode.INCREMENTAL, MvSource.FACTSET);
+
+        MvFactsetReport after = factsetRepo.findById(LocalDate.of(2026, 11, 20)).orElseThrow();
+        assertThat(after.getStatus()).isEqualTo("PARSED");
+        assertThat(after.getFileName()).isEqualTo("EarningsInsight_112026.pdf");
+        assertThat(after.getParserVersion()).isEqualTo(FactsetClient.PARSER_VERSION);
+        org.mockito.Mockito.verify(factset).fetchWeeks(any(), any(), any(), org.mockito.ArgumentMatchers.eq("EarningsInsight_112026.pdf"), any());
     }
 
     @Test
@@ -290,16 +342,29 @@ class MvSyncServiceTest {
     }
 
     @Test
-    void fullPlanTakesUnrecordedAndFailedWeeksAndIsCappedPerRun() {
+    void fullPlanTakesEveryWeekWithoutAParsedReportAndIsCappedPerRun() {
         book("2026-11-20", "PARSED");
         book("2026-11-13", "NOT_FOUND");
         book("2026-11-06", "PARSE_FAILED");
-        MvSyncService capped = new MvSyncService(List.of(), factset, jdbc, txManager, logRepo, obsRepo, factsetRepo, executor,
-                PRICE_START, FACTSET_START, 3, Duration.ofHours(6), true, CLOCK);
+        MvSyncService capped = build(List.of(), FACTSET_START, 3);
 
         assertThat(capped.planFactsetWeeks(FetchMode.FULL, TODAY)).containsExactly(
-                LocalDate.of(2026, 11, 6), LocalDate.of(2026, 10, 30), LocalDate.of(2026, 10, 23));
-        assertThat(service().planFactsetWeeks(FetchMode.FULL, TODAY)).doesNotContain(LocalDate.of(2026, 11, 13), LocalDate.of(2026, 11, 20));
+                LocalDate.of(2026, 11, 13), LocalDate.of(2026, 11, 6), LocalDate.of(2026, 10, 30));
+        assertThat(service().planFactsetWeeks(FetchMode.FULL, TODAY)).doesNotContain(LocalDate.of(2026, 11, 20));
+    }
+
+    @Test
+    void anOlderNotFoundWeekIsRetriedOnceItsLastAttemptIsAWeekOld() {
+        book("2026-10-30", "NOT_FOUND"); // older than 3 weeks, attempted just now -> left alone
+        book("2026-10-23", "NOT_FOUND"); // attempted 8 days ago -> due again
+        MvFactsetReport stale = factsetRepo.findById(LocalDate.of(2026, 10, 23)).orElseThrow();
+        stale.setFetchedAt(LocalDateTime.now(CLOCK).minusDays(8));
+        factsetRepo.save(stale);
+        MvSyncService service = service();
+
+        List<LocalDate> plan = service.planFactsetWeeks(FetchMode.INCREMENTAL, TODAY);
+
+        assertThat(plan).contains(LocalDate.of(2026, 10, 23)).doesNotContain(LocalDate.of(2026, 10, 30));
     }
 
     @Test
@@ -310,10 +375,9 @@ class MvSyncServiceTest {
             sink.accept(new FactsetClient.WeekResult(weeks.get(0), "PARSED", LocalDate.of(2026, 11, 20), "EarningsInsight_112026A.pdf", "Q3 2026",
                     "missing: FS_TTM_PE", Map.of("FS_FWD_PE", 17.1, "FS_EPS_G_Q", 32.9)));
             sink.accept(new FactsetClient.WeekResult(weeks.get(1), "NOT_FOUND", null, null, null, null, Map.of()));
-            return null;
-        }).when(factset).fetchWeeks(any(), any(), any());
-        MvSyncService service = new MvSyncService(List.of(), factset, jdbc, txManager, logRepo, obsRepo, factsetRepo, executor,
-                PRICE_START, LocalDate.of(2026, 11, 13), 60, Duration.ofHours(6), true, CLOCK);
+            return 2;
+        }).when(factset).fetchWeeks(any(), any(), any(), any(), any());
+        MvSyncService service = build(List.of(), LocalDate.of(2026, 11, 13), 60);
 
         service.sync(FetchMode.INCREMENTAL, MvSource.FACTSET);
 
@@ -331,6 +395,36 @@ class MvSyncServiceTest {
     }
 
     @Test
+    void aManualForwardPeIsStoredBookedAsManualAndNeverPlannedAgain() {
+        book("2026-11-13", "PARSE_FAILED");
+        book("2026-11-20", "PARSED");
+        MvFactsetReport partial = factsetRepo.findById(LocalDate.of(2026, 11, 20)).orElseThrow();
+        partial.setReportDate(LocalDate.of(2026, 11, 20));
+        partial.setMissingFields("FS_FWD_PE,FS_BEAT_EPS");
+        factsetRepo.save(partial);
+        MvSyncService service = build(List.of(), LocalDate.of(2026, 11, 6), 60);
+
+        MvFactsetReport manual = service.saveFactsetManual(LocalDate.of(2026, 11, 13), 22.4, LocalDate.of(2026, 11, 12));
+        assertThat(manual.getStatus()).isEqualTo("MANUAL");
+        assertThat(stored("FS_FWD_PE", "2026-11-12")).isEqualTo(22.4);
+        assertThat(service.planFactsetWeeks(FetchMode.FULL, TODAY)).doesNotContain(LocalDate.of(2026, 11, 13));
+        assertThat(service.planFactsetWeeks(FetchMode.INCREMENTAL, TODAY)).doesNotContain(LocalDate.of(2026, 11, 13));
+
+        // A parsed week that only lacked the forward PE stays PARSED, without the field listed as missing.
+        MvFactsetReport filled = service.saveFactsetManual(LocalDate.of(2026, 11, 20), 22.1, null);
+        assertThat(filled.getStatus()).isEqualTo("PARSED");
+        assertThat(filled.getMissingFields()).isEqualTo("FS_BEAT_EPS");
+        assertThat(stored("FS_FWD_PE", "2026-11-20")).isEqualTo(22.1);
+        assertThat(published).anyMatch(e -> e instanceof MvManualDataChangedEvent);
+
+        assertThatThrownBy(() -> service.saveFactsetManual(LocalDate.of(2026, 11, 20), 22.1, null))
+                .isInstanceOf(org.springframework.web.server.ResponseStatusException.class);
+        assertThatThrownBy(() -> service.saveFactsetManual(LocalDate.of(2026, 11, 6), 500, null)).isInstanceOf(IllegalArgumentException.class);
+        assertThatThrownBy(() -> service.saveFactsetManual(LocalDate.of(2026, 11, 6), 20, LocalDate.of(2026, 11, 9)))
+                .isInstanceOf(IllegalArgumentException.class);
+    }
+
+    @Test
     void retryingAWeekForgetsItsBookkeepingAndRejectsNonFridays() throws Exception {
         book("2026-11-20", "PARSE_FAILED");
         MvSyncService service = service();
@@ -339,6 +433,82 @@ class MvSyncServiceTest {
         service.retryFactsetWeek(LocalDate.of(2026, 11, 20));
 
         assertThat(factsetRepo.findById(LocalDate.of(2026, 11, 20))).isEmpty();
-        org.mockito.Mockito.verify(factset).fetchWeeks(org.mockito.ArgumentMatchers.eq(List.of(LocalDate.of(2026, 11, 20))), any(), any());
+        org.mockito.Mockito.verify(factset).fetchWeeks(org.mockito.ArgumentMatchers.eq(List.of(LocalDate.of(2026, 11, 20))), any(), any(), any(), any());
+    }
+
+    @Test
+    void anImplausibleRevisionMarksTheSourcePartialAndKeepsTheStoredValue() {
+        jdbc.update("insert into mv_observation (series_code, obs_date, obs_value, source, estimate, fetched_at) values ('SPX_CAPE', ?, 38.2, 'MULTPL', false, now())",
+                java.sql.Date.valueOf("2026-10-01"));
+        FakeClient multpl = new FakeClient(MvSource.MULTPL, (f, t) -> MvFetchResult.of(Map.of("SPX_CAPE",
+                List.of(new MvPoint(LocalDate.of(2026, 10, 1), 3.82, false), new MvPoint(LocalDate.of(2026, 11, 1), 38.9, false)))));
+        MvSyncService service = service(multpl);
+
+        service.sync(FetchMode.INCREMENTAL, MvSource.MULTPL);
+
+        assertThat(stored("SPX_CAPE", "2026-10-01")).isEqualTo(38.2);
+        assertThat(stored("SPX_CAPE", "2026-11-01")).isEqualTo(38.9);
+        MvFetchLog entry = logRepo.findFirstBySourceOrderByIdDesc("MULTPL").orElseThrow();
+        assertThat(entry.getStatus()).isEqualTo("PARTIAL");
+        assertThat(entry.getMessage()).contains("相差超过 25%");
+    }
+
+    private void logRow(String source, String mode, String status, LocalDateTime finishedAt) {
+        MvFetchLog row = new MvFetchLog();
+        row.setSource(source);
+        row.setMode(mode);
+        row.setStartedAt(finishedAt.minusMinutes(1));
+        row.setFinishedAt(finishedAt);
+        row.setStatus(status);
+        logRepo.save(row);
+    }
+
+    private void storeObservation(String code, String source) {
+        jdbc.update("insert into mv_observation (series_code, obs_date, obs_value, source, estimate, fetched_at) values (?, ?, 1, ?, false, now())",
+                code, java.sql.Date.valueOf("2026-11-20"), source);
+    }
+
+    @Test
+    void catchUpRebuildsOnlyAnEmptySourceAndRetriesFailedOnesAfterTheirBackOff() {
+        LocalDateTime now = LocalDateTime.now(CLOCK);
+        FakeClient yahoo = new FakeClient(MvSource.YAHOO, (f, t) -> MvFetchResult.of(Map.of()));
+        FakeClient multpl = new FakeClient(MvSource.MULTPL, (f, t) -> MvFetchResult.of(Map.of()));
+        FakeClient wpr = new FakeClient(MvSource.WPR, (f, t) -> MvFetchResult.of(Map.of()));
+        MvSyncService service = build(List.of(yahoo, multpl, wpr), TODAY.plusDays(1), 60); // no FactSet weeks to back-fill
+
+        assertThat(service.catchUpPlan()).as("empty database: everything FULL").containsOnlyKeys(MvSource.YAHOO, MvSource.MULTPL,
+                MvSource.WPR, MvSource.FACTSET).containsValue(FetchMode.FULL);
+
+        storeObservation("PX_SPX", "YAHOO");
+        storeObservation("WPE_SPX", "WPR");
+        logRow("YAHOO", "INCREMENTAL", "SUCCESS", now.minusHours(1));
+        logRow("WPR", "INCREMENTAL", "FAILED", now.minusMinutes(30));
+        assertThat(service.catchUpPlan()).containsExactly(Map.entry(MvSource.MULTPL, FetchMode.FULL));
+
+        logRow("MULTPL", "FULL", "FAILED", now.minusMinutes(20));
+        logRow("MULTPL", "FULL", "FAILED", now.minusMinutes(10));
+        assertThat(service.catchUpPlan()).as("two FULL attempts today; MULTPL's back-off (2h) has not expired").isEmpty();
+
+        jdbc.update("update mv_fetch_log set finished_at = ? where source = 'WPR'", java.sql.Timestamp.valueOf(now.minusMinutes(61)));
+        assertThat(service.catchUpPlan()).containsExactly(Map.entry(MvSource.WPR, FetchMode.INCREMENTAL));
+    }
+
+    @Test
+    void aRunIsSummarisedUnderOneIdAndTheFinishEventCarriesIt() {
+        FakeClient failing = new FakeClient(MvSource.YAHOO, (f, t) -> { throw new IllegalStateException("HTTP 403"); });
+        FakeClient multpl = new FakeClient(MvSource.MULTPL, (f, t) -> spx(36.4, false));
+        MvSyncService service = service(failing, multpl);
+
+        service.sync(FetchMode.INCREMENTAL, null);
+
+        com.stockcard.service.common.SyncRunner.RunSummary run = service.currentRun();
+        assertThat(run.sources()).extracting(com.stockcard.service.common.SyncRunner.SourceResult::status)
+                .containsExactly("FAILED", "SUCCESS", "SUCCESS"); // FactSet has nothing to do
+        assertThat(run.counts()).containsEntry("FAILED", 1).containsEntry("SUCCESS", 2);
+        assertThat(failing.calls).hasSize(2); // retried once within the run
+        assertThat(logRepo.findAll()).extracting(MvFetchLog::getRunId).containsOnly(run.runId());
+        assertThat(published).containsExactly(new MvSyncFinishedEvent(run.runId(), FetchMode.INCREMENTAL, List.of("YAHOO")));
+        assertThat(service.sourceStatuses()).filteredOn(st -> st.source().equals("MULTPL")).singleElement()
+                .satisfies(st -> assertThat(st.latestObsDate()).isEqualTo(LocalDate.of(2026, 11, 20)));
     }
 }

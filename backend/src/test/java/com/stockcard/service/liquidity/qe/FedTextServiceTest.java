@@ -5,6 +5,7 @@ import com.stockcard.entity.FedTextEvent;
 import com.stockcard.entity.QeRadarAlert;
 import com.stockcard.repository.FedTextEventRepository;
 import com.stockcard.repository.QeRadarAlertRepository;
+import com.stockcard.repository.QeRadarStateRepository;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.autoconfigure.orm.jpa.DataJpaTest;
@@ -32,11 +33,12 @@ class FedTextServiceTest {
 
     @Autowired FedTextEventRepository repo;
     @Autowired QeRadarAlertRepository alertRepo;
+    @Autowired QeRadarStateRepository stateRepo;
 
     private final FedTextClient client = mock(FedTextClient.class);
 
     private FedTextService service() {
-        return new FedTextService(client, repo, alertRepo, new ObjectMapper(), CLOCK);
+        return new FedTextService(client, repo, alertRepo, stateRepo, new ObjectMapper(), CLOCK);
     }
 
     private static FedDocument doc(String id, String date, FedDocType type, String body) {
@@ -109,6 +111,31 @@ class FedTextServiceTest {
         assertThat(repo.findAll().stream().filter(e -> e.getDocDate().equals(LocalDate.of(2025, 12, 10))).findFirst().orElseThrow()
                 .getDirectiveChanges()).isNull();
         assertThat(alertRepo.findAll()).hasSize(1);
+    }
+
+    @Test
+    void storedTextsAreReclassifiedOnceWhenTheRulesChangeWithoutRaisingAlerts() {
+        returning(doc("20260101a", "2026-01-01", FedDocType.STATEMENT, QUIET));
+        service().sync(false);
+        FedTextEvent row = repo.findAll().get(0);
+        // as the old rules stored it: the bare word "facility" made a routine SRF sentence an emergency
+        row.setBody("The Federal Reserve will continue to conduct operations through the Standing Repo Facility.");
+        row.setCategories("EMERGENCY");
+        row.setStance(2);
+        repo.save(row);
+
+        assertThat(service().reclassifyIfOutdated()).isEqualTo(1);
+        FedTextEvent after = repo.findById(row.getId()).orElseThrow();
+        assertThat(after.getCategories()).isEmpty();
+        assertThat(after.getStance()).isZero();
+        assertThat(stateRepo.findById("fedtext_classifier_version").orElseThrow().getStateValue())
+                .isEqualTo(String.valueOf(FedTextClassifier.VERSION));
+        assertThat(alertRepo.count()).isZero();
+
+        after.setCategories("EMERGENCY");
+        repo.save(after);
+        assertThat(service().reclassifyIfOutdated()).isZero(); // same version: nothing is re-read
+        assertThat(repo.findById(row.getId()).orElseThrow().getCategories()).isEqualTo("EMERGENCY");
     }
 
     @Test

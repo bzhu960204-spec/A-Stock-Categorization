@@ -1,5 +1,5 @@
 package com.stockcard.service.marketvaluation;
 
 public enum MvSource {
-    YAHOO, MULTPL, WPR, FACTSET, FRED, MANUAL
+    YAHOO, MULTPL, SHILLER, WPR, FACTSET, FRED, MANUAL
 }

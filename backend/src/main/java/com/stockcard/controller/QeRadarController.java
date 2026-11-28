@@ -1,6 +1,7 @@
 package com.stockcard.controller;
 
 import com.stockcard.entity.QeRadarAlert;
+import com.stockcard.service.liquidity.qe.QeBacktest;
 import com.stockcard.service.liquidity.qe.QeEpisodes;
 import com.stockcard.service.liquidity.qe.QeRadarAlertService;
 import com.stockcard.service.liquidity.qe.QeRadarService;
@@ -55,6 +56,18 @@ public class QeRadarController {
         return radarService.replay(episodeId);
     }
 
+    /** Hit rate of the stage engine and the likelihood over every historical episode, with the current thresholds (L-D3). */
+    @GetMapping("/backtest")
+    public QeBacktest.Summary backtest() {
+        return radarService.backtest();
+    }
+
+    /** The fixed engine parameters and the likelihood grouping, read-only (L-D8). */
+    @GetMapping("/engine-params")
+    public QeRadarService.EngineParams engineParams() {
+        return radarService.engineParams();
+    }
+
     @GetMapping("/alerts")
     public List<QeRadarAlert> alerts(@RequestParam(defaultValue = "false") boolean unreadOnly,
                                      @RequestParam(defaultValue = "50") int limit) {
@@ -64,6 +77,16 @@ public class QeRadarController {
     @GetMapping("/alerts/unread-count")
     public Map<String, Long> unreadCount() {
         return Map.of("count", alertService.unreadCount());
+    }
+
+    @GetMapping("/alerts/prefs")
+    public QeRadarAlertService.Prefs alertPrefs() {
+        return alertService.prefs();
+    }
+
+    @PutMapping("/alerts/prefs")
+    public QeRadarAlertService.Prefs saveAlertPrefs(@RequestBody QeRadarAlertService.Prefs prefs) {
+        return alertService.savePrefs(prefs);
     }
 
     @PostMapping("/alerts/{id}/ack")

@@ -8,6 +8,8 @@ import { LIQUIDITY_KEY, useLiquiditySnapshot, useLiquiditySnapshots, useLiquidit
 import {
   addDays, buildWeeklyMarkdown, downloadTextFile, formatChange, formatValue, STATUS_EMOJI, STATUS_LABEL, weeklyFileName,
 } from '../liquidityUtils';
+import { InlineError } from '../../../shared/ui/macro/States';
+import { WeeklyRadarStrip } from '../qeRadar/WeeklyRadarStrip';
 import styles from '../Liquidity.module.css';
 
 function ReportView({ report }: { report: LiquidityWeeklyReport }) {
@@ -17,6 +19,8 @@ function ReportView({ report }: { report: LiquidityWeeklyReport }) {
         综合状态：{STATUS_EMOJI[report.overallStatus]} {STATUS_LABEL[report.overallStatus]}
         <span className={styles.muted}> ｜ 数据截至 {report.dataAsOf ?? '—'}</span>
       </div>
+      {report.radar && <WeeklyRadarStrip radar={report.radar} />}
+      <div className={styles.tableScroll}>
       <table className={styles.table}>
         <thead>
           <tr><th>指标</th><th className={styles.num}>本周</th><th className={styles.num}>上周</th><th className={styles.num}>变化</th><th>状态</th></tr>
@@ -36,6 +40,7 @@ function ReportView({ report }: { report: LiquidityWeeklyReport }) {
           ))}
         </tbody>
       </table>
+      </div>
       <h4 className={styles.subTitle}>观察要点</h4>
       <ul className={styles.obsList}>
         {report.observations.map(o => <li key={o}>{o}</li>)}
@@ -148,7 +153,7 @@ export function WeeklyTab() {
               <button type="button" className="cancel-btn" onClick={() => setViewingId(null)}>← 返回当前周</button>
               <strong>快照 {viewed.data?.weekEnd ?? ''}（只读数据，点评可编辑）</strong>
             </div>
-            {viewed.isError ? <div className={styles.notice} data-tone="error">快照加载失败</div>
+            {viewed.isError ? <InlineError message={getErrorMessage(viewed.error, '快照加载失败')} onRetry={() => void viewed.refetch()} />
               : !viewed.data ? <div className={styles.notice}>加载中…</div>
               : (
                 <>
@@ -168,7 +173,7 @@ export function WeeklyTab() {
               <button type="button" className="cancel-btn" onClick={() => goToWeek(7)} disabled={!canGoNext}>下一周 →</button>
               {existing && <span className={styles.muted}>已有快照（保存会覆盖）</span>}
             </div>
-            {live.isError ? <div className={styles.notice} data-tone="error">周报加载失败</div>
+            {live.isError ? <InlineError message={getErrorMessage(live.error, '周报加载失败')} onRetry={() => void live.refetch()} />
               : !report || (existing && existingDetail.isLoading) ? <div className={styles.notice}>加载中…</div>
               : (
                 <>

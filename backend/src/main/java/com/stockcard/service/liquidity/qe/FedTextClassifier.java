@@ -45,13 +45,21 @@ public final class FedTextClassifier {
     private static final Pattern DIRECTIVE_START = pattern("directs the Desk to:");
     private static final int MAX_HITS_PER_CATEGORY = 5;
 
+    /** Bump when {@link #RULES} change: stored texts are then re-classified once at start-up (FedTextService). */
+    public static final int VERSION = 2;
+
     private static Pattern pattern(String regex) {
         return Pattern.compile(regex, Pattern.CASE_INSENSITIVE);
     }
 
+    /** Exclude words match whole words only (L-D6): "reduc" must not hit inside an unrelated word. */
+    private static Pattern word(String regex) {
+        return pattern("\\b(?:" + regex + ")\\b");
+    }
+
     private static TextRule rule(String category, double weight, List<String> include, List<String> exclude) {
         return new TextRule(category, weight, include.stream().map(FedTextClassifier::pattern).toList(),
-                exclude.stream().map(FedTextClassifier::pattern).toList());
+                exclude.stream().map(FedTextClassifier::word).toList());
     }
 
     public static final List<TextRule> RULES = List.of(
@@ -62,7 +70,8 @@ public final class FedTextClassifier {
                     "\\bpurchas\\w* (additional )?(longer-term Treasury securities|agency mortgage-backed securities) at a pace of",
                     "\\bin the amounts needed to support smooth market functioning",
                     "increase the size of the Federal Reserve's balance sheet"),
-                    List.of("Treasury bills", "reinvest", "roll over", "ample (level of )?reserves", "rather than", "reduc", "conclude")),
+                    List.of("Treasury bills", "reinvest\\w*", "roll(s|ed|ing)? over", "ample (level of )?reserves", "rather than",
+                            "reduc(e|es|ed|ing|tions?)", "conclud(e|es|ed|ing)")),
             rule(TAPER, -2, List.of(
                     "reduce the pace of (its )?(asset )?purchases",
                     "at a (somewhat )?(slower|reduced) pace",
@@ -75,7 +84,7 @@ public final class FedTextClassifier {
                     "\\bpurchas\\w*[^.]{0,30}Treasury bills",
                     "increase[^.]{0,80}holdings[^.]{0,80}Treasury bills",
                     "purchases of shorter-term Treasury securities"),
-                    List.of("reinvest")),
+                    List.of("reinvest\\w*")),
             rule(QT_END, 1, List.of(
                     "conclude the reduction",
                     "end the reduction",
@@ -87,17 +96,20 @@ public final class FedTextClassifier {
             rule(QT, -2, List.of(
                     "(begin|initiate|start|continue)[^.]{0,30}(reduc\\w*|reduction of) (its|the Federal Reserve's|its aggregate) (securities )?holdings",
                     "balance sheet normalization program"),
-                    List.of("conclude", "slow", "\\bend\\b")),
+                    List.of("conclud(e|es|ed|ing)", "slow(s|ed|ing|er)?", "end")),
+            // L-D6: the word "facility" alone hit every routine mention of the Standing Repo Facility; it now needs a new facility being
+            // set up, and the standing repo / FIMA wording is excluded.
             rule(EMERGENCY, 2, List.of(
-                    "\\bfacility\\b",
+                    "\\b(establish\\w*|re-?establish\\w*|creat\\w*|launch\\w*|introduc\\w*|set(ting)? up|expand\\w*)\\b[^;]{0,80}\\bfacilit(y|ies)\\b",
+                    "\\bnew (?!york\\b)(\\S+ ){0,5}facilit(y|ies)\\b",
                     "section 13\\(3\\)",
-                    "liquidity swap",
-                    "swap lines?",
+                    "\\b(establish\\w*|re-?establish\\w*|expand\\w*|enhanc\\w*|lower\\w*|extend\\w*)\\b[^;]{0,80}\\bswap (lines?|arrangements?)\\b",
                     "Bank Term Funding Program",
                     "term repurchase agreement operations",
                     "additional funding to eligible",
                     "lower(ed)? the primary credit rate"),
-                    List.of()),
+                    List.of("standing (overnight )?(repo|repurchase)", "Standing Repo Facility", "FIMA", "SRF",
+                            "foreign and international monetary authorities")),
             rule(CUT, 1, List.of("(decided|voted) to (lower|reduce) the target range"), List.of("preferred")),
             rule(HIKE, -1, List.of("(decided|voted) to (raise|increase) the target range"), List.of("preferred")),
             rule(DISSENT_EASE, 0.5, List.of("preferred to (lower|reduce) the target range"), List.of()),

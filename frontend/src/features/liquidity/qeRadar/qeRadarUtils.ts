@@ -1,7 +1,14 @@
 import type {
-  FedTextDocType, LiquidityStatus, QeAlertType, QeLikelihoodLevel, QeRadarView, QeReplayLead, QeStageSegment,
+  FedTextDocType, LiquidityStatus, QeAlertType, QeBacktestEpisode, QeLikelihoodLevel, QeReplayLead, QeStageSegment,
 } from '../../../api';
-import type { ChartPalette } from '../charts/chartPalette';
+import type { ChartPalette } from '../../../shared/charts/chartPalette';
+
+/** Sub-views of the radar tab, kept in `?view=` (C7). */
+export type RadarView = 'radar' | 'replay' | 'texts' | 'alerts';
+export const RADAR_VIEWS: readonly RadarView[] = ['radar', 'replay', 'texts', 'alerts'];
+
+/** Radar cards worth showing by default: the ones with a red / yellow signal (L-U4). */
+export const hasSignal = (status: LiquidityStatus) => status === 'RED' || status === 'YELLOW';
 
 export interface StageInfo {
   level: number;
@@ -60,11 +67,6 @@ export function stageChartColor(level: number, palette: ChartPalette): string {
 
 export const LIKELIHOOD_LABEL: Record<QeLikelihoodLevel, string> = { LOW: '低', MEDIUM: '中', HIGH: '高' };
 
-/** In the radar a red light is a strong easing signal, not a warning. */
-export const RADAR_STATUS_LABEL: Record<LiquidityStatus, string> = {
-  GREEN: '无信号', YELLOW: '弱信号', RED: '强信号', NONE: '无数据',
-};
-
 export const DOC_TYPE_LABEL: Record<FedTextDocType, string> = {
   STATEMENT: 'FOMC 声明', IMPL_NOTE: '实施细则', MINUTES: '会议纪要', OTHER: '其他',
 };
@@ -105,19 +107,49 @@ export function formatLeadDays(days: number | null | undefined): string {
   return days === 0 ? '当天' : `${days} 天`;
 }
 
+/** "高（提前 180 天达到“高”）" / "低（应达“高”）" / "无数据" for one back-test row. */
+export function formatBacktestLikelihood(e: QeBacktestEpisode): string {
+  if (e.maxLikelihood == null) return '无数据';
+  const expected = `“${LIKELIHOOD_LABEL[e.expectedLikelihood]}”`;
+  return e.likelihoodHit
+    ? `${LIKELIHOOD_LABEL[e.maxLikelihood]}（提前 ${formatLeadDays(e.leadDays)}达到${expected}）`
+    : `${LIKELIHOOD_LABEL[e.maxLikelihood]}（应达${expected}）`;
+}
+
+/** "L4（预期 L4）" / "L3（预期 L3，且不到 L4）". */
+export function formatBacktestStage(e: QeBacktestEpisode): string {
+  if (e.maxStage == null) return '无数据';
+  return `L${e.maxStage}（预期 L${e.expectedStage}${e.expectedStage < 4 ? ' 及以上，且不到 L4' : ''}）`;
+}
+
 /** Points for the step chart: both ends of each segment, so the level holds until the next segment starts. */
 export function stageStepPoints(segments: QeStageSegment[]): [string, number][] {
   return segments.flatMap((s): [string, number][] => (s.from === s.to ? [[s.from, s.level]] : [[s.from, s.level], [s.to, s.level]]));
 }
 
-/** "放水雷达：L1 中性 ｜ 升级可能性：中 ｜ 未读提醒 2 →" */
-export function buildRadarSummary(view: Pick<QeRadarView, 'stage' | 'likelihood' | 'unreadAlerts'>): string {
-  const parts = [
-    `放水雷达：${stageLabel(view.stage.level, view.stage.name)}`,
-    `升级可能性：${LIKELIHOOD_LABEL[view.likelihood.level]}`,
-  ];
-  if (view.unreadAlerts > 0) parts.push(`未读提醒 ${view.unreadAlerts}`);
-  return `${parts.join(' ｜ ')} →`;
+export interface StripPart {
+  level: number;
+  from: string;
+  to: string;
+  /** Share of the strip's width, 0–100. */
+  pct: number;
+}
+
+const DAY_MS = 86_400_000;
+const dayNumber = (iso: string) => Date.parse(`${iso}T00:00:00Z`) / DAY_MS;
+
+/**
+ * The weekly report's stage strip: each run lasts until the next one starts (the last until {@code end}), and its width is its
+ * share of the whole span. Runs are evaluated weekly, so a run's own "to" is the last week it was seen.
+ */
+export function stageStrip(runs: { from: string; to: string; level: number }[], end: string): StripPart[] {
+  if (runs.length === 0) return [];
+  const start = dayNumber(runs[0].from);
+  const total = Math.max(1, dayNumber(end) - start);
+  return runs.map((r, i) => {
+    const until = i + 1 < runs.length ? runs[i + 1].from : end;
+    return { level: r.level, from: r.from, to: i + 1 < runs.length ? r.to : end, pct: ((dayNumber(until) - dayNumber(r.from)) / total) * 100 };
+  });
 }
 
 export interface TextSegment {

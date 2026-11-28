@@ -1,9 +1,9 @@
+import type { MvSyncSource } from '../../api';
 import { describe, expect, it } from 'vitest';
 import type { MvCard, MvDashboard, MvDecompositionRow, MvMarketRow, MvProfitItem } from '../../api';
-import {
-  aiSummaryFileName, buildAiSummary, chartRangeStart, formatMvChange, formatMvValue, formatSignedPercent, isMvSourceStale,
-  marketWindowFor, MV_MANUAL_CODE_PATTERN, peChangeOneYear, percentileTone, windowStart, zLabel, zTone,
-} from './mvUtils';
+import { aiSummaryFileName, buildAiSummary } from './mvAiSummary';
+import { chartRangeStart, isMvSourceStale, marketWindowFor, MV_MANUAL_CODE_PATTERN, peChangeOneYear, windowStart } from './mvUtils';
+import { formatMvChange, formatMvValue, formatSignedPercent, percentileTone, zLabel, zTone } from './mvFormat';
 
 describe('number formatting', () => {
   it('formats multiples, percents, index points and signed spreads', () => {
@@ -17,10 +17,11 @@ describe('number formatting', () => {
     expect(formatMvValue(Number.NaN, '%')).toBe('—');
   });
 
-  it('formats changes with a sign and pp for percentage points', () => {
+  it('formats changes with a sign and their unit', () => {
     expect(formatMvChange(0.16, '%')).toBe('+0.16 pp');
     expect(formatMvChange(-3.4, 'x')).toBe('−3.40x');
     expect(formatMvChange(0, '%')).toBe('0.00 pp');
+    expect(formatMvChange(-18.1, 'bn')).toBe('−18.1 十亿美元');
     expect(formatMvChange(null, '%')).toBe('—');
     expect(formatSignedPercent(12.34)).toBe('+12.3%');
   });
@@ -96,7 +97,9 @@ describe('peChangeOneYear', () => {
 });
 
 describe('source staleness and manual codes', () => {
-  const source = (name: string, latest: string | null, status = 'SUCCESS') => ({ source: name, lastSuccessAt: null, lastStatus: status, latestObsDate: latest });
+  const source = (name: MvSyncSource, latest: string | null, status = 'SUCCESS') => ({
+    source: name, lastSuccessAt: null, lastStatus: status, latestObsDate: latest, consecutiveFailures: 0, lastError: null,
+  });
 
   it('allows weekly FactSet data to be older than daily sources', () => {
     expect(isMvSourceStale(source('YAHOO', '2026-11-20'), '2026-11-22')).toBe(false);
@@ -117,21 +120,24 @@ describe('source staleness and manual codes', () => {
 
 const profit = (code: string, name: string, over: Partial<MvProfitItem> = {}): MvProfitItem => ({
   code, name, unit: '%', value: 12.5, date: '2026-09-30', quarter: null, prev: { date: '2026-06-30', value: 11 },
-  change: 1.5, stale: false, missing: null, ...over,
+  change: 1.5, changeBasis: 'QUARTER', stale: false, freshness: null, missing: null, frequency: 'QUARTERLY', sources: [],
+  description: null, ...over,
 });
 
 const card = (code: string, name: string, group: MvCard['group'], over: Partial<MvCard> = {}): MvCard => ({
   code, name, unit: 'x', group, direction: 'HIGHER_IS_EXPENSIVE', value: 36.44, date: '2026-11-20',
-  prev: { date: '2026-10-20', value: 39.8 }, change: -3.36, percentile: 96.2, spark: [], stale: false, estimate: true,
-  missing: null, ...over,
+  prev: { date: '2026-10-20', value: 39.8 }, change: -3.36, changeBasis: 'MONTH', percentile: 96.2, spark: [], stale: false,
+  freshness: null, estimate: true, missing: null, frequency: 'DAILY', sources: [], description: null, ...over,
 });
 
 function dashboard(over: Partial<MvDashboard> = {}): MvDashboard {
   return {
     asOf: '2026-11-20',
     window: '20Y',
+    temperaturePrev: null,
+    signals: [],
     temperature: {
-      value: 91.3, level: '昂贵',
+      value: 91.3, level: '昂贵', used: 3, total: 5, conclusive: true, warnings: [],
       components: [
         { key: 'CAPE', name: 'CAPE', code: 'SPX_CAPE_D', value: 36.44, date: '2026-11-20', percentile: 96.2, sampleStart: '2006-11-30', n: 240, excluded: false, excludedReason: null },
         { key: 'FWD_PE', name: '远期 PE', code: 'FS_FWD_PE', value: 17.1, date: '2026-11-20', percentile: null, sampleStart: '2017-11-30', n: 12, excluded: true, excludedReason: '月度样本 < 36' },
@@ -200,10 +206,21 @@ describe('buildAiSummary', () => {
   });
 
   it('marks temperature components without enough samples', () => {
-    expect(text).toContain('| 远期 PE | 17.10x | 2026-11-20 | — | 2017-11-30 | 样本不足（不计入温度）；月度样本 < 36 |');
-    const none = buildAiSummary(dashboard({ temperature: { value: null, level: null, components: [] }, quadrant: null }), [], []);
+    expect(text).toContain('| 远期 PE | 17.10x | 2026-11-20 | — | 2017-11-30 | 不计入温度；月度样本 < 36 |');
+    const none = buildAiSummary(dashboard({
+      temperature: { value: null, level: null, components: [], used: 0, total: 5, conclusive: false, warnings: [] }, quadrant: null,
+    }), [], []);
     expect(none).toContain('> 估值温度：样本不足，暂无法计算（分位窗口 20 年）');
     expect(none).not.toContain('象限');
+  });
+
+  it('gives no verdict and repeats the warnings when too few components are usable', () => {
+    const warning = '仅 1/5 个分量有效（至少需要 3 个），温度仅供参考，暂不下结论';
+    const weak = buildAiSummary(dashboard({
+      temperature: { value: 23.4, level: null, components: [], used: 1, total: 5, conclusive: false, warnings: [warning] }, quadrant: null,
+    }), [], []);
+    expect(weak).toContain('> 估值温度：仅 1/5 个分量有效，参考值 23 / 100，不足以下结论（分位窗口 20 年）');
+    expect(weak).toContain(`> ⚠️ ${warning}`);
   });
 
   it('lists the quarter of FactSet growth rates, markets and the TTM return decomposition', () => {

@@ -3,7 +3,7 @@ package com.stockcard.service.marketvaluation;
 import com.stockcard.entity.MvObservation;
 import com.stockcard.repository.MvManualSeriesRepository;
 import com.stockcard.repository.MvObservationRepository;
-import com.stockcard.service.liquidity.SeriesPoint;
+import com.stockcard.service.common.SeriesPoint;
 import org.junit.jupiter.api.Test;
 
 import java.time.Clock;
@@ -40,6 +40,19 @@ class MvDecompositionServiceTest {
 
         assertThat(part.valuation()).isCloseTo(0, within(1e-9));
         assertThat(part.earnings()).isCloseTo(50, within(1e-9));
+    }
+
+    @Test
+    void forwardBasisTakesEarningsFromTheImpliedEpsSoAMoveAfterTheReportIsValuation() {
+        // The latest report (Nov 20) implied EPS 420; the index rose 2% since then. That 2% is a higher multiple, not higher earnings.
+        List<SeriesPoint> eps = List.of(pt("2025-11-21", 350), pt("2026-11-20", 420));
+
+        MvDecompositionService.Part part = MvDecompositionService.partFromEarnings(pt("2026-11-27", 7319.3), pt("2025-11-26", 6600),
+                eps, 14);
+
+        assertThat(part.earnings()).isCloseTo(20, within(1e-9));
+        assertThat(part.total()).isCloseTo((7319.3 / 6600 - 1) * 100, within(1e-9));
+        assertThat((1 + part.valuation() / 100) * (1 + part.earnings() / 100)).isCloseTo(1 + part.total() / 100, within(1e-9));
     }
 
     @Test

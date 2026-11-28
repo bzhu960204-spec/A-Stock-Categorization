@@ -23,6 +23,11 @@ public class LiquidityThresholdService {
 
     static final Map<String, ThresholdRule> DEFAULTS = defaults();
 
+    /** The in-code defaults, without any saved overrides (back-test fixtures). */
+    public static Map<String, ThresholdRule> defaultRules() {
+        return DEFAULTS;
+    }
+
     private static Map<String, ThresholdRule> defaults() {
         Map<String, ThresholdRule> m = new LinkedHashMap<>();
         add(m, "SOFR_IORB", Direction.HIGHER_IS_WORSE, -2, 0);

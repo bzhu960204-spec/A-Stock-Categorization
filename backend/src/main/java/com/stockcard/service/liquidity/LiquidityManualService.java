@@ -1,11 +1,13 @@
 package com.stockcard.service.liquidity;
 
+import com.stockcard.service.common.SeriesPoint;
 import com.stockcard.entity.LiquidityManualSeries;
 import com.stockcard.entity.LiquidityObservation;
 import com.stockcard.entity.LiquidityObservationId;
 import com.stockcard.repository.LiquidityManualSeriesRepository;
 import com.stockcard.repository.LiquidityObservationRepository;
 import com.stockcard.repository.LiquidityThresholdRepository;
+import org.springframework.data.domain.PageRequest;
 import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -20,6 +22,8 @@ import java.util.regex.Pattern;
 /** User-defined series (e.g. CDS quotes that have no free feed) and the combined series catalog (design §3.3, §5.7). */
 @Service
 public class LiquidityManualService {
+
+    private static final int MAX_LATEST = 500;
 
     public record CatalogEntry(String code, String name, String unit, String frequency, String source,
                                String kind, String group, String description) {}
@@ -50,6 +54,18 @@ public class LiquidityManualService {
                     LiquiditySeries.Group.MANUAL.name(), m.getDescription()));
         }
         return out;
+    }
+
+    /**
+     * The newest {@code limit} stored observations of a raw or manual series, newest first, as {@code [date, value]} (C12: the
+     * settings page shows the last rows without loading the whole history). Derived series are not stored, so they are a 400.
+     */
+    public List<Object[]> latestObservations(String code, int limit) {
+        if (limit < 1 || limit > MAX_LATEST) throw new IllegalArgumentException("limit 必须在 1 到 " + MAX_LATEST + " 之间");
+        boolean stored = LiquiditySeries.find(code).map(s -> !s.isDerived()).orElseGet(() -> seriesRepo.existsById(code));
+        if (!stored) throw new IllegalArgumentException("只支持原始序列或手动序列: " + code);
+        return obsRepo.findBySeriesCodeOrderByObsDateDesc(code, PageRequest.of(0, limit)).stream()
+                .map(o -> new Object[]{o.getObsDate().toString(), o.getObsValue()}).toList();
     }
 
     public List<LiquidityManualSeries> list() {

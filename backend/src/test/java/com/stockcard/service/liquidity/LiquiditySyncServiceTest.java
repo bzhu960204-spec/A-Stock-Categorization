@@ -1,5 +1,7 @@
 package com.stockcard.service.liquidity;
 
+import com.stockcard.service.common.MissingApiKeyException;
+import com.stockcard.service.common.SeriesPoint;
 import com.stockcard.entity.LiquidityFetchLog;
 import com.stockcard.repository.LiquidityFetchLogRepository;
 import com.stockcard.repository.LiquidityObservationRepository;
@@ -78,8 +80,10 @@ class LiquiditySyncServiceTest {
     private final List<Object> published = new ArrayList<>();
 
     private LiquiditySyncService service(LiquiditySourceClient... clients) {
-        return new LiquiditySyncService(List.of(clients), jdbc, txManager, logRepo, obsRepo, fedText, published::add, executor,
-                HISTORY_START, true, CLOCK);
+        LiquiditySyncService service = new LiquiditySyncService(List.of(clients), jdbc, txManager, logRepo, obsRepo, fedText,
+                published::add, executor, HISTORY_START, true, CLOCK);
+        service.setRetryDelay(java.time.Duration.ZERO);
+        return service;
     }
 
     private static Map<String, List<SeriesPoint>> sofr(double value) {
@@ -202,7 +206,7 @@ class LiquiditySyncServiceTest {
 
         assertThat(service.isRunning()).isFalse();
         service.sync(LiquiditySyncService.Mode.INCREMENTAL); // would throw 409 if the flag had leaked
-        assertThat(failing.calls).hasSize(2);
+        assertThat(failing.calls).hasSize(4); // each run retries the failed source once
     }
 
     @Test
@@ -225,7 +229,11 @@ class LiquiditySyncServiceTest {
         LiquidityFetchLog text = logRepo.findFirstBySourceOrderByIdDesc("FEDTEXT").orElseThrow();
         assertThat(text.getStatus()).isEqualTo("FAILED");
         assertThat(text.getMessage()).contains("https://example/x");
-        assertThat(published).containsExactly(new LiquiditySyncFinishedEvent(LiquiditySyncService.Mode.INCREMENTAL));
+        assertThat(published).hasSize(1);
+        LiquiditySyncFinishedEvent event = (LiquiditySyncFinishedEvent) published.get(0);
+        assertThat(event.mode()).isEqualTo(LiquiditySyncService.Mode.INCREMENTAL);
+        assertThat(event.failedSources()).containsExactly("FEDTEXT");
+        assertThat(event.runId()).isEqualTo(text.getRunId()).isEqualTo(logRepo.findFirstBySourceOrderByIdDesc("NYFED").orElseThrow().getRunId());
     }
 
     @Test
@@ -273,7 +281,7 @@ class LiquiditySyncServiceTest {
     @Test
     void progressIsExposedWhileASourceRunsAndClearedAfterwards() {
         LiquiditySyncService[] holder = new LiquiditySyncService[1];
-        LiquiditySyncService.Progress[] seen = new LiquiditySyncService.Progress[1];
+        com.stockcard.service.common.SyncRunner.Progress[] seen = new com.stockcard.service.common.SyncRunner.Progress[1];
         LiquiditySourceClient stepping = new LiquiditySourceClient() {
             @Override public LiquiditySource source() { return LiquiditySource.FRED; }
             @Override public Map<String, List<SeriesPoint>> fetch(LocalDate from, LocalDate to) { return Map.of(); }
@@ -294,27 +302,136 @@ class LiquiditySyncServiceTest {
         assertThat(holder[0].currentProgress()).isNull();
     }
 
+    private LiquidityFetchLog logRow(String source, String mode, String status, java.time.LocalDateTime finishedAt) {
+        LiquidityFetchLog row = new LiquidityFetchLog();
+        row.setSource(source);
+        row.setMode(mode);
+        row.setStartedAt(finishedAt.minusMinutes(1));
+        row.setFinishedAt(finishedAt);
+        row.setStatus(status);
+        return logRepo.save(row);
+    }
+
+    private void storeObservation(String code, String source) {
+        jdbc.update("insert into liquidity_observation (series_code, obs_date, obs_value, source, fetched_at) values (?, ?, 1.0, ?, now())",
+                code, java.sql.Date.valueOf("2026-11-18"), source);
+    }
+
     @Test
-    void catchUpRebuildsEverythingWhenSomaTotalIsMissingEvenAfterARecentSuccess() throws Exception {
-        LiquidityFetchLog recent = new LiquidityFetchLog();
-        recent.setSource("NYFED");
-        recent.setMode("INCREMENTAL");
-        recent.setStartedAt(java.time.LocalDateTime.now(CLOCK));
-        recent.setFinishedAt(java.time.LocalDateTime.now(CLOCK));
-        recent.setStatus("SUCCESS");
-        logRepo.save(recent);
-        FakeClient nyfed = new FakeClient(LiquiditySource.NYFED, (f, t) -> Map.of());
-        LiquiditySyncService service = service(nyfed);
+    void catchUpRebuildsOnlyTheSourceThatLacksItsHistoryAndAtMostTwiceADay() {
+        java.time.LocalDateTime now = java.time.LocalDateTime.now(CLOCK);
+        logRow("NYFED", "INCREMENTAL", "SUCCESS", now);
+        logRow("TREASURY", "INCREMENTAL", "SUCCESS", now);
+        storeObservation("TGA", "TREASURY");
+        storeObservation("SOFR", "NYFED"); // NY Fed has data, but no SOMA_TOTAL (a database from before the QE radar)
+        when(fedText.latestDocDate()).thenReturn(LocalDate.of(2026, 11, 1));
+        LiquiditySyncService service = service(new FakeClient(LiquiditySource.NYFED, (f, t) -> Map.of()),
+                new FakeClient(LiquiditySource.TREASURY, (f, t) -> Map.of()));
 
-        service.catchUpIfDue();
-        executor.submit(() -> { }).get();
-        assertThat(nyfed.calls).hasSize(1);
-        assertThat(nyfed.calls.get(0)[0]).isEqualTo(HISTORY_START);
+        assertThat(service.catchUpPlan()).containsExactly(Map.entry("NYFED", LiquiditySyncService.Mode.FULL));
 
-        jdbc.update("insert into liquidity_observation (series_code, obs_date, obs_value, source, fetched_at) values ('SOMA_TOTAL', ?, 6364.0, 'NYFED', now())",
-                java.sql.Date.valueOf("2026-11-18"));
-        service.catchUpIfDue(); // data present and the last success is recent: nothing to do
-        executor.submit(() -> { }).get();
-        assertThat(nyfed.calls).hasSize(1);
+        logRow("NYFED", "FULL", "FAILED", now);
+        logRow("NYFED", "FULL", "FAILED", now);
+        assertThat(service.catchUpPlan()).as("two automatic rebuilds today already").isEmpty();
+
+        storeObservation("SOMA_TOTAL", "NYFED");
+        assertThat(service.catchUpPlan()).isEmpty();
+    }
+
+    @Test
+    void catchUpRetriesOnlyFailedSourcesOnceTheirBackOffHasExpired() {
+        java.time.LocalDateTime now = java.time.LocalDateTime.now(CLOCK);
+        storeObservation("SOMA_TOTAL", "NYFED");
+        storeObservation("TGA", "TREASURY");
+        when(fedText.latestDocDate()).thenReturn(LocalDate.of(2026, 11, 1));
+        logRow("NYFED", "INCREMENTAL", "SUCCESS", now.minusHours(1));
+        logRow("TREASURY", "INCREMENTAL", "FAILED", now.minusHours(5));
+        logRow("TREASURY", "INCREMENTAL", "FAILED", now.minusMinutes(90)); // second failure in a row: next try 2h later
+        LiquiditySyncService service = service(new FakeClient(LiquiditySource.NYFED, (f, t) -> Map.of()),
+                new FakeClient(LiquiditySource.TREASURY, (f, t) -> Map.of()));
+
+        assertThat(service.catchUpPlan()).isEmpty();
+
+        jdbc.update("update liquidity_fetch_log set finished_at = ? where source = 'TREASURY' and status = 'FAILED'",
+                java.sql.Timestamp.valueOf(now.minusHours(2)));
+        assertThat(service.catchUpPlan()).containsExactly(Map.entry("TREASURY", LiquiditySyncService.Mode.INCREMENTAL));
+
+        jdbc.update("update liquidity_fetch_log set finished_at = ? where source = 'NYFED'", java.sql.Timestamp.valueOf(now.minusHours(13)));
+        assertThat(service.catchUpPlan()).as("nothing succeeded for 12h: everything").containsOnlyKeys("NYFED", "TREASURY", "FEDTEXT");
+    }
+
+    @Test
+    void catchUpRebuildsFredOnceWhenTheH41WednesdaySeriesAreMissing() {
+        java.time.LocalDateTime now = java.time.LocalDateTime.now(CLOCK);
+        logRow("FRED", "INCREMENTAL", "SUCCESS", now);
+        storeObservation("WALCL_PLACEHOLDER", "FRED"); // FRED has history from before L-D4, but no TGA_WED / RRP_WED
+        when(fedText.latestDocDate()).thenReturn(LocalDate.of(2026, 11, 1));
+        LiquiditySyncService service = service(new FakeClient(LiquiditySource.FRED, (f, t) -> Map.of()));
+
+        assertThat(service.catchUpPlan()).containsExactly(Map.entry("FRED", LiquiditySyncService.Mode.FULL));
+
+        storeObservation("TGA_WED", "FRED");
+        storeObservation("RRP_WED", "FRED");
+        assertThat(service.catchUpPlan()).isEmpty();
+    }
+
+    private void storeOld(String code, String date, String source) {
+        jdbc.update("insert into liquidity_observation (series_code, obs_date, obs_value, source, fetched_at) values (?, ?, 1.0, ?, ?)",
+                code, java.sql.Date.valueOf(date), source, java.sql.Timestamp.valueOf("2026-11-01 00:00:00"));
+    }
+
+    @Test
+    void aFullRebuildDeletesWhatTheSourceWithdrewButKeepsHistoryOutsideWhatItStillServes() {
+        storeOld("OLD_NAME", "2026-11-18", "NYFED");   // renamed series: no longer in the catalog
+        storeOld("SOFR", "2026-11-18", "NYFED");       // inside the returned SOFR span, not returned: withdrawn
+        storeOld("SOFR", "2026-11-03", "NYFED");       // before the returned span (a rolling window): kept
+        storeOld("TGCR", "2026-11-18", "NYFED");       // a known series missing from this response: kept
+        storeOld("M_MINE", "2026-11-18", "MANUAL");    // another source
+        storeOld("OLD_NAME", "2017-01-04", "NYFED");   // before history-start
+        LiquiditySyncService service = service(new FakeClient(LiquiditySource.NYFED, (f, t) -> Map.of("SOFR", List.of(
+                new SeriesPoint(LocalDate.of(2026, 11, 17), 3.9), new SeriesPoint(LocalDate.of(2026, 11, 20), 3.9)))));
+
+        service.sync(LiquiditySyncService.Mode.INCREMENTAL);
+        assertThat(rowCount()).isEqualTo(8); // incremental never deletes
+
+        service.sync(LiquiditySyncService.Mode.FULL);
+
+        assertThat(jdbc.queryForList("select series_code || ' ' || obs_date from liquidity_observation order by 1", String.class))
+                .containsExactly("M_MINE 2026-11-18", "OLD_NAME 2017-01-04", "SOFR 2026-11-03", "SOFR 2026-11-17", "SOFR 2026-11-20",
+                        "TGCR 2026-11-18");
+        assertThat(logRepo.findFirstBySourceOrderByIdDesc("NYFED").orElseThrow().getMessage()).contains("删除 2 行");
+    }
+
+    @Test
+    void aFullRebuildThatReturnsNothingDeletesNothing() {
+        storeObservation("SOFR", "NYFED");
+        LiquiditySyncService service = service(new FakeClient(LiquiditySource.NYFED, (f, t) -> Map.of()));
+
+        service.sync(LiquiditySyncService.Mode.FULL);
+
+        assertThat(rowCount()).isEqualTo(1);
+    }
+
+    @Test
+    void theStatusReportsTheCurrentRunWithItsSources() {
+        FakeClient failing = new FakeClient(LiquiditySource.NYFED, (f, t) -> { throw new IllegalStateException("down"); });
+        FakeClient treasury = new FakeClient(LiquiditySource.TREASURY,
+                (f, t) -> Map.of("TGA", List.of(new SeriesPoint(LocalDate.of(2026, 11, 19), 891.0))));
+        LiquiditySyncService service = service(failing, treasury);
+
+        service.sync(LiquiditySyncService.Mode.INCREMENTAL, LiquiditySource.NYFED);
+        service.sync(LiquiditySyncService.Mode.INCREMENTAL, LiquiditySource.TREASURY);
+
+        com.stockcard.service.common.SyncRunner.RunSummary run = service.currentRun();
+        assertThat(run.running()).isFalse();
+        assertThat(run.sources()).extracting(com.stockcard.service.common.SyncRunner.SourceResult::source).containsExactly("TREASURY");
+        assertThat(run.sources().get(0).rows()).isEqualTo(1);
+        assertThat(logRepo.findFirstBySourceOrderByIdDesc("TREASURY").orElseThrow().getRunId()).isEqualTo(run.runId());
+        assertThat(service.sourceStatuses()).filteredOn(s -> s.source().equals("NYFED")).singleElement()
+                .satisfies(s -> {
+                    assertThat(s.lastStatus()).isEqualTo("FAILED");
+                    assertThat(s.consecutiveFailures()).isEqualTo(1);
+                    assertThat(s.lastError()).isEqualTo("down");
+                });
     }
 }

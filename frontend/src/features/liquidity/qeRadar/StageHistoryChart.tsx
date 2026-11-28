@@ -1,11 +1,13 @@
 import { useMemo } from 'react';
 import type { LineSeriesOption } from 'echarts/charts';
-import { EChart } from '../charts/EChart';
-import { useChartPalette } from '../charts/chartPalette';
-import type { ECOption } from '../charts/echartsCore';
+import { EChart } from '../../../shared/charts/EChart';
+import { useChartPalette } from '../../../shared/charts/chartPalette';
+import type { ECOption } from '../../../shared/charts/echartsCore';
 import { formatAxisValue, formatValue, todayIso } from '../liquidityUtils';
 import { useLiquiditySeries, useQeEpisodes, useQeStageHistory } from '../liquidityQueries';
 import { MAX_STAGE_LEVEL, STAGE_INFO, stageChartColor, stageStepPoints } from './qeRadarUtils';
+import { InlineError } from '../../../shared/ui/macro/States';
+import { getErrorMessage } from '../../../api';
 import styles from '../Liquidity.module.css';
 
 const HISTORY_FROM = '2007-01-01';
@@ -100,9 +102,9 @@ export function StageHistoryChart() {
         },
         {
           type: 'value', scale: true, position: 'right',
-          axisLabel: { formatter: (v: number) => formatAxisValue(v, 'bn') },
+          axisLabel: { formatter: (v: number) => formatAxisValue(v, 'bn', true) },
           splitLine: { show: false },
-          name: '十亿美元', nameTextStyle: { align: 'right' },
+          name: '美元', nameTextStyle: { align: 'right' },
         },
       ],
       dataZoom: [{ type: 'inside' }, { type: 'slider', height: 18, bottom: 10 }],
@@ -116,7 +118,7 @@ export function StageHistoryChart() {
       <p className={styles.panelNote}>
         折线为按当前阈值回算的阶段（左轴）；虚线为历史事件的第一个关键日期；右轴叠加 SOMA 总持仓。边界与官方口径可能相差几周。
       </p>
-      {history.isError ? <div className={styles.notice} data-tone="error">历史阶梯加载失败</div>
+      {history.isError ? <InlineError message={getErrorMessage(history.error, '历史阶梯加载失败')} onRetry={() => void history.refetch()} />
         : !option ? <div className={styles.notice}>加载中…</div>
         : history.data?.length === 0 ? <div className={styles.notice}>暂无历史阶梯数据（可能需要先完成全量同步）</div>
         : <EChart option={option} height={320} label="放水阶段历史" />}

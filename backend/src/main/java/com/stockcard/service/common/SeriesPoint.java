@@ -1,4 +1,4 @@
-package com.stockcard.service.liquidity;
+package com.stockcard.service.common;
 
 import java.time.LocalDate;
 

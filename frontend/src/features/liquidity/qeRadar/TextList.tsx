@@ -3,6 +3,8 @@ import type { FedTextSummary } from '../../../api';
 import { useQeText, useQeTexts } from '../liquidityQueries';
 import { formatValue } from '../liquidityUtils';
 import { categoryInfo, DOC_TYPE_LABEL, splitByHits } from './qeRadarUtils';
+import { InlineError } from '../../../shared/ui/macro/States';
+import { getErrorMessage } from '../../../api';
 import styles from '../Liquidity.module.css';
 
 function CategoryTag({ category }: { category: string }) {
@@ -11,13 +13,14 @@ function CategoryTag({ category }: { category: string }) {
 }
 
 function TextDetail({ id }: { id: number }) {
-  const { data, isLoading, isError } = useQeText(id);
+  const query = useQeText(id);
+  const { data, isLoading, isError } = query;
   const body = useMemo(
     () => (data ? splitByHits(data.body, data.hits.map(h => h.sentence)) : []),
     [data],
   );
 
-  if (isError) return <div className={styles.notice} data-tone="error">文本加载失败</div>;
+  if (isError) return <InlineError message={getErrorMessage(query.error, '文本加载失败')} onRetry={() => void query.refetch()} />;
   if (isLoading || !data) return <div className={styles.notice}>加载中…</div>;
 
   const changes = data.directiveChanges;
@@ -78,10 +81,11 @@ function TextRow({ text, expanded, onToggle }: { text: FedTextSummary; expanded:
 }
 
 export function TextList() {
-  const { data, isLoading, isError } = useQeTexts();
+  const query = useQeTexts();
+  const { data, isLoading, isError } = query;
   const [expandedId, setExpandedId] = useState<number | null>(null);
 
-  if (isError) return <div className={styles.notice} data-tone="error">联储文本加载失败</div>;
+  if (isError) return <InlineError message={getErrorMessage(query.error, '联储文本加载失败')} onRetry={() => void query.refetch()} />;
   if (isLoading || !data) return <div className={styles.notice}>加载中…</div>;
   if (data.length === 0) return <div className={styles.notice}>还没有联储文本（请到设置页同步 FEDTEXT 数据源）</div>;
 
@@ -90,6 +94,7 @@ export function TextList() {
       <p className={styles.panelNote}>
         对 FOMC 声明、实施细则等逐句匹配关键词并打分（stance &gt; 0 偏宽松，&lt; 0 偏紧缩）。会议纪要只展示命中结果，不参与评分。点击一行展开。
       </p>
+      <div className={styles.tableScroll}>
       <table className={styles.table}>
         <thead>
           <tr><th>日期</th><th>类型</th><th>标题</th><th>类别</th><th className={styles.num}>stance</th><th /></tr>
@@ -100,6 +105,7 @@ export function TextList() {
           ))}
         </tbody>
       </table>
+      </div>
     </section>
   );
 }

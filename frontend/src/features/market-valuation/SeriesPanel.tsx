@@ -1,7 +1,8 @@
 import { useMemo, type ReactNode } from 'react';
-import type { MvCatalogEntry, MvWindow } from '../../api';
-import { subtractMonths } from '../liquidity/liquidityUtils';
-import { TimeSeriesChart, type ChartEvent } from '../liquidity/charts/TimeSeriesChart';
+import { getErrorMessage, type MvCatalogEntry, type MvWindow } from '../../api';
+import { InlineError, SkeletonBlock } from '../../shared/ui/macro/States';
+import { subtractMonths } from '../../shared/utils/date';
+import { TimeSeriesChart, type ChartEvent } from '../../shared/charts/TimeSeriesChart';
 import { buildPanel, panelCodes, type PanelDef } from './mvPanels';
 import { useMvSeries } from './mvQueries';
 import { CHART_RANGES, type ChartRange } from './mvUtils';
@@ -34,27 +35,23 @@ interface Props {
   def: PanelDef;
   from: string;
   to: string;
-  window: MvWindow;
+  pctWindow: MvWindow;
   catalog: Map<string, MvCatalogEntry>;
   events: ChartEvent[];
 }
 
 /** One preset chart: fetches its own series and overlays the window statistics when the panel asks for them. */
-export function SeriesPanel({ def, from, to, window, catalog, events }: Props) {
+export function SeriesChart({ def, from, to, pctWindow, catalog, events }: Props) {
   const longRange = from < subtractMonths(to, 240);
   const codes = useMemo(() => panelCodes(def, catalog, longRange), [def, catalog, longRange]);
-  const query = useMvSeries(codes, from, to, def.statsCode ? window : undefined);
+  const query = useMvSeries(codes, from, to, def.statsCode ? pctWindow : undefined);
   const built = useMemo(
-    () => (query.data ? buildPanel(def, query.data, catalog, longRange, window) : null),
-    [def, query.data, catalog, longRange, window],
+    () => (query.data ? buildPanel(def, query.data, catalog, longRange, pctWindow) : null),
+    [def, query.data, catalog, longRange, pctWindow],
   );
 
-  return (
-    <PanelShell title={def.title} note={def.note}>
-      {query.isError ? <div className={styles.notice} data-tone="error">加载失败</div>
-        : query.isLoading || !built ? <div className={styles.notice}>加载中…</div>
-        : built.series.length === 0 ? <div className={styles.notice}>该区间内暂无数据（可能仍在初始化，或需要先配置 FRED Key）</div>
-        : <TimeSeriesChart series={built.series} markLines={built.markLines} events={events} label={def.title} />}
-    </PanelShell>
-  );
+  if (query.isError) return <InlineError message={getErrorMessage(query.error, `${def.title} 加载失败`)} onRetry={() => void query.refetch()} />;
+  if (query.isLoading || !built) return <SkeletonBlock />;
+  if (built.series.length === 0) return <div className={styles.notice}>该区间内暂无数据（可能仍在初始化，或需要先配置 FRED Key）</div>;
+  return <TimeSeriesChart series={built.series} markLines={built.markLines} events={events} label={def.title} endLabels />;
 }

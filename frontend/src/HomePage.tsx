@@ -1,8 +1,12 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
+import { useNavigate } from 'react-router';
 import { ThemePicker } from './ThemePicker';
-import type { ModuleId } from './app/modules';
-import { getConfig, saveConfig, type AppConfig, type KeySource } from './api';
-import { useQeUnreadCount } from './features/liquidity/liquidityQueries';
+import { modulePath, type ModuleId } from './app/modules';
+import { getConfig, getProxySettings, saveConfig, type AppConfig, type KeySource, type ProxySettings } from './api';
+import { ProxySettingsModal } from './features/proxy/ProxySettingsModal';
+import { proxySummary } from './features/proxy/proxyUtils';
+import { useQeUnreadAlerts, useQeUnreadCount } from './features/liquidity/liquidityQueries';
+import { useMvUnreadAlerts, useMvUnreadCount } from './features/market-valuation/mvQueries';
 
 interface Module {
   id: ModuleId;
@@ -132,7 +136,11 @@ interface HomePageProps {
   onSelectModule: (id: ModuleId) => void;
 }
 
+const LIQUIDITY_ALERTS_PATH = `${modulePath('liquidity')}?tab=qe&view=alerts`;
+const MV_ALERTS_PATH = `${modulePath('market-valuation')}?drawer=settings`;
+
 export default function HomePage({ onSelectModule }: HomePageProps) {
+  const navigate = useNavigate();
   const [showSettings, setShowSettings] = useState(false);
   const [apiKey, setApiKey] = useState('');
   const [fredKey, setFredKey] = useState('');
@@ -140,12 +148,24 @@ export default function HomePage({ onSelectModule }: HomePageProps) {
   const [apiKeySaving, setApiKeySaving] = useState(false);
   const [apiKeySaved, setApiKeySaved] = useState(false);
   const [apiKeyError, setApiKeyError] = useState('');
+  const [showProxy, setShowProxy] = useState(false);
+  const [proxyStatus, setProxyStatus] = useState<ProxySettings | null>(null);
   const settingsRef = useRef<HTMLDivElement>(null);
   // A failed request just means no badge.
   const unreadAlerts = useQeUnreadCount().data ?? 0;
+  const unreadList = useQeUnreadAlerts(unreadAlerts > 0).data ?? [];
+  // Red only when the stage itself moved; likelihood / text hits are informational.
+  const badgeSeverity = unreadList.some(a => a.alertType === 'STAGE_CHANGE') ? 'stage' : 'info';
+  const badgeTitle = unreadList.length > 0
+    ? `${unreadAlerts} 条未读放水雷达提醒，最新：${unreadList[0].title}`
+    : `${unreadAlerts} 条未读放水雷达提醒`;
+  const mvUnread = useMvUnreadCount().data ?? 0;
+  const mvLatest = useMvUnreadAlerts(mvUnread > 0).data?.[0];
+  const mvBadgeTitle = `${mvUnread} 条未读估值提醒${mvLatest ? `，最新：${mvLatest.title}` : ''}`;
 
   const loadConfig = useCallback(() => {
     getConfig().then(res => setApiKeyStatus(res.data)).catch(() => {});
+    getProxySettings().then(res => setProxyStatus(res.data)).catch(() => {});
   }, []);
 
   useEffect(() => {
@@ -280,8 +300,18 @@ export default function HomePage({ onSelectModule }: HomePageProps) {
             {apiKeySaved && <span className="home-settings-ok">✓ 已保存</span>}
             {apiKeyError && <span className="home-settings-err">{apiKeyError}</span>}
           </div>
+          <div className="home-settings-title">网络代理</div>
+          <div className="home-settings-row">
+            {proxyStatus && <span className="home-settings-hint">{proxySummary(proxyStatus)}</span>}
+            <span className="home-settings-hint">按数据源选择哪些经代理访问（如 Yahoo 在国内直连会被拒），保存后立即生效。</span>
+            <div>
+              <button className="cancel-btn" onClick={() => { setShowSettings(false); setShowProxy(true); }}>代理设置…</button>
+            </div>
+          </div>
         </div>
       )}
+
+      {showProxy && <ProxySettingsModal onClose={() => setShowProxy(false)} onSaved={setProxyStatus} />}
 
       <main className="home-main">
         <div className="home-nav">
@@ -302,8 +332,16 @@ export default function HomePage({ onSelectModule }: HomePageProps) {
                     <span className="home-nav-icon">
                       {mod.icon}
                       {mod.id === 'liquidity' && unreadAlerts > 0 && (
-                        <span className="home-nav-badge" title={`${unreadAlerts} 条未读放水雷达提醒`}>
+                        // The badge is a shortcut straight to the radar's alert list; clicking the row opens the overview.
+                        <span className="home-nav-badge" data-severity={badgeSeverity} title={`${badgeTitle}（点击查看提醒）`}
+                              onClick={e => { e.stopPropagation(); navigate(LIQUIDITY_ALERTS_PATH); }}>
                           {unreadAlerts > 99 ? '99+' : unreadAlerts}
+                        </span>
+                      )}
+                      {mod.id === 'market-valuation' && mvUnread > 0 && (
+                        <span className="home-nav-badge" data-severity="stage" title={`${mvBadgeTitle}（点击查看提醒）`}
+                              onClick={e => { e.stopPropagation(); navigate(MV_ALERTS_PATH); }}>
+                          {mvUnread > 99 ? '99+' : mvUnread}
                         </span>
                       )}
                     </span>

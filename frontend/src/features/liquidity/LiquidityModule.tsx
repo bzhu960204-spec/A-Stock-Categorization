@@ -1,29 +1,34 @@
-import { useEffect, useRef, useState } from 'react';
+import { useState } from 'react';
 import { useQueryClient } from '@tanstack/react-query';
-import { getErrorMessage, startLiquiditySync, SYNC_SOURCES, type SyncMode, type SyncSource } from '../../api';
-import { ThemePicker } from '../../ThemePicker';
+import { getErrorMessage, startLiquiditySync, type SyncMode, type SyncSource } from '../../api';
+import { useSyncWatcher } from '../../shared/hooks/useSyncWatcher';
+import { parseList, pickEnum, useQueryParams } from '../../shared/hooks/useQueryParams';
+import { MacroHeader, MacroTabBar } from '../../shared/ui/macro/MacroHeader';
+import { SettingsDrawer } from '../../shared/ui/macro/SettingsDrawer';
 import { useToast } from '../../shared/ui/feedback/useFeedback';
+import { CUSTOM_PANEL_ID } from '../../shared/charts/customSeries';
+import { liqSourceName } from './liquidityUtils';
 import {
   LIQUIDITY_KEY, useLiquidityDashboard, useLiquiditySyncStatus,
 } from './liquidityQueries';
 import { OverviewTab } from './tabs/OverviewTab';
 import { QeRadarTab } from './tabs/QeRadarTab';
-import { ScatterTab } from './tabs/ScatterTab';
+import { RADAR_VIEWS, type RadarView } from './qeRadar/qeRadarUtils';
 import { SettingsTab } from './tabs/SettingsTab';
 import { TrendsTab } from './tabs/TrendsTab';
 import { WeeklyTab } from './tabs/WeeklyTab';
+import { presetPanelFor, SCATTER_PANEL } from './trendPanels';
 import styles from './Liquidity.module.css';
 
-type TabId = 'overview' | 'qe' | 'trends' | 'scatter' | 'weekly' | 'settings';
+type TabId = 'overview' | 'qe' | 'trends' | 'weekly';
 
 const TABS: { id: TabId; label: string }[] = [
   { id: 'overview', label: '总览' },
   { id: 'qe', label: '放水雷达' },
   { id: 'trends', label: '趋势图' },
-  { id: 'scatter', label: '准备金散点' },
   { id: 'weekly', label: '周报' },
-  { id: 'settings', label: '设置' },
 ];
+const TAB_IDS = TABS.map(t => t.id);
 
 /** The "4 weeks of Fed bill purchases" card has no series of its own; its monthly totals are the closest chart. */
 const CARD_TO_SERIES: Record<string, string> = { RMP_4W: 'RMP_MONTHLY' };
@@ -35,37 +40,26 @@ interface Props {
 export default function LiquidityModule({ onGoHome }: Props) {
   const toast = useToast();
   const queryClient = useQueryClient();
-  const [tab, setTab] = useState<TabId>('overview');
-  const [trendFocus, setTrendFocus] = useState<string[]>([]);
+  const { params, update } = useQueryParams();
+  const [settingsOpen, setSettingsOpen] = useState(false);
+
+  // Old links to the removed scatter tab land on its panel in the trend page.
+  const rawTab = params.get('tab');
+  const tab = rawTab === 'scatter' ? 'trends' : pickEnum(rawTab, TAB_IDS, 'overview');
+  const radarView = pickEnum<RadarView>(params.get('view'), RADAR_VIEWS, 'radar');
+  const focusPanel = rawTab === 'scatter' ? SCATTER_PANEL.id : params.get('panel');
+  const customCodes = parseList(params.get('custom'));
 
   const dashboard = useLiquidityDashboard();
   const syncStatus = useLiquiditySyncStatus();
   const running = syncStatus.data?.running ?? false;
-  const progress = syncStatus.data?.current;
-  const progressSuffix = progress ? ` · ${progress.source}${progress.steps > 0 ? ` ${progress.step}/${progress.steps}` : ''}` : '…';
-  const wasRunning = useRef(false);
-  const lastRunSize = useRef(SYNC_SOURCES.length);
-
-  // When a sync finishes: reload every liquidity query and tell the user how it went.
-  useEffect(() => {
-    if (wasRunning.current && !running) {
-      void queryClient.invalidateQueries({ queryKey: LIQUIDITY_KEY });
-      const latestRun = (syncStatus.data?.lastLogs ?? []).slice(0, lastRunSize.current);
-      lastRunSize.current = SYNC_SOURCES.length;
-      const failed = latestRun.filter(l => l.status === 'FAILED');
-      if (failed.length > 0) {
-        const reason = failed[0].message ? `：${failed[0].message.slice(0, 80)}` : '';
-        toast.error(`同步完成，但 ${failed.map(l => l.source).join('、')} 失败${reason}（详见设置页日志）`);
-      } else toast.success('同步完成');
-    }
-    wasRunning.current = running;
-  }, [running, syncStatus.data, queryClient, toast]);
+  const { markStarted } = useSyncWatcher({ run: syncStatus.data?.run, dataKey: LIQUIDITY_KEY, sourceName: liqSourceName });
 
   async function startSync(mode: SyncMode, source?: SyncSource) {
     try {
-      await startLiquiditySync(mode, source);
-      lastRunSize.current = source ? 1 : SYNC_SOURCES.length;
-      const scope = source ? ` ${source}` : '';
+      const res = await startLiquiditySync(mode, source);
+      markStarted(res.data.runId);
+      const scope = source ? ` ${liqSourceName(source)}` : '';
       toast.info(mode === 'FULL' ? `已开始${scope}全量重建，可能需要数分钟` : `已开始${scope}增量同步`);
     } catch (err) {
       toast.error(getErrorMessage(err, '无法开始同步'));
@@ -74,52 +68,52 @@ export default function LiquidityModule({ onGoHome }: Props) {
     }
   }
 
-  function openTrend(code: string) {
-    setTrendFocus([CARD_TO_SERIES[code] ?? code]);
-    setTab('trends');
+  function reload() {
+    void queryClient.invalidateQueries({ queryKey: LIQUIDITY_KEY });
+    toast.info('已重新加载缓存数据');
   }
 
   function selectTab(id: TabId) {
-    setTrendFocus([]);
-    setTab(id);
+    update({ tab: id === 'overview' ? null : id, view: null, panel: null, custom: null, range: null });
+  }
+
+  /** A card opens the preset panel that already draws it; only indicators without one go to the custom panel. */
+  function openTrend(code: string) {
+    const series = CARD_TO_SERIES[code] ?? code;
+    const panel = presetPanelFor(series);
+    update({ tab: 'trends', view: null, panel: panel ?? CUSTOM_PANEL_ID, custom: panel ? null : series });
   }
 
   return (
     <div className="app-container">
-      <header className="glass-header">
-        <div className="header-left">
-          <button className="icon-btn" onClick={onGoHome} title="返回主页">⌂</button>
-          <h1 className="app-title">美元流动性监测</h1>
-          <span className={styles.titleEn}>LIQUIDITY MONITOR</span>
-        </div>
-        <div className="header-right">
-          <span className={styles.syncPill} data-running={running}>
-            {running ? `⟳ 同步中${progressSuffix}` : dashboard.data?.asOf ? `数据截至 ${dashboard.data.asOf}` : ''}
-          </span>
-          <button className="icon-btn" title="刷新" onClick={() => void queryClient.invalidateQueries({ queryKey: LIQUIDITY_KEY })}>↻</button>
-          <ThemePicker />
-        </div>
-      </header>
+      <MacroHeader title="美元流动性监测" titleEn="LIQUIDITY MONITOR" onGoHome={onGoHome}
+                   onOpenSettings={() => setSettingsOpen(true)} running={running} progress={syncStatus.data?.current}
+                   sourceName={liqSourceName} asOf={dashboard.data?.asOf} onReload={reload}
+                   onSync={() => void startSync('INCREMENTAL')} />
 
-      <div className={styles.tabBar}>
-        {TABS.map(t => (
-          <button key={t.id} type="button" className={styles.tab} data-active={tab === t.id} onClick={() => selectTab(t.id)}>
-            {t.label}
-          </button>
-        ))}
-      </div>
+      <MacroTabBar tabs={TABS} active={tab} onSelect={selectTab} />
 
       <div className={styles.body}>
         {tab === 'overview' && (
           <OverviewTab dashboard={dashboard.data} loading={dashboard.isLoading}
                        error={dashboard.isError ? getErrorMessage(dashboard.error, '总览加载失败') : null}
-                       onOpenTrend={openTrend} onOpenQe={() => selectTab('qe')} />
+                       onRetry={() => void dashboard.refetch()}
+                       onOpenTrend={openTrend} onOpenQe={() => selectTab('qe')}
+                       onRetrySource={source => void startSync('INCREMENTAL', source)} syncRunning={running} />
         )}
-        {tab === 'qe' && <QeRadarTab onOpenTrend={openTrend} />}
-        {tab === 'trends' && <TrendsTab key={trendFocus.join(',')} focusCodes={trendFocus} />}
-        {tab === 'scatter' && <ScatterTab />}
+        {tab === 'qe' && (
+          <QeRadarTab view={radarView} onViewChange={v => update({ view: v === 'radar' ? null : v })} onOpenTrend={openTrend} />
+        )}
+        {tab === 'trends' && (
+          <TrendsTab focusPanel={focusPanel} customCodes={customCodes}
+                     onFocusPanel={id => update({ tab: 'trends', panel: id }, { replace: true })}
+                     onCustomChange={codes => update({ custom: codes.join(',') }, { replace: true })} />
+        )}
         {tab === 'weekly' && <WeeklyTab />}
-        {tab === 'settings' && <SettingsTab fredConfigured={dashboard.data?.fredConfigured ?? false} onStartSync={startSync} />}
+
+        <SettingsDrawer open={settingsOpen} title="流动性监测 · 设置" onClose={() => setSettingsOpen(false)}>
+          <SettingsTab fredConfigured={dashboard.data?.fredConfigured ?? false} onStartSync={startSync} />
+        </SettingsDrawer>
       </div>
     </div>
   );

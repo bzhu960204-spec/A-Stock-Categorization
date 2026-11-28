@@ -64,6 +64,15 @@ class QeStageEngineTest {
     }
 
     @Test
+    void aSomaReadingOlderThanThreeWeeksIsTreatedAsMissingNotAsCurrent() {
+        QeStageEngine.StageResult stale = new In().soma13(30).at(T.plusDays(QeStageEngine.MAX_INPUT_AGE_DAYS + 1), rules());
+
+        assertThat(stale.level()).isEqualTo(1);
+        assertThat(stale.triggers()).singleElement().asString().contains("缺少 SOMA 数据");
+        assertThat(new In().soma13(30).at(T.plusDays(QeStageEngine.MAX_INPUT_AGE_DAYS), rules()).level()).isEqualTo(2);
+    }
+
+    @Test
     void qeNeedsNetGrowthOfTheBalanceSheetNotJustPurchases() {
         // MBS paydowns reinvested every month: large operations, but SOMA_13W is flat -> not QE
         assertThat(new In().soma13(0).ops(60).now().level()).isEqualTo(1);

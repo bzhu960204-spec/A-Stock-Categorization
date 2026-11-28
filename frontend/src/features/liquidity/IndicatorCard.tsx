@@ -1,5 +1,8 @@
 import type { LiquidityCard, LiquidityStatus } from '../../api';
-import { Sparkline } from './Sparkline';
+import { MetricCard, type CardAccent } from '../../shared/ui/macro/MetricCard';
+import { changeArrow, changeBasisText, changeTone } from '../../shared/utils/macroFormat';
+import { liquidityHigherIsWorse, liquidityInfo } from './indicatorDocs';
+import { Sparkline } from '../../shared/charts/Sparkline';
 import { formatChange, formatValue, STATUS_LABEL } from './liquidityUtils';
 import styles from './Liquidity.module.css';
 
@@ -7,10 +10,6 @@ interface Props {
   card: LiquidityCard;
   /** Opens the trend tab with this indicator preselected. */
   onOpen: (code: string) => void;
-  /** Overrides the status wording (the radar says 无信号 / 弱信号 / 强信号 instead of 绿 / 黄 / 红). */
-  statusLabels?: Record<LiquidityStatus, string>;
-  /** Tooltip text; defaults to the card name. */
-  description?: string | null;
 }
 
 const SPARK_COLOR: Record<LiquidityStatus, string> = {
@@ -20,37 +19,48 @@ const SPARK_COLOR: Record<LiquidityStatus, string> = {
   NONE: 'var(--text-muted)',
 };
 
-export function IndicatorCard({ card, onOpen, statusLabels = STATUS_LABEL, description }: Props) {
+const ACCENT: Record<LiquidityStatus, CardAccent> = { RED: 'red', YELLOW: 'yellow', GREEN: 'green', NONE: 'none' };
+
+/** Tooltip of the change: the comparison value, and the light change when there was one. */
+function changeTitle(card: LiquidityCard, higherIsWorse: boolean | null): string | undefined {
+  if (!card.prev) return undefined;
+  const parts = [`${card.prev.date}：${formatValue(card.prev.value, card.unit)}`];
+  if (card.prevStatus !== 'NONE' && card.prevStatus !== card.status) {
+    parts.push(`${STATUS_LABEL[card.prevStatus]} → ${STATUS_LABEL[card.status]}`);
+  }
+  const tone = changeTone(card.change, higherIsWorse);
+  if (tone !== 'neutral') parts.push(card.rule ? (tone === 'worse' ? '朝红灯方向' : '朝绿灯方向') : (tone === 'worse' ? '对流动性不利' : '对流动性有利'));
+  return parts.join(' · ');
+}
+
+export function IndicatorCard({ card, onOpen }: Props) {
   const { latest, change, status } = card;
-  const direction = change == null || change === 0 ? '' : change > 0 ? '▲' : '▼';
-  const tooltip = description ? `${card.name}：${description}` : card.name;
+  const higherIsWorse = liquidityHigherIsWorse(card);
+  const placeholder = card.needsFredKey ? '需要 FRED API Key → 去首页 ⚙ 设置' : latest ? null : '暂无数据';
 
   return (
-    <button type="button" className={styles.card} data-status={status} onClick={() => onOpen(card.code)}
-            title={`${tooltip} — 点击查看趋势图`}>
-      <div className={styles.cardHead}>
-        <span className={styles.cardName}>{card.name}</span>
-        <span className={styles.statusDot} data-status={status} title={statusLabels[status]} />
-      </div>
-
-      {card.needsFredKey ? (
-        <div className={styles.cardPlaceholder}>需要 FRED API Key → 去首页 ⚙ 设置</div>
-      ) : latest ? (
-        <>
-          <div className={styles.cardValue}>{formatValue(latest.value, card.unit)}</div>
-          <div className={styles.cardMeta}>
-            <span className={styles.cardChange} data-dir={direction}>
-              {direction} {formatChange(change, card.unit)} <span className={styles.muted}>较上周</span>
-            </span>
-            <span className={styles.muted}>{latest.date}</span>
-          </div>
-          <div className={styles.spark}>
-            <Sparkline points={card.spark} color={SPARK_COLOR[status]} />
-          </div>
-        </>
-      ) : (
-        <div className={styles.cardPlaceholder}>暂无数据</div>
-      )}
-    </button>
+    <MetricCard
+      code={card.code}
+      name={card.name}
+      accent={ACCENT[status]}
+      badges={<>
+        {card.warning && <span className={styles.cardWarning} title={card.warning} aria-label={card.warning}>⚠</span>}
+        <span className={styles.statusDot} data-status={status} title={`信号：${STATUS_LABEL[status]}`} />
+      </>}
+      info={liquidityInfo(card)}
+      placeholder={placeholder}
+      value={latest ? formatValue(latest.value, card.unit) : undefined}
+      change={change == null ? null : {
+        text: formatChange(change, card.unit),
+        arrow: changeArrow(change),
+        basis: changeBasisText(card.changeBasis),
+        tone: changeTone(change, higherIsWorse),
+        title: changeTitle(card, higherIsWorse),
+      }}
+      date={latest?.date}
+      freshness={card.freshness}
+      spark={card.spark.length > 1 ? <Sparkline points={card.spark} color={SPARK_COLOR[status]} /> : null}
+      onOpen={onOpen}
+    />
   );
 }

@@ -1,9 +1,9 @@
 import { useMemo } from 'react';
 import type { MvMarketRow, MvMarketWindowKey } from '../../../api';
-import { EChart } from '../../liquidity/charts/EChart';
-import { useChartPalette } from '../../liquidity/charts/chartPalette';
-import type { ECOption } from '../../liquidity/charts/echartsCore';
-import { formatMvValue } from '../mvUtils';
+import { EChart } from '../../../shared/charts/EChart';
+import { useChartPalette } from '../../../shared/charts/chartPalette';
+import type { ECOption } from '../../../shared/charts/echartsCore';
+import { formatMvValue } from '../mvFormat';
 
 interface Props {
   rows: MvMarketRow[];

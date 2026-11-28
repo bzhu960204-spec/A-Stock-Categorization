@@ -1,7 +1,7 @@
 package com.stockcard.service.liquidity.qe;
 
 import com.stockcard.service.liquidity.LiquidityStatus;
-import com.stockcard.service.liquidity.SeriesPoint;
+import com.stockcard.service.common.SeriesPoint;
 import com.stockcard.service.liquidity.ThresholdRule;
 
 import java.time.LocalDate;
@@ -27,6 +27,8 @@ public final class QeStageEngine {
     static final int SRF_MIN_DAYS = 2;
     /** Before 2009 repos were a routine daily operation of tens of billions, not an emergency injection. */
     static final LocalDate SRF_FIRST_DATE = LocalDate.of(2009, 1, 1);
+    /** SOMA and purchase inputs are weekly / daily; a reading older than this is treated as missing rather than current. */
+    static final int MAX_INPUT_AGE_DAYS = 21;
 
     public record StageResult(int level, LocalDate asOf, List<String> triggers, LocalDate since) {
         public String name() {
@@ -53,6 +55,21 @@ public final class QeStageEngine {
     }
 
     private QeStageEngine() {}
+
+    /** The fixed parameters above, for the read-only list in the settings (L-D8). */
+    static List<QeRadarService.EngineParam> params() {
+        return List.of(
+                new QeRadarService.EngineParam("QT_THRESHOLD_BN", "收水（L0）门槛", QT_THRESHOLD_BN, "bn",
+                        "SOMA 13 周变化 ≤ 该值判为收水；L2 的门槛则是阈值表里 SOMA_13W 的黄线"),
+                new QeRadarService.EngineParam("L3_LOOKBACK_DAYS", "紧急注入回看期", L3_LOOKBACK_DAYS, "天",
+                        "贴现窗口 / 互换 / 非证券资产的 4 周变化或 SRF 用量在该期间内触发过红线，即判为 L3"),
+                new QeRadarService.EngineParam("SRF_MIN_DAYS", "SRF 最少天数", SRF_MIN_DAYS, "天",
+                        "回看期内 SRF 用量达到红线的天数下限；季末单日使用不算紧急"),
+                new QeRadarService.EngineParam("SRF_FIRST_YEAR", "SRF 起算年份", SRF_FIRST_DATE.getYear(), "年",
+                        "此前的回购是日常公开市场操作，不计入紧急注入"),
+                new QeRadarService.EngineParam("MAX_INPUT_AGE_DAYS", "阶段输入最大数据年龄", MAX_INPUT_AGE_DAYS, "天",
+                        "SOMA 与购买数据超过该天数未更新时视为缺失"));
+    }
 
     /** Checks L4, L3, L2, L0 in that order; the first rung whose condition holds is the stage, otherwise L1. */
     public static StageResult evaluate(Inputs in, LocalDate t, Map<String, ThresholdRule> rules) {
@@ -124,7 +141,7 @@ public final class QeStageEngine {
 
     private static Double asOf(NavigableMap<LocalDate, Double> series, LocalDate date) {
         Map.Entry<LocalDate, Double> e = series.floorEntry(date);
-        return e == null ? null : e.getValue();
+        return e == null || e.getKey().isBefore(date.minusDays(MAX_INPUT_AGE_DAYS)) ? null : e.getValue();
     }
 
     private static boolean isRed(Map<String, ThresholdRule> rules, String code, double value) {

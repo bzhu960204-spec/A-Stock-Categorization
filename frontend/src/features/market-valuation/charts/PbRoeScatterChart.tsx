@@ -1,8 +1,8 @@
 import { useMemo } from 'react';
 import type { MvScatterPoint } from '../../../api';
-import { EChart } from '../../liquidity/charts/EChart';
-import { useChartPalette } from '../../liquidity/charts/chartPalette';
-import type { ECOption } from '../../liquidity/charts/echartsCore';
+import { EChart } from '../../../shared/charts/EChart';
+import { useChartPalette } from '../../../shared/charts/chartPalette';
+import type { ECOption } from '../../../shared/charts/echartsCore';
 
 interface Props {
   points: MvScatterPoint[];

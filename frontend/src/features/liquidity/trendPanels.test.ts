@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import type { LiquidityCatalogEntry, LiquiditySeriesData } from '../../api';
-import { bandWidth, buildCustomSeries, buildPanelSeries, panelCodes, PANELS } from './trendPanels';
+import { bandWidth, buildPanelSeries, panelCodes, PANELS } from './trendPanels';
 
 const entry = (code: string, unit: string, extra: Partial<LiquidityCatalogEntry> = {}): LiquidityCatalogEntry => ({
   code, name: code, unit, frequency: 'DAILY', source: 'NYFED', kind: 'RAW', group: 'RATE', description: null, ...extra,
@@ -78,18 +78,5 @@ describe('SOMA and net-liquidity preset panels', () => {
     const series = buildPanelSeries(netLiq, data, somaCatalog, []);
 
     expect(series.map(s => [s.key, s.type, s.axis])).toEqual([['NET_LIQ', undefined, 0], ['NET_LIQ_13W', 'bar', 1]]);
-  });
-});
-
-describe('buildCustomSeries', () => {
-  const data: LiquiditySeriesData = { SOFR_P99: [['2026-11-19', 3.98]], SOFR99_IORB: [['2026-11-19', 8]], TGA: [['2026-11-19', 891]] };
-
-  it('assigns axes by unit', () => {
-    const series = buildCustomSeries(['SOFR_P99', 'SOFR99_IORB'], data, catalog)!;
-    expect(series.map(s => s.axis)).toEqual([0, 1]);
-  });
-
-  it('refuses more than two units', () => {
-    expect(buildCustomSeries(['SOFR_P99', 'SOFR99_IORB', 'TGA'], data, catalog)).toBeNull();
   });
 });

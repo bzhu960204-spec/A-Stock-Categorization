@@ -12,6 +12,7 @@ import java.time.LocalDate;
 import java.util.List;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 class FactsetClientTest {
 
@@ -90,10 +91,126 @@ class FactsetClientTest {
     }
 
     @Test
-    void candidateFileNamesFollowFridayThenThursdayWithAndWithoutTheASuffix() {
+    void candidateFileNamesFollowFridayThursdayWednesdayWithAndWithoutTheASuffix() {
         assertThat(FactsetClient.candidateFileNames(LocalDate.of(2026, 11, 20))).containsExactly(
-                "EarningsInsight_112026.pdf", "EarningsInsight_112026A.pdf", "EarningsInsight_111926.pdf", "EarningsInsight_111926A.pdf");
+                "EarningsInsight_112026.pdf", "EarningsInsight_112026A.pdf", "EarningsInsight_111926.pdf", "EarningsInsight_111926A.pdf",
+                "EarningsInsight_111826.pdf", "EarningsInsight_111826A.pdf");
         assertThat(FactsetClient.dateOf("EarningsInsight_111926A.pdf")).isEqualTo(LocalDate.of(2026, 11, 19));
+    }
+
+    // ---- wordings of past years (excerpts of the real reports) ----
+
+    @Test
+    void report2017PutsCloseAndEpsInParenthesesAndTheAveragesInTheSectionText() {
+        FactsetClient.FactsetParse p = FactsetClient.parseText(MvFixtures.text("factset-2017-01-13.txt"), LocalDate.of(2017, 1, 13));
+
+        assertThat(p.ok()).isTrue();
+        assertThat(p.values()).containsEntry("FS_FWD_PE", 17.0).containsEntry("FS_FWD_PE_AVG5Y", 15.1).containsEntry("FS_FWD_PE_AVG10Y", 14.4)
+                .containsEntry("FS_EPS_G_Q", 3.2).containsEntry("FS_BEAT_EPS", 70.0);
+        assertThat(p.estimated()).isEmpty();
+    }
+
+    @Test
+    void report2017WithoutAveragesStillYieldsTheForwardPe() {
+        FactsetClient.FactsetParse p = FactsetClient.parseText(MvFixtures.text("factset-2017-03-31.txt"), LocalDate.of(2017, 3, 31));
+
+        assertThat(p.ok()).isTrue();
+        assertThat(p.values()).containsEntry("FS_FWD_PE", 17.6).containsEntry("FS_EPS_G_Q", 9.1);
+        assertThat(p.missing()).contains("FS_FWD_PE_AVG5Y", "FS_FWD_PE_AVG10Y");
+        assertThat(p.estimated()).containsExactly("FS_EPS_G_Q");
+    }
+
+    @Test
+    void report2022NamesTheCloseDateInParentheses() {
+        FactsetClient.FactsetParse p = FactsetClient.parseText(MvFixtures.text("factset-2022-06-17.txt"), LocalDate.of(2022, 6, 17));
+
+        assertThat(p.values()).containsEntry("FS_FWD_PE", 15.8).containsEntry("FS_FWD_PE_AVG5Y", 18.6).containsEntry("FS_FWD_PE_AVG10Y", 16.9)
+                .containsEntry("FS_TTM_PE", 17.0).containsEntry("FS_EPS_G_Q", 4.3).containsEntry("FS_REV_G_Q", 10.1)
+                .containsEntry("FS_TARGET", 5022.29).containsEntry("FS_CLOSE", 3666.77);
+        assertThat(p.fiscalQuarter()).isEqualTo("Q2 2022");
+        assertThat(p.estimated()).containsExactlyInAnyOrder("FS_EPS_G_Q", "FS_REV_G_Q");
+    }
+
+    @Test
+    void preSeasonReportUsesTheEstimatedGrowthAndHasNoBeatRate() {
+        FactsetClient.FactsetParse p = FactsetClient.parseText(MvFixtures.text("factset-2024-09-27.txt"), LocalDate.of(2024, 9, 27));
+
+        assertThat(p.values()).containsEntry("FS_FWD_PE", 21.6).containsEntry("FS_FWD_PE_AVG5Y", 19.5).containsEntry("FS_FWD_PE_AVG10Y", 18.0)
+                .containsEntry("FS_TTM_PE", 27.0).containsEntry("FS_EPS_G_Q", 4.6).containsEntry("FS_REV_G_Q", 4.8)
+                .containsEntry("FS_EPS_G_NY", 15.1).containsEntry("FS_REV_G_NY", 5.9);
+        assertThat(p.missing()).containsExactly("FS_BEAT_EPS");
+        assertThat(p.fiscalQuarter()).isEqualTo("Q3 2024");
+    }
+
+    @Test
+    void aReportPublishedWithoutValuationDataKeepsItsOtherFigures() {
+        FactsetClient.FactsetParse p = FactsetClient.parseText(MvFixtures.text("factset-2024-06-21.txt"), LocalDate.of(2024, 6, 21));
+
+        assertThat(p.ok()).isTrue();
+        assertThat(p.values()).doesNotContainKey("FS_FWD_PE").containsEntry("FS_EPS_G_Q", 8.8).containsEntry("FS_EPS_G_NY", 14.4);
+        assertThat(p.missing()).contains("FS_FWD_PE", "FS_TTM_PE");
+    }
+
+    @Test
+    void aPercentFiveYearAverageNearTheForwardPeIsNotTakenAsThePeAverage() {
+        String text = "The forward 12-month P/E ratio for the S&P 500 is 17.0. This P/E ratio is based on Thursday's closing price (2270.44). "
+                + "The blended earnings growth rate is 3.2%, below the 5-year average of 7.4% and the 10-year average of 6.6%.";
+
+        assertThat(FactsetClient.parseText(text, LocalDate.of(2017, 1, 13)).values())
+                .containsEntry("FS_FWD_PE", 17.0).doesNotContainKeys("FS_FWD_PE_AVG5Y", "FS_FWD_PE_AVG10Y");
+    }
+
+    // ---- outage guard ----
+
+    private static final byte[] NOT_A_PDF = "not a pdf".getBytes();
+
+    /** {@code pdfDates}: the MMddyy names that exist; every other file answers 404 (or everything does while {@code down}). */
+    private static FactsetClient clientWith(java.util.Set<String> existing, boolean[] down) {
+        MvHttp http = org.mockito.Mockito.mock(MvHttp.class);
+        org.mockito.Mockito.when(http.getBytesOrNull(org.mockito.ArgumentMatchers.any())).thenAnswer(inv -> {
+            String path = inv.getArgument(0, java.net.URI.class).getPath();
+            String name = path.substring(path.lastIndexOf('/') + 1);
+            return !down[0] && existing.contains(name) ? NOT_A_PDF : null;
+        });
+        return new FactsetClient(http);
+    }
+
+    @Test
+    void consecutiveNotFoundWeeksAreBookedWhenTheKnownReportStillLoads() {
+        FactsetClient client = clientWith(java.util.Set.of("EarningsInsight_092724.pdf"), new boolean[]{false});
+        List<FactsetClient.WeekResult> sink = new java.util.ArrayList<>();
+
+        client.fetchWeeks(List.of(LocalDate.of(2024, 8, 30), LocalDate.of(2024, 8, 23), LocalDate.of(2024, 8, 16)),
+                MvSourceClient.SyncProgress.NONE, sink::add, "EarningsInsight_092724.pdf");
+
+        assertThat(sink).extracting(FactsetClient.WeekResult::status).containsExactly("NOT_FOUND", "NOT_FOUND", "NOT_FOUND");
+    }
+
+    @Test
+    void noNewWeekIsStartedOnceTheTimeBudgetIsSpent() {
+        FactsetClient client = clientWith(java.util.Set.of("EarningsInsight_112026.pdf", "EarningsInsight_111326.pdf"), new boolean[]{false});
+        List<FactsetClient.WeekResult> sink = new java.util.ArrayList<>();
+
+        int done = client.fetchWeeks(List.of(LocalDate.of(2026, 11, 20), LocalDate.of(2026, 11, 13)), (step, total, label) -> {
+            try { Thread.sleep(120); } catch (InterruptedException e) { Thread.currentThread().interrupt(); }
+        }, sink::add, null, java.time.Duration.ofMillis(50));
+
+        assertThat(done).isEqualTo(1);
+        assertThat(sink).extracting(FactsetClient.WeekResult::weekFriday).containsExactly(LocalDate.of(2026, 11, 20));
+    }
+
+    @Test
+    void whenTheKnownReportAlso404sTheRunFailsWithoutBookingTheHeldWeeks() {
+        boolean[] down = {false};
+        FactsetClient client = clientWith(java.util.Set.of("EarningsInsight_092724.pdf", "EarningsInsight_112026.pdf"), down);
+        List<FactsetClient.WeekResult> sink = new java.util.ArrayList<>();
+        List<LocalDate> weeks = List.of(LocalDate.of(2026, 11, 20), LocalDate.of(2026, 11, 13), LocalDate.of(2026, 11, 6));
+
+        assertThatThrownBy(() -> client.fetchWeeks(weeks, (step, total, label) -> {
+            if (step == 2) down[0] = true;
+        }, sink::add, "EarningsInsight_092724.pdf")).hasMessageContaining("疑似服务器临时故障");
+
+        assertThat(sink).extracting(FactsetClient.WeekResult::weekFriday).containsExactly(LocalDate.of(2026, 11, 20));
     }
 
     @Test

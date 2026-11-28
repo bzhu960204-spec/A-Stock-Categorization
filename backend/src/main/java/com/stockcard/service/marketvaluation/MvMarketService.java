@@ -1,8 +1,10 @@
 package com.stockcard.service.marketvaluation;
 
-import com.stockcard.service.liquidity.SeriesPoint;
+import com.stockcard.service.common.MarketDates;
+import com.stockcard.service.common.SeriesPoint;
 import org.springframework.stereotype.Service;
 
+import java.time.Clock;
 import java.time.LocalDate;
 import java.util.ArrayList;
 import java.util.LinkedHashMap;
@@ -24,8 +26,11 @@ public class MvMarketService {
 
     private final MvCalcService calc;
 
-    public MvMarketService(MvCalcService calc) {
+    private final Clock clock;
+
+    public MvMarketService(MvCalcService calc, Clock clock) {
         this.calc = calc;
+        this.clock = clock;
     }
 
     /** z-score wording shared with worldperatio. */
@@ -76,7 +81,7 @@ public class MvMarketService {
             if (p != null) out.add(new ScatterPoint(r.date(), r.value(), p, era(r.date())));
         }
         SeriesPoint latestRoe = MvCalcService.last(roe);
-        SeriesPoint latestPb = MvCalcService.last(session.get("SPX_PB_D", LocalDate.now().minusDays(400)));
+        SeriesPoint latestPb = MvCalcService.last(session.get("SPX_PB_D", MarketDates.today(clock).minusDays(400)));
         if (latestRoe != null && latestPb != null) out.add(new ScatterPoint(latestPb.date(), latestRoe.value(), latestPb.value(), "LATEST"));
         return out;
     }
