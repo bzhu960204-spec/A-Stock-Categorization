@@ -1,26 +1,13 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
-import { earningsRefreshStreamUrl, getEarningsCalendar, getEarningsNote, saveEarningsNote } from '../../api';
+import { earningsRefreshStreamUrl, getEarningsNote, saveEarningsNote } from '../../api';
 import { toEditorHtml } from '../../shared/markdown';
 import { normalizeCalendar } from './earningsUtils';
+import { CALENDAR_KEY, EARNINGS_KEY } from './earningsCalendarQuery';
 
-const EARNINGS_KEY = ['earnings-calendar'] as const;
-const CALENDAR_KEY = [...EARNINGS_KEY, 'calendar'] as const;
+export { useEarningsCalendar } from './earningsCalendarQuery';
+
 const noteKey = (ticker: string, date: string) => [...EARNINGS_KEY, 'note', ticker, date] as const;
-
-export function useEarningsCalendar() {
-  const query = useQuery({
-    queryKey: CALENDAR_KEY,
-    queryFn: async ({ signal }) => normalizeCalendar((await getEarningsCalendar(signal)).data),
-  });
-  return {
-    data: query.data,
-    loading: query.isPending,
-    refreshing: query.isFetching,
-    error: query.error,
-    refetch: query.refetch,
-  };
-}
 
 /** The note as editor HTML; legacy Markdown notes are converted. A missing note is empty. */
 export function useEarningsNote(ticker: string, date: string) {

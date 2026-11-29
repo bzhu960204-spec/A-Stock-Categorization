@@ -17,6 +17,7 @@ import { ProxySettingsModal } from './features/proxy/ProxySettingsModal';
 import { proxySummary } from './features/proxy/proxyUtils';
 import { useQeUnreadAlerts, useQeUnreadCount } from './features/liquidity/liquidityQueries';
 import { useMvUnreadAlerts, useMvUnreadCount } from './features/market-valuation/mvQueries';
+import { RemindersCard } from './features/reminders/RemindersCard';
 import styles from './Home.module.css';
 
 interface HomePageProps {
@@ -263,6 +264,7 @@ export default function HomePage({ onSelectModule }: HomePageProps) {
 
       <main className={styles.main}>
         <div className={styles.nav}>
+          <RemindersCard />
           {MODULE_GROUPS.map(group => (
             <div key={group.groupLabelEn} className={styles.navGroup}>
               <div className={styles.navGroupHeader}>

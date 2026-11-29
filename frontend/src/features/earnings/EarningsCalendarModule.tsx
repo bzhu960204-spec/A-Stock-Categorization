@@ -1,5 +1,6 @@
-import { useMemo, useState } from 'react';
+import { useCallback, useMemo, useState } from 'react';
 import { getErrorMessage } from '../../api';
+import { DATE_PARAM, useConsumeParam } from '../search/useOpenFromUrl';
 import {
   MONTHS_CN,
   filterBySector,
@@ -38,6 +39,17 @@ export default function EarningsCalendarModule({ onGoHome }: EarningsCalendarMod
     setAutoSelected(true);
     setSelectedDate(nearestUpcomingDate(calendarQuery.data.calendar, now));
   }
+
+  // Home page reminders: ?date=YYYY-MM-DD shows that month with the day selected (instead of the nearest date).
+  const showDate = useCallback((value: string) => {
+    const m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(value);
+    if (!m) return;
+    setView({ year: Number(m[1]), month: Number(m[2]) - 1 });
+    setSelectedDate(value);
+    setSectors(new Set());
+    setAutoSelected(true);
+  }, []);
+  useConsumeParam(DATE_PARAM, showDate);
 
   const { year, month } = view;
   const today = toDateStr(now.getFullYear(), now.getMonth(), now.getDate());
