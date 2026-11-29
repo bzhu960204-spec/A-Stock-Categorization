@@ -115,7 +115,8 @@
 ### D2c 🟠 停止应用的方式会丢失最近的写入（D2b 时发现，未修）
 - 现象：`stop-dev.ps1` 与 `start-dev.ps1 -StopExisting` 用 `Stop-Process -Force` 结束后端，H2 没有机会正常关闭。在真实库副本上模拟：每秒提交一次，共 20 次，空闲 20 秒后强制结束进程，重新打开后只剩 **13/20** 次提交（最后约 7 秒到 27 秒前的提交丢失）。断电、蓝屏、任务管理器结束进程同理。
 - 另外，`stop-dev.ps1` 默认结束 5173 和 **8080** 端口上的进程，而 dev 后端在 8085；这台机器上的 8080 是另一个项目（AI Knowledge Vault），执行后会误杀它，dev 后端反而不会停止。
-- 建议：后端增加仅本机可用的优雅关闭方式（如 `POST /api/admin/shutdown` 调用 `SpringApplication.exit`，或在启动脚本中改用能触发关闭钩子的方式），停止脚本先请求优雅关闭、超时后才强制结束；端口改为 8085。在此之前，请在 dev 后端的控制台窗口按 Ctrl+C 停止（会执行关闭钩子，正常关闭数据库）。
+- 建议：后端增加仅本机可用的优雅关闭方式（如 `POST /api/admin/shutdown` 调用 `SpringApplication.exit`，或在启动脚本中改用能触发关闭钩子的方式），停止脚本先请求优雅关闭、超时后才强制结束；端口改为 8085。
+- 2026-11-29：✅ 已完成（详见第 11 节「D2c」）。**更正**：D2b 记录中「在 dev 后端控制台按 Ctrl+C 可正常关闭」的说法不对——旧的 `start-dev.ps1` 在后台作业中运行后端，Ctrl+C 只结束日志输出，随后 `Stop-Job -Force` 强制结束作业，实测仍丢失 1 条已确认的写入。修复后，Ctrl+C 与 `stop-dev.ps1` 都会正常关闭后端。
 
 ### D4 ⚪ 删除级联靠手工维护
 - 位置：[StockService.delete](../../backend/src/main/java/com/stockcard/service/StockService.java)
@@ -363,7 +364,7 @@
 | 7a | B11 | `RestTemplate` → `RestClient`（2026-11-29：✅ 完成，编译不再有 removal 警告） | ⚠ |
 | 8 | E5 | 代码风格工具（2026-11-29：✅ 完成，Spotless + Prettier，CI 检查格式） | ⚠ |
 | 9 | F7 / E4 | OpenAPI 文档与类型生成（2026-11-29：✅ Swagger 文档；🔄 类型生成：技术周期、Idea、交易已改用生成类型） | ⚠ |
-| 按需 | B3 / D3 / D2b / D2c / 第 8 节 | 重复模块抽象（2026-11-29：✅ B3 完成）、附件落盘（2026-11-29：✅ D3 完成，V11）、在线备份一致性（2026-11-29：✅ D2b 完成）、正常关闭应用（D2c，D2b 时发现）、产品功能。确定的顺序：B3 → F7（Idea + 交易一起改用生成类型，2026-11-29：✅ 完成）→ D3 → D2b → D2c（建议）→ 第 8 节 | 无影响（F7 改 `api.ts` 需按 1.1 节验收，已验收；D3 涉及 Flyway 与备份服务，已按 1.1 节验收；导入导出需包含宏观数据） |
+| 按需 | B3 / D3 / D2b / D2c / 第 8 节 | 重复模块抽象（2026-11-29：✅ B3 完成）、附件落盘（2026-11-29：✅ D3 完成，V11）、在线备份一致性（2026-11-29：✅ D2b 完成）、正常关闭应用（2026-11-29：✅ D2c 完成）、产品功能。确定的顺序：B3 → F7（Idea + 交易一起改用生成类型，2026-11-29：✅ 完成）→ D3 → D2b → D2c → 第 8 节 | 无影响（F7 改 `api.ts` 需按 1.1 节验收，已验收；D3 涉及 Flyway 与备份服务，已按 1.1 节验收；导入导出需包含宏观数据） |
 
 ---
 
@@ -378,7 +379,7 @@
 | D1 | Flyway 迁移 | 🟠 | 2 | ✅ V1 基线 + V2；已用真实库副本验证 |
 | D2 | 数据库备份 | 🟠 | 1 | ✅（D3 起同时打包附件文件；新增 `restore-db.cmd`） |
 | D2b | 在线备份一致性 | 🟠 | 4 | ✅ 在线备份改为一个 SERIALIZABLE 快照内的 `SCRIPT` 导出（`stockdb.sql` + `backup-info.properties` + `files/`）；`restore-db` 支持两种格式，失败时把原有数据放回 |
-| D2c | 正常关闭应用 | 🟠 | 4 | ⬜ 停止脚本强制结束进程，可能丢失最近的写入；`stop-dev.ps1` 端口有误（见第 3 节） |
+| D2c | 正常关闭应用 | 🟠 | 4 | ✅ `POST /api/admin/shutdown`（仅本机）；`stop-dev.ps1` / `start-dev.ps1`（含 Ctrl+C）先请求正常关闭，超时才强制结束；端口改为 8085 / 5173，不再误杀其他程序 |
 | D3 | 二进制内容存储优化 | 🟡 | 4 | ✅ Idea 附件落盘到 `data/files/`（V11 迁移存量，逐字节核对）；接口不变；图片仍在库中 |
 | D4 | 删除级联 | ⚪ | 2 | ✅ V10 外键 `ON DELETE CASCADE` + `SchemaForeignKeysTest` 防遗漏 |
 | B1 | 分层规整 | 🟠 | 2 | ✅ |
@@ -400,7 +401,7 @@
 | F7 | OpenAPI 类型生成 | 🟡 | 4 | 🔄 管线已建立（`OpenApiContractTest` → `openapi.json` → `npm run gen:api` → `schema.d.ts`，CI 检查）；技术周期、Idea（含附件 / 评论）、交易已改用生成类型，其余模块待迁移（宏观模块保持手写） |
 | F8 | 图片统一上传 + 收紧请求体上限 | 🟡 | 3 | ✅ 含存量迁移 V3；JSON 10MB / 上传 20MB |
 | F10 | 编辑器升级（计划外） | 🟡 | 3 | ✅ 表格 / 公式 / 可调图片 / 粘贴模式与修复菜单 |
-| T1 | 后端测试 | 🔴 | 1 | ✅ 486 个测试（含宏观模块；持续补充。2026-11-29 核对：B9 前 main 实为 444 个，B9 两步共新增 8 个，B11 新增 4 个，F7 / E4 新增 4 个，B3 新增 12 个，F7 Idea / 交易新增 1 个，D3 新增 12 个，D2b 新增 1 个（另有 1 个改写）） |
+| T1 | 后端测试 | 🔴 | 1 | ✅ 489 个测试（含宏观模块；持续补充。2026-11-29 核对：B9 前 main 实为 444 个，B9 两步共新增 8 个，B11 新增 4 个，F7 / E4 新增 4 个，B3 新增 12 个，F7 Idea / 交易新增 1 个，D3 新增 12 个，D2b 新增 1 个（另有 1 个改写），D2c 新增 3 个） |
 | T2 | 前端测试 | 🟠 | 1 | ✅ 256 个测试（含 hook / 组件测试，jsdom） |
 | T3 | CI | 🟠 | 1 | ✅ GitHub Actions + Dependabot |
 | E1 | README 重写 | 🟡 | 4 | ✅ 简介 + 模块总览 + 快速开始；长篇说明迁到 `docs/`（428 → 约 140 行） |
@@ -1141,3 +1142,45 @@ PDFBox 3.0.5、POI 5.4.1 为自管版本，未动。前端无改动。
 ### 2026-11-29 · 合并 D2b 到 main
 
 合并前运行 `backup-db.cmd`（dev 在线备份，此时仍是旧的 `BACKUP TO` 方式，`stockdb-20261129-171945.zip`）。D2b 没有迁移、不改数据，不需要离线备份作为回滚基准。`fix/d2b-consistent-online-backup` 以快进方式合并到 main（`44ecb12`），无新增依赖；dev 后端热重启后，再次运行 `backup-db.cmd`，生成新格式的 `stockdb-20261129-172048.zip`（10.6 MB），内含 `stockdb.sql`、`backup-info.properties`（`schemaVersion=11`、`h2Version=2.5.252`）与 `files/`（1 个附件）。用 `restore-db` 把它恢复到临时目录：库结构版本、未归档 Idea（79 条，最大 id 579）、股票 118 只、流动性 / 估值的观测值（88,211 / 124,636 行）与最近的同步记录，都与在线状态一致。合并前那份旧格式备份这次同样完整：dev 在 D3 合并时重启过，此后没有新的写入。临时目录已删除。main 未推送。下一步：D2c。
+
+### 2026-11-29 · D2c：正常关闭应用
+
+分支 `fix/d2c-graceful-shutdown`，基于 main（`bdc40aa`）。不推送、不合并。在 `%TEMP%\wt-d2c` 的 git worktree 中进行，dev 进程与主工作区不受影响。
+
+| 编号 | 改动 | 涉及文件 |
+|------|------|----------|
+| D2c（后端） | `POST /api/admin/shutdown`：只接受本机请求（来源为回环地址且不带 `X-Forwarded-For`，否则返回 403 与 JSON 消息），返回 202 与进程号 `pid`；随后在单独线程中延迟 300 ms（让响应先发出），调用 `SpringApplication.exit` 关闭 Spring 上下文与连接池（H2 随之正常关闭数据库），再退出 JVM。重复请求返回「已在关闭中」，不会再次触发关闭 | `service/AppShutdown.java`、`controller/ShutdownController.java`（新） |
+| D2c（`stop-dev.ps1`） | 默认端口改为 8085 / 5173（原为 5173 / **8080**），可用 `-BackendPort` / `-FrontendPort` 指定。后端：请求关闭，等待该 `pid` 退出（`-TimeoutSec`，默认 30 秒），超时才 `Stop-Process -Force` 并打印警告；端口上的程序不响应这个请求时（不是本应用），提示后保持运行。前端：只结束 `node` 进程，其他程序保持运行。也可以用来停止 prod（`-BackendPort 8080 -FrontendPort 0`） | `stop-dev.ps1` |
+| D2c（`start-dev.ps1`） | `-StopExisting` 改为调用 `stop-dev.ps1`。窗口中按 Ctrl+C 后的 `finally`：先调用 `stop-dev.ps1` 正常关闭后端与 Vite，再清理后台作业（原来直接 `Stop-Job -Force`）。提示语改为「按 Ctrl+C 停止两个服务」 | `start-dev.ps1` |
+| 文档 | README「快速开始」说明两种停止方式与不要强制结束进程的原因；第 3 节 D2c 更正 D2b 中关于 Ctrl+C 的错误说法 | `README.md`、本文档 |
+| 测试 | `ShutdownControllerTest`（3 例：本机请求返回 202 与 pid、局域网地址或带 `X-Forwarded-For` 时返回 403 且不触发关闭、重复请求） | `ShutdownControllerTest.java`（新） |
+
+**行为变化**：
+1. 新接口 `POST /api/admin/shutdown`（各 profile 都有，只接受本机请求）。注意：`start-dev -Lan` 模式下，Vite 代理以 127.0.0.1 的身份转发 `/api`，所以局域网设备可以通过代理调用这个接口——与 `-Lan` 下其他接口（包括删除）对局域网开放的情况相同。
+2. `stop-dev.ps1` 默认操作 8085 / 5173，不再结束 8080 上的程序，也不会结束端口上的非本应用程序。
+3. dev 窗口中按 Ctrl+C 会正常关闭后端，并停止 Vite。
+4. 没有新增依赖，没有迁移，前端未改。
+
+**宏观模块**：无改动，不涉及 1.1 节的共享点。
+
+**验证**：
+- `mvn verify`：489/489（486 + 3），Spotless 通过。前端（未改，仍全量跑）：`format:check`、`lint`、`tsc -b`、`npm test` 256/256、`build` 通过。
+- **端到端**（worktree 中真实运行 `start-dev.ps1`，后端 18085 / Vite 15173，使用 D2b 合并后的新格式备份 `stockdb-20261129-172048.zip` 经 `restore-db` 恢复出的数据，通过环境变量关闭定时同步与自动备份，在单独的控制台窗口中运行；写入方每 200 ms 新建一条 Idea，并记录 API 确认的条数；停止后用 H2 打开数据库计数）：
+
+  | 场景 | 已确认 | 库中 | 进程 |
+  |------|--------|------|------|
+  | 旧 `start-dev.ps1`（main），写入中按 Ctrl+C（向该控制台发送真实的 CTRL_C_EVENT） | 88 | **87** | 后端结束，Vite 在窗口退出前一直在运行 |
+  | 新脚本，另一个窗口运行 `stop-dev.ps1` | 45 | 45 | 后端约 7 秒内正常退出，Vite 结束，`start-dev` 窗口自行退出，无残留进程 |
+  | 新脚本，写入中按 Ctrl+C | 42 | 42 | 同上 |
+  | prod 方式（`java -jar` 在前台），写入中按 Ctrl+C | 37 | 37 | 正常退出（JVM 自身的关闭钩子；`start-prod.ps1` 未修改） |
+
+  每个场景只跑了一次；旧脚本丢失的 1 条是单次观察结果。
+- **不误杀**：8080 风格的「其他程序」用 Python HTTP 服务模拟，放在后端端口时返回 501，被识别为非本应用并保持运行；放在前端端口时因不是 `node` 进程，也保持运行；端口上没有程序时只给出提示。
+- **超时兜底**：模拟一个接受关闭请求、但其 `pid` 对应进程不会退出的「后端」，`-TimeoutSec 3` 到期后打印警告并强制结束该进程。
+- 所有测试进程、临时数据与模拟脚本均已清除。未触碰 dev 进程（8085 / 5173）、8080 上的其他项目、`backend/data` 与 `target/` 下的 jar。
+
+**注意**：
+1. 合并后，当前运行的 dev 后端会经 DevTools 热重启后加载新接口。**之后再停止 dev**：在 dev 窗口按 Ctrl+C，或运行 `.\stop-dev.ps1`。当前这个 dev 窗口是由旧的 `start-dev.ps1` 启动的，旧脚本已在内存中，按 Ctrl+C 仍会走旧的强制结束流程；这次请改用 `.\stop-dev.ps1`。
+2. 合并前请运行 `backup-db.cmd`（已是 D2b 的新格式在线备份，可靠）。
+
+**D2c 完成。下一步**：第 8 节——数据导入导出（动手前先给出范围与格式方案）。
