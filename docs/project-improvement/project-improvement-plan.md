@@ -62,7 +62,7 @@
 | B9 升级 Spring Boot / Flyway | ⚠ 影响最大：HTTP 客户端默认实现、超时 API、代理、Flyway V4–V9 | 独立分支；全量 `mvn test` + `LiquidityLiveCanaryTest`；在数据库副本上两个模块各跑一次同步；手动打开两个页面检查（2026-11-29：✅ 已升到 3.5.16，再升到 4.2.0，两次均按此验收；新增 `HttpClientConfigTest` 用真实 socket 守住三个 `RestTemplate` 的超时与按主机走代理；B11 迁移到 `RestClient` 后同样按此验收） |
 | F7 / E4 OpenAPI | ⚠ 生成类型与手写类型在可空 / 枚举 / Map 上可能不一致，修编译错误时可能改到逻辑 | 先只引入 Swagger 文档；类型生成先在其他模块试点，不替换 Liquidity / Mv 类型（2026-11-29：✅ 已按此完成——Swagger 仅 dev 开启，试点为技术周期，宏观模块接口响应对比无变化；Idea / 交易迁移同样按此验收，宏观接口与 schema 对比无变化；其余业务模块迁移时 `MarketEvent` 改为生成类型，宏观趋势图只读取其中非空的 `eventDate` / `title`，宏观代码未改，两个模块各 Tab 与 main 对比一致） |
 | E5 Prettier / Spotless | 不改变逻辑，但全量格式化会与进行中的宏观开发冲突、破坏 `git blame` | 宏观模块无进行中改动时单独一次提交，并加入 `.git-blame-ignore-revs`（2026-11-29：✅ 已按此完成，`88d7742`） |
-| 新增 Flyway 迁移（D4 等） | ⚠ 与宏观计划**版本号冲突会导致应用无法启动** | 新增前查看当前最大版本号（目前 V11：V10 为 D4，V11 为 D3 的 Java 迁移 `db/migration/V11__Move_idea_attachments_to_files`；宏观计划下一个迁移请用 V12 起） |
+| 新增 Flyway 迁移（D4 等） | ⚠ 与宏观计划**版本号冲突会导致应用无法启动** | 新增前查看当前最大版本号（目前 V12：V10 为 D4，V11 为 D3 的 Java 迁移 `db/migration/V11__Move_idea_attachments_to_files`，V12 为 D3b 的 Java 迁移 `db/migration/V12__Move_stock_images_to_files`；宏观计划下一个迁移请用 V13 起） |
 | 第 8 节数据导入导出 | 正面 | 应包含宏观模块中手动维护的数据（手动序列、阈值、周报快照、告警规则）（2026-11-29：✅ 导出已包含，另含手动录入的 FactSet 远期 PE；只读取这些表，不改宏观代码） |
 
 **通用验收（凡触及上表共享点的改动）**：`mvn test`、`npm test`、`npm run lint`、`npm run build` 全部通过，并手动打开 `/liquidity`、`/market-valuation` 的每个 Tab 及设置面板，确认无控制台错误、样式与图表配色正常。
@@ -105,6 +105,7 @@
 - 影响：库文件膨胀、备份变慢、`findAll` 类查询加载大字段。
 - 建议：短期统一走 `/api/images`（F8）；中期可考虑把附件落到文件系统 `data/files/`，库里只存路径。
 - 2026-11-29：✅ 附件已落盘（详见第 11 节「D3」）。附件存放在 `app.files.dir`（默认 `./data/files`，即 `backend/data/files/`），库中只保存相对路径 `storage_path`；V11 迁移存量数据；备份 zip 同时包含 `files/`，新增 `restore-db.cmd`。图片（`stock_images`）仍存于库中（按约定本次不做）。
+- 2026-11-29：✅ 图片也已落盘（D3b，详见第 11 节「D3b：图片落盘」）：文件在 `data/files/images/`，`stock_images` 只保存类型与 `storage_path`；V12 迁移存量（21 张，7.6 MB，逐字节核对）；`/api/images` 接口不变，备份 / 恢复脚本无需改动。至此库中已无 BLOB 列（导出遇到新的二进制列会直接报错，提醒补导出规则）。
 
 ### D2b 🟠 在线备份可能缺少最近的修改（D3 冒烟时发现，main 上已存在）
 - 现象：H2 `BACKUP TO`（自动备份与 `backup-db.cmd` 在线模式都用它）在大库上会得到**过时**的快照。在真实库（43 MB）的副本上测试：插入后约 1 秒备份，15 次中 7 次、另一轮 12 次中 11 次缺少最近的提交，最早丢失的提交在备份前 42.6 秒；先执行 `CHECKPOINT` / `CHECKPOINT SYNC` 无改善（6/15、5/15）。小库（几十 KB）不出现。推测原因：新数据写在文件中间的空闲空间里，而文件头只是定期更新，所以拷贝出来的文件只能打开到上次更新文件头时的状态。
@@ -365,7 +366,7 @@
 | 7a | B11 | `RestTemplate` → `RestClient`（2026-11-29：✅ 完成，编译不再有 removal 警告） | ⚠ |
 | 8 | E5 | 代码风格工具（2026-11-29：✅ 完成，Spotless + Prettier，CI 检查格式） | ⚠ |
 | 9 | F7 / E4 | OpenAPI 文档与类型生成（2026-11-29：✅ Swagger 文档；✅ 类型生成：除宏观模块与少数基础设施接口外，全部业务模块已改用生成类型） | ⚠ |
-| 按需 | B3 / D3 / D2b / D2c / 第 8 节 | 重复模块抽象（2026-11-29：✅ B3 完成）、附件落盘（2026-11-29：✅ D3 完成，V11）、在线备份一致性（2026-11-29：✅ D2b 完成）、正常关闭应用（2026-11-29：✅ D2c 完成）、产品功能（2026-11-29：✅ 第 8 节第 2 项的导出部分完成；✅ 第 1 项全局搜索 Ctrl+K 完成）、F7 其余模块改用生成类型（2026-11-29：✅ 完成）。确定的顺序：B3 → F7（Idea + 交易一起改用生成类型，2026-11-29：✅ 完成）→ D3 → D2b → D2c → 第 8 节 | 无影响（F7 改 `api.ts` 需按 1.1 节验收，已验收；D3 涉及 Flyway 与备份服务，已按 1.1 节验收；导入导出需包含宏观数据） |
+| 按需 | B3 / D3 / D2b / D2c / 第 8 节 | 重复模块抽象（2026-11-29：✅ B3 完成）、附件落盘（2026-11-29：✅ D3 完成，V11；✅ 图片落盘 D3b 完成，V12）、在线备份一致性（2026-11-29：✅ D2b 完成）、正常关闭应用（2026-11-29：✅ D2c 完成）、产品功能（2026-11-29：✅ 第 8 节第 2 项的导出部分完成；✅ 第 1 项全局搜索 Ctrl+K 完成）、F7 其余模块改用生成类型（2026-11-29：✅ 完成）。确定的顺序：B3 → F7（Idea + 交易一起改用生成类型，2026-11-29：✅ 完成）→ D3 → D2b → D2c → 第 8 节 | 无影响（F7 改 `api.ts` 需按 1.1 节验收，已验收；D3 涉及 Flyway 与备份服务，已按 1.1 节验收；导入导出需包含宏观数据） |
 
 ---
 
@@ -381,7 +382,7 @@
 | D2 | 数据库备份 | 🟠 | 1 | ✅（D3 起同时打包附件文件；新增 `restore-db.cmd`） |
 | D2b | 在线备份一致性 | 🟠 | 4 | ✅ 在线备份改为一个 SERIALIZABLE 快照内的 `SCRIPT` 导出（`stockdb.sql` + `backup-info.properties` + `files/`）；`restore-db` 支持两种格式，失败时把原有数据放回 |
 | D2c | 正常关闭应用 | 🟠 | 4 | ✅ `POST /api/admin/shutdown`（仅本机）；`stop-dev.ps1` / `start-dev.ps1`（含 Ctrl+C）先请求正常关闭，超时才强制结束；端口改为 8085 / 5173，不再误杀其他程序 |
-| D3 | 二进制内容存储优化 | 🟡 | 4 | ✅ Idea 附件落盘到 `data/files/`（V11 迁移存量，逐字节核对）；接口不变；图片仍在库中 |
+| D3 | 二进制内容存储优化 | 🟡 | 4 | ✅ Idea 附件落盘到 `data/files/`（V11 迁移存量，逐字节核对）；图片落盘到 `data/files/images/`（D3b，V12）；接口不变，库中已无 BLOB 列 |
 | D4 | 删除级联 | ⚪ | 2 | ✅ V10 外键 `ON DELETE CASCADE` + `SchemaForeignKeysTest` 防遗漏 |
 | B1 | 分层规整 | 🟠 | 2 | ✅ |
 | B2 | DTO + 校验 | 🟠 | 2 | ✅ 股票 / 分类 / 文档 / 财报 / 估值 / Idea / 交易 / 研报 / 产业链 / 日历 / 技术周期 |
@@ -402,7 +403,7 @@
 | F7 | OpenAPI 类型生成 | 🟡 | 4 | ✅ 管线（`OpenApiContractTest` → `openapi.json` → `npm run gen:api` → `schema.d.ts`，CI 检查）；技术周期、Idea（含附件 / 评论）、交易、全局搜索、股票 / 分类 / 文档 / 时间线、个股财报、产业链、研报、市场日历、估值快照、财报日历均已改用生成类型。保持手写：宏观模块、`/api/lookup`、基础设施接口、财报日历 SSE 事件 |
 | F8 | 图片统一上传 + 收紧请求体上限 | 🟡 | 3 | ✅ 含存量迁移 V3；JSON 10MB / 上传 20MB |
 | F10 | 编辑器升级（计划外） | 🟡 | 3 | ✅ 表格 / 公式 / 可调图片 / 粘贴模式与修复菜单 |
-| T1 | 后端测试 | 🔴 | 1 | ✅ 501 个测试（含宏观模块；持续补充。2026-11-29 核对：B9 前 main 实为 444 个，B9 两步共新增 8 个，B11 新增 4 个，F7 / E4 新增 4 个，B3 新增 12 个，F7 Idea / 交易新增 1 个，D3 新增 12 个，D2b 新增 1 个（另有 1 个改写），D2c 新增 3 个，第 8 节导出新增 3 个，全局搜索新增 7 个，F7 其余模块新增 2 个） |
+| T1 | 后端测试 | 🔴 | 1 | ✅ 507 个测试（含宏观模块；持续补充。2026-11-29 核对：B9 前 main 实为 444 个，B9 两步共新增 8 个，B11 新增 4 个，F7 / E4 新增 4 个，B3 新增 12 个，F7 Idea / 交易新增 1 个，D3 新增 12 个，D2b 新增 1 个（另有 1 个改写），D2c 新增 3 个，第 8 节导出新增 3 个，全局搜索新增 7 个，F7 其余模块新增 2 个，D3b 新增 6 个） |
 | T2 | 前端测试 | 🟠 | 1 | ✅ 268 个测试（含 hook / 组件测试，jsdom；全局搜索新增 12 个） |
 | T3 | CI | 🟠 | 1 | ✅ GitHub Actions + Dependabot |
 | E1 | README 重写 | 🟡 | 4 | ✅ 简介 + 模块总览 + 快速开始；长篇说明迁到 `docs/`（428 → 约 140 行） |
@@ -1316,3 +1317,47 @@ PDFBox 3.0.5、POI 5.4.1 为自管版本，未动。前端无改动。
 ### 2026-11-29 · 合并 F7（其余模块）到 main
 
 合并前运行 `backup-db.cmd`（dev 在线备份 `stockdb-20261129-211838.zip`，10.3 MB；本项不涉及迁移或数据改动，在线备份即可作为回滚基准）。`feat/f7-remaining-types` 以快进方式合并到 main（`de19b6d`），无新增 Maven / npm 依赖；已删除 worktree（`%TEMP%\wt-f7b`）与分支。dev 后端经 DevTools 热重启，之后 `/api/stocks`、`/api/valuations/companies`、`/api/earnings-calendar/calendar`、`/api/market-events/range`、`/api/research/sectors`、`/api/liquidity/dashboard`、`/api/search` 均返回 200，`/v3/api-docs` 中已出现 `ValuationSnapshotRequest` 等新 schema。前端由 Vite 热更新。main 未推送。
+
+### 2026-11-29 · D3b：图片落盘（`stock_images` 改为文件存储）
+
+分支 `feat/d3b-images-to-files`，基于 main（`773a8e4`）。不推送、不合并。在 `%TEMP%\wt-img` 的 git worktree 中进行。影响清单与方案事先给你确认过。
+
+**现状**（最新备份 `stockdb-20261129-211838.zip`）：`stock_images` 有 21 张图片（19 张 PNG、2 张 JPEG），共 7.6 MB，最大 1.6 MB；没有删除接口。
+
+| 编号 | 改动 | 涉及文件 |
+|------|------|----------|
+| D3b（存储） | `AttachmentStorage` 新增 `storeImage()`，文件写到 `app.files.dir/images/<uuid>`（与附件共用同一套写入：先写 `.tmp`，再原子改名）。`ImageService.save` 先写文件再插入行，插入失败时删除刚写的文件；`get` 从文件读字节，文件缺失时记录错误日志并返回空（接口返回 404，与附件一致）。`StockImage` 的 `data`（BLOB）改为 `storagePath` | `AttachmentStorage.java`、`ImageService.java`、`ImageController.java`、`entity/StockImage.java` |
+| D3b（迁移 V12） | `V12__Move_stock_images_to_files`（Java 迁移，做法与 V11 相同）：先把每张图片写出去，并回读核对长度和 SHA-256，**全部通过后**才加列 `storage_path`、回填路径、设为 NOT NULL、删除 `data` 列。H2 的 DDL 会立即提交，所以任何一步失败时表结构都不变，BLOB 仍在库中。文件名由行 id 确定（`UUID.nameUUIDFromBytes("stock-image-<id>")`），重跑时覆盖，不会留下重复文件。表为空时不需要文件目录 | `db/migration/V12__Move_stock_images_to_files.java`（新） |
+| 导出 | `stock_images` 的字节改为从文件读取，zip 中仍为 `images/<id>.<ext>`，阅读副本中的图片链接不变；`stock_images.json` 每行仍有 `file`，另外多一列 `storage_path`。文件缺失时跳过并记录警告（与附件相同）。现在库中已无 BLOB 列，遇到任何二进制列都会直接报错，提醒补导出规则 | `export/DataExportService.java` |
+| 备份 / 恢复 | 代码与脚本逻辑不变：在线备份和 `backup-db.ps1` 原本就打包整个 `app.files.dir`，`restore-db` 会整个放回，图片自然包含在内。只更新了注释和说明（README、`docs/editor/README.md`、`application.properties`、两个脚本、`DatabaseBackupService` 文档注释） | 见左 |
+| 测试 | 新增 `V12MoveStockImagesToFilesTest`（3 例：逐字节搬出并删除列、失败时表结构不变且 repair 后可重跑、空表不需要目录）、`ImageServiceTest`（3 例：上传后读回、文件缺失返回空、插入失败时删除文件）。`DataExportServiceTest` 改为先写图片文件再插行，并断言图片只出现在 `images/`；`V3ExtractInlineImagesTest` 的目标版本限定为 3（它只测 V3，而 V12 搬图片需要文件目录） | 见左 |
+
+**行为变化**：
+1. 图片字节不再存于数据库。实测数据库文件经备份重建后由 44.9 MB 降到 33.5 MB。
+2. 图片行存在但文件缺失时返回 404（之前不会出现这种情况）。
+3. 导出的 `data/stock_images.json` 多一列 `storage_path`；manifest 的 `schemaVersion` 变为 12。
+4. 接口（`POST` / `GET /api/images`）、导出中的 `images/` 内容以及备份格式都不变。
+
+**宏观模块**：代码无改动。涉及 1.1 节的共享点 Flyway：已更新 1.1 节，当前最大版本为 V12，**宏观计划的下一个迁移请从 V13 起**。
+
+**全局搜索**：不受影响（只搜文本，图片地址本来就被排除）。
+
+**验证**：
+- `mvn verify`：507/507（501 + 6），Spotless 通过。前端没有改动。
+- **迁移与对比**（`stockdb-20261129-211838.zip` 解压两份；数据库凭据通过环境变量设为一次性的冒烟用值；dev profile，关闭定时同步与自动备份，附件与备份目录指向临时目录；main 在 18086，本分支在 18085）：
+  - 分支启动时执行 V12：日志「Moved 21 image(s) (7602837 bytes)」，耗时 0.48 秒；`files/images/` 下有 21 个文件，共 7,602,837 字节，与库中统计一致。
+  - 图片 id 1–110 逐个请求：110/110 状态码、Content-Type、Cache-Control、字节（SHA-256）完全一致，其中 21 个存在。
+  - 只读 177 个请求（全部无参数 GET，含宏观接口，以及全部股票的详情 / 文档 / 财报和研报、Idea、交易列表）：175 个逐字节一致，另外 2 个（`/api/config`、`/api/market-valuation/factset/reports`）只是 JSON 键顺序不同，排序后相同。
+  - 上传序列：PNG、非图片（两边都是 400）、空 PNG；新 id 相同，读回字节相同（响应 `{id, url}` 的键顺序由 `Map.of` 决定，每次启动都可能不同，两边本来就会不一致）。
+  - 导出：两边都是 620 个条目，`images/` 23 个文件逐字节相同；只有 `data/stock_images.json`（多出 `storage_path`；两张刚上传的图片 `created_at` 相差几毫秒）和 `manifest.json`（`exportedAt`，`schemaVersion` 11 → 12）不同。
+  - **备份往返**：在分支上执行在线备份（9.9 MB），zip 中有 `files/images/` 23 个、`files/idea-attachments/` 1 个；用 `restore-db.ps1 -DataDir` 恢复到第三个目录后，23 行的 `storage_path` 都能找到对应文件，重建的库为 33.5 MB。
+- **浏览器**（本分支前端 15173 → 18085，main 前端 15174 → 18086）：用深链接打开含图片的研报 9、研报 13、Idea 547，图片全部加载（`naturalWidth > 0`），没有非 200 的图片请求。在新建 Idea 的编辑器中粘贴 PNG：上传返回 `/api/images/137`，编辑器中显示该图片，保存后正文引用该地址。**1.1 节验收**：`/liquidity`、`/market-valuation` 各 4 个 Tab 与设置抽屉，两套前后端的图表数、「加载中」面板数和抽屉内容完全一致（个别面板在两边都一直「加载中」，原因与之前相同）。全程无页面异常、无控制台错误。
+- 结束后已停止 18085 / 18086 / 15173 / 15174，并删除临时数据和 main 的对比 worktree。未触碰 dev 进程（8085 / 5173）、8080 上的其他项目、`backend/data` 与 `target/` 下的 jar。
+
+**合并步骤与回滚**（涉及迁移）：
+1. 合并前由你停止 dev（`.\stop-dev.ps1`，会正常关闭数据库），然后运行 `backup-db.cmd`。应用已停止时，它会做离线备份，直接打包 `stockdb.mv.db` 和 `files/`。
+2. 快进合并后启动 dev，V12 在启动时执行（约 0.5 秒）。启动日志应出现「Moved 21 image(s)」。不新增依赖。
+3. **V12 失败**：表结构不变，应用无法启动。处理：revert 合并，删除可能已写出的 `backend/data/files/images/`，再执行 `flyway repair` 或从离线备份恢复，然后照常启动。
+4. **合并后要撤销**：`data` 列已删除，只回退代码不够。需要停止应用，用第 1 步的离线备份 `restore-db`，再 revert 代码；`files/images/` 中留下的文件不影响旧版本，可以手动删除。
+
+**D3b 完成。** 第 8 节剩余：提醒、统计看板、行情联动、数据导入。
