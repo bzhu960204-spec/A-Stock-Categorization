@@ -1,5 +1,6 @@
 package com.stockcard.config;
 
+import com.stockcard.controller.DocEntryController;
 import io.swagger.v3.core.converter.AnnotatedType;
 import io.swagger.v3.core.converter.ModelConverter;
 import io.swagger.v3.core.converter.ModelConverterContext;
@@ -15,12 +16,14 @@ import java.util.List;
 import java.util.Map;
 import org.jspecify.annotations.NullMarked;
 import org.jspecify.annotations.Nullable;
+import org.springdoc.core.customizers.OperationCustomizer;
 import org.springdoc.core.providers.ObjectMapperProvider;
 import org.springframework.boot.autoconfigure.condition.ConditionalOnProperty;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 import org.springframework.core.Ordered;
 import org.springframework.core.annotation.Order;
+import org.springframework.util.StringUtils;
 import tools.jackson.databind.JavaType;
 
 /**
@@ -39,7 +42,7 @@ public class OpenApiConfig {
 
     /**
      * The resolver springdoc would use, except that nested classes are named after their outer class: several controllers /
-     * services declare {@code CategoryPayload}, {@code Dashboard}, {@code ManualSeriesRequest}..., and with plain simple names
+     * services declare {@code Card}, {@code Dashboard}, {@code ManualSeriesRequest}..., and with plain simple names
      * one schema silently replaced the other. Registered first, so it ends up last in springdoc's converter chain (a
      * ModelResolver resolves a type without calling the rest of the chain).
      */
@@ -56,6 +59,23 @@ public class OpenApiConfig {
     @Bean
     public ModelConverter nullMarkedProperties() {
         return new NullMarkedProperties();
+    }
+
+    /**
+     * Endpoints inherited from {@link DocEntryController} share method names across Idea and Trade, which springdoc would
+     * tell apart with order-dependent suffixes ({@code getAll_1}); name them after the module instead ({@code ideaGetAll},
+     * {@code tradeGetAll}).
+     */
+    @Bean
+    public OperationCustomizer docEntryOperationIds() {
+        return (operation, handlerMethod) -> {
+            if (handlerMethod.getMethod().getDeclaringClass() == DocEntryController.class) {
+                String module = handlerMethod.getBeanType().getSimpleName().replaceFirst("Controller$", "");
+                String method = handlerMethod.getMethod().getName();
+                operation.setOperationId(StringUtils.uncapitalize(module) + StringUtils.capitalize(method));
+            }
+            return operation;
+        };
     }
 
     static final class NestedTypeNameResolver extends TypeNameResolver {

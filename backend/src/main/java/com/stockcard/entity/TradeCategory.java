@@ -8,7 +8,7 @@ import lombok.NoArgsConstructor;
 @Table(name = "trade_categories")
 @Data
 @NoArgsConstructor
-public class TradeCategory {
+public class TradeCategory implements DocCategory {
     @Id
     @GeneratedValue(strategy = GenerationType.IDENTITY)
     private Long id;

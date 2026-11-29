@@ -79,17 +79,41 @@ class OpenApiContractTest {
     void nestedClassesWithTheSameNameGetTheirOwnSchemas() {
         JsonNode schemas = spec.path("components").path("schemas");
         for (String name : List.of(
-                "TradeCategoryPayload",
-                "IdeaCategoryPayload",
+                "LiquidityDashboardCard",
+                "MvDashboardCard",
                 "LiquidityDashboardDashboard",
                 "MvDashboardDashboard",
                 "LiquidityManualSeriesRequest",
                 "MarketValuationManualSeriesRequest")) {
             assertThat(schemas.has(name)).as(name).isTrue();
         }
-        assertThat(schemas.has("TradeDto"))
-                .as("an outer-class prefix is not repeated")
-                .isTrue();
+    }
+
+    @Test
+    void inheritedDocEntryEndpointsAreNamedAfterTheirModule() {
+        JsonNode paths = spec.path("paths");
+        assertThat(paths.path("/api/ideas").path("get").path("operationId").asString())
+                .isEqualTo("ideaGetAll");
+        assertThat(paths.path("/api/trades").path("get").path("operationId").asString())
+                .isEqualTo("tradeGetAll");
+        assertThat(paths.path("/api/trades/{id}/rating")
+                        .path("patch")
+                        .path("operationId")
+                        .asString())
+                .isEqualTo("tradeUpdateRating");
+    }
+
+    @Test
+    void outerClassPrefixIsAddedOnceAndControllerOrServiceSuffixIsDropped() {
+        OpenApiConfig.NestedTypeNameResolver resolver = new OpenApiConfig.NestedTypeNameResolver();
+        assertThat(resolver.getNameOfClass(FakeController.Payload.class)).isEqualTo("FakePayload");
+        assertThat(resolver.getNameOfClass(FakeController.FakeDto.class)).isEqualTo("FakeDto");
+    }
+
+    static class FakeController {
+        record Payload() {}
+
+        record FakeDto() {}
     }
 
     @Test

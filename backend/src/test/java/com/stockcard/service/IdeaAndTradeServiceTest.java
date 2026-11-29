@@ -62,10 +62,11 @@ class IdeaAndTradeServiceTest {
         TradeCategory cat = tradeService.createCategory("成功").orElseThrow();
         Trade trade = tradeService.create("买入茅台", "<p>x</p>", null, 3, cat.getId());
 
-        assertThat(tradeService.deleteCategory(cat.getId())).isEqualTo(TradeService.CategoryDeleteResult.HAS_TRADES);
+        assertThat(tradeService.deleteCategory(cat.getId()))
+                .isEqualTo(DocEntryService.CategoryDeleteResult.HAS_ENTRIES);
         assertThat(tradeService.delete(trade.getId())).isTrue();
-        assertThat(tradeService.deleteCategory(cat.getId())).isEqualTo(TradeService.CategoryDeleteResult.DELETED);
-        assertThat(tradeService.deleteCategory(cat.getId())).isEqualTo(TradeService.CategoryDeleteResult.NOT_FOUND);
+        assertThat(tradeService.deleteCategory(cat.getId())).isEqualTo(DocEntryService.CategoryDeleteResult.DELETED);
+        assertThat(tradeService.deleteCategory(cat.getId())).isEqualTo(DocEntryService.CategoryDeleteResult.NOT_FOUND);
     }
 
     @Test
@@ -107,7 +108,7 @@ class IdeaAndTradeServiceTest {
         IdeaCategory cat = ideaService.createCategory("AI").orElseThrow();
         ideaService.create("算力", null, null, 0, cat.getId());
 
-        assertThat(ideaService.deleteCategory(cat.getId())).isEqualTo(IdeaService.CategoryDeleteResult.HAS_IDEAS);
+        assertThat(ideaService.deleteCategory(cat.getId())).isEqualTo(DocEntryService.CategoryDeleteResult.HAS_ENTRIES);
     }
 
     @Test

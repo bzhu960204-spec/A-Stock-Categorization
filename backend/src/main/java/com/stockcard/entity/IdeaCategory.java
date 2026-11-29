@@ -8,7 +8,7 @@ import lombok.NoArgsConstructor;
 @Table(name = "idea_categories")
 @Data
 @NoArgsConstructor
-public class IdeaCategory {
+public class IdeaCategory implements DocCategory {
     @Id
     @GeneratedValue(strategy = GenerationType.IDENTITY)
     private Long id;

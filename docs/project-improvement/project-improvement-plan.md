@@ -125,6 +125,7 @@
 ### B3 🟡 Idea / Trade / Research 模块高度重复
 - `IdeaController`/`TradeController` 的 Category CRUD、Payload、Dto、搜索、评分逻辑几乎一致（Idea 多了归档/附件/评论）。
 - 建议：抽取通用的"分类 + 条目 + 评分 + 搜索"基础 Service/Controller，或至少抽公共 DTO 映射工具，降低后续维护成本。
+- 2026-11-29：✅ 完成（分支 `refactor/b3-idea-trade-common`，见第 11 节「B3」）。后端新增 `DocEntryService` / `DocEntryController` 泛型基类与共享 DTO，Idea 只保留归档 / 附件 / 评论；接口（URL、字段、状态码、错误响应）不变。研报不纳入：接口是 `/sectors/{id}/reports/...` 嵌套结构，阶段 4-2 已改为 DTO，与 Idea / Trade 的"文件夹 + 条目"模型差别较大，强行合并收益小。
 
 ### B4 🟡 外部 HTTP 调用缺少超时与统一封装
 - 位置：[StockLookupService](../../backend/src/main/java/com/stockcard/service/StockLookupService.java#L37)（`new RestTemplate()` 无超时）、`fetchJsonSkipSsl` 每次新建 `HttpClient`
@@ -214,7 +215,7 @@
 - [api.ts](../../frontend/src/api.ts) 手写全部接口类型（454 行），后端改字段时容易漏改。
 - 建议：后端引入 `springdoc-openapi`，前端用 `openapi-typescript` 生成类型（同时获得 Swagger UI 文档）。
 - ⚠ 宏观模块防护：先只引入 Swagger 文档；类型生成先在其他模块试点，不替换 Liquidity / Mv 的手写类型。
-- 2026-11-29：🔄 试点完成（分支 `feat/e4-f7-openapi`，见第 11 节「阶段 4-9」）：技术周期的 4 个类型改为生成；其余模块待逐个迁移（下一个建议交易记录，需同时处理与 Idea 共用的 `features/docs` 泛型）。
+- 2026-11-29：🔄 试点完成（分支 `feat/e4-f7-openapi`，见第 11 节「阶段 4-9」）：技术周期的 4 个类型改为生成；其余模块待逐个迁移（下一个：Idea 与交易一起迁移——两者共用 `features/docs` 的泛型；B3 已先把后端 DTO 统一，注解只需加一次）。
 
 ### F8 🟡 粘贴图片以 base64 内嵌
 - 位置：[DocEditor.tsx](../../frontend/src/DocEditor.tsx#L255)
@@ -349,7 +350,7 @@
 | 7a | B11 | `RestTemplate` → `RestClient`（2026-11-29：✅ 完成，编译不再有 removal 警告） | ⚠ |
 | 8 | E5 | 代码风格工具（2026-11-29：✅ 完成，Spotless + Prettier，CI 检查格式） | ⚠ |
 | 9 | F7 / E4 | OpenAPI 文档与类型生成（2026-11-29：✅ Swagger 文档；🔄 类型生成已在技术周期试点） | ⚠ |
-| 按需 | B3 / D3 / 第 8 节 | 重复模块抽象、附件落盘、产品功能 | 无影响（导入导出需包含宏观数据） |
+| 按需 | B3 / D3 / 第 8 节 | 重复模块抽象（2026-11-29：✅ B3 完成）、附件落盘、产品功能。确定的顺序：B3 → F7（Idea + 交易一起改用生成类型）→ D3 → 第 8 节 | 无影响（F7 改 `api.ts` 需按 1.1 节验收；导入导出需包含宏观数据） |
 
 ---
 
@@ -367,7 +368,7 @@
 | D4 | 删除级联 | ⚪ | 2 | ✅ V10 外键 `ON DELETE CASCADE` + `SchemaForeignKeysTest` 防遗漏 |
 | B1 | 分层规整 | 🟠 | 2 | ✅ |
 | B2 | DTO + 校验 | 🟠 | 2 | ✅ 股票 / 分类 / 文档 / 财报 / 估值 / Idea / 交易 / 研报 / 产业链 / 日历 / 技术周期 |
-| B3 | 重复模块抽象 | 🟡 | 4 | 🔄 前端 Idea / 交易已共用 `features/docs`；后端未动 |
+| B3 | 重复模块抽象 | 🟡 | 4 | ✅ 前端 Idea / 交易共用 `features/docs`；后端共用 `DocEntryService` / `DocEntryController`（接口不变，研报不纳入） |
 | B4 | HTTP 客户端超时 | 🟡 | 2 | ✅ |
 | B5 | SSE 线程池治理 | 🟡 | 2 | ✅ |
 | B6 | 日志与异常统一 | 🟡 | 2 | ✅ |
@@ -384,7 +385,7 @@
 | F7 | OpenAPI 类型生成 | 🟡 | 4 | 🔄 管线已建立（`OpenApiContractTest` → `openapi.json` → `npm run gen:api` → `schema.d.ts`，CI 检查）；技术周期已改用生成类型，其余模块待迁移（宏观模块保持手写） |
 | F8 | 图片统一上传 + 收紧请求体上限 | 🟡 | 3 | ✅ 含存量迁移 V3；JSON 10MB / 上传 20MB |
 | F10 | 编辑器升级（计划外） | 🟡 | 3 | ✅ 表格 / 公式 / 可调图片 / 粘贴模式与修复菜单 |
-| T1 | 后端测试 | 🔴 | 1 | ✅ 460 个测试（含宏观模块；持续补充。2026-11-29 核对：B9 前 main 实为 444 个，B9 两步共新增 8 个，B11 新增 4 个，F7 / E4 新增 4 个） |
+| T1 | 后端测试 | 🔴 | 1 | ✅ 472 个测试（含宏观模块；持续补充。2026-11-29 核对：B9 前 main 实为 444 个，B9 两步共新增 8 个，B11 新增 4 个，F7 / E4 新增 4 个，B3 新增 12 个） |
 | T2 | 前端测试 | 🟠 | 1 | ✅ 253 个测试（含 hook / 组件测试，jsdom） |
 | T3 | CI | 🟠 | 1 | ✅ GitHub Actions + Dependabot |
 | E1 | README 重写 | 🟡 | 4 | ✅ 简介 + 模块总览 + 快速开始；长篇说明迁到 `docs/`（428 → 约 140 行） |
@@ -937,3 +938,41 @@ PDFBox 3.0.5、POI 5.4.1 为自管版本，未动。前端无改动。
 2. 扩大试点时：给对应 Controller 的路径加进 `OpenApiContractTest.TYPED_PATHS`，给响应模型加 `@NullMarked` / `@Nullable`（逐字段按实体约束核对），然后更新 `openapi.json`、`npm run gen:api`，再替换 `api.ts` 的手写类型。交易记录的类型被 `features/docs` 的泛型（与 Idea 共用）引用，迁移时两个模块需一起处理。
 
 **阶段 4 第 9 项完成（F7 为试点状态）。** 阶段 4 的固定顺序项已全部完成；后续按需：F7 逐模块迁移、B3（后端 Idea / Trade 抽象）、D3（附件落盘）、第 8 节产品功能。
+
+### 2026-11-29 · 按需项顺序；B3：后端 Idea / Trade 抽公共层
+
+**顺序**（与你确认）：B3 → F7（Idea + 交易一起改用生成类型）→ D3 → 第 8 节。理由：F7 要给响应模型加 `@NullMarked` / `@Nullable`、给请求体补约束，先做 B3 可避免注解落在随后会被合并掉的类上；交易与 Idea 共用 `features/docs` 的泛型，必须一起迁；D3 会改 `IdeaAttachment` 与附件接口，放在 B3 之后避免冲突，且需要 Flyway V11 与备份脚本同时打包 `data/files/`；第 8 节的数据导入导出依赖 D3 的附件存储方式。
+
+分支 `refactor/b3-idea-trade-common`，基于 main（`bf8b782`）。不推送、不合并。在 `%TEMP%` 下的 git worktree 中进行，dev 进程与主工作区不受影响。
+
+| 编号 | 改动 | 涉及文件 |
+|------|------|----------|
+| B3（实体 / 仓库） | 实体只加接口：`Idea` / `Trade` 实现 `DocEntry<C>`，`IdeaCategory` / `TradeCategory` 实现 `DocCategory`（方法由 Lombok 生成，**未用 `@MappedSuperclass`，表结构与 Flyway 不变**）。仓库继承 `@NoRepositoryBean` 的 `DocCategoryRepository`（`existsByName`）/ `DocEntryRepository`（`countByCategoryId`、`searchByKeyword`，各模块仍用自己表上的原生查询） | `entity/DocCategory.java`、`entity/DocEntry.java`（新）、`repository/Doc*Repository.java`（新）、4 个实体与 4 个仓库 |
+| B3（Service） | `DocEntryService<E, C>`：分类增删改（重名 → 空、有条目禁止删除）、条目增改（标题去空格、空标题不覆盖、评分截断 0–5、`categoryId` 为空即移出文件夹）、评分、搜索、删除。`TradeService` 只剩列表查询；`IdeaService` 只剩未归档列表、归档（单篇 / 文件夹联动）、附件、评论。删除结果枚举 `HAS_IDEAS` / `HAS_TRADES` 合并为 `HAS_ENTRIES`（仅内部使用）。`TradeService.delete` 随之带上 `@Transactional`（与 Idea 一致，无可观察差异） | `service/DocEntryService.java`（新）、`IdeaService.java`、`TradeService.java` |
+| B3（Controller） | `DocEntryController<E, C, D>` 声明共用的 10 个端点（分类 4 个、列表、搜索、增、改、评分、删除），子类只提供 `@RequestMapping` 与 `toDto`；`TradeController` 174 → 22 行，`IdeaController` 362 → 约 220 行（归档 / 附件 / 评论）。**保留原有手写校验与错误响应**（空分类名 / 空标题 / 评分越界都是空 body 的 400，没有改成 Bean Validation，那会让 400 带上 JSON 消息）——收紧校验留给 F7 | `controller/DocEntryController.java`（新）、`IdeaController.java`、`TradeController.java` |
+| B3（DTO） | 请求：`DocCategoryPayload`、`DocEntryPayload`、`DocRatingPayload`（record，原 6 个嵌套类）；响应：`IdeaDto`、`TradeDto` 移到 `dto/` 并改为 record，共用字段（分类扁平化、时间戳）由 `DocEntryFields` 计算。字段名与 JSON 输出不变 | `dto/Doc*.java`、`dto/IdeaDto.java`、`dto/TradeDto.java`（新） |
+| B3（API 文档） | 继承来的方法名在两个 Controller 中相同，springdoc 会加与扫描顺序相关的后缀（`getAll_1`、`delete_2`），F7 把这些路径加入契约快照后会很脆弱。`OpenApiConfig` 新增 `OperationCustomizer`：`DocEntryController` 声明的端点以模块命名（`ideaGetAll`、`tradeUpdateRating`…）。仅影响 dev 下的文档 | `config/OpenApiConfig.java` |
+| 测试 | 新增 `DocEntryControllerTest`（`@WebMvcTest`，对 `/api/ideas`、`/api/trades` 参数化，共 10 例：分类名必填 / 重名 409、删除分类的状态码映射、标题必填与评分越界为空 body 的 400、空搜索不查库、DTO 字段）；`OpenApiContractTest`：原用 Idea / Trade 的 `CategoryPayload` 作重名示例，这两个类已合并，改用宏观模块仍存在的重名组，"外部类前缀不重复"改为直接测解析器（新增 1 例），并新增 operationId 用例（1 例）；`IdeaAndTradeServiceTest` 改用新枚举 | `controller/DocEntryControllerTest.java`（新）、`config/OpenApiContractTest.java`、`service/IdeaAndTradeServiceTest.java` |
+
+**行为变化**：无（接口层面）。仅 dev 下 OpenAPI 文档的变化：请求体 schema 由 `IdeaPayload` / `TradePayload` / `IdeaCategoryPayload` / `TradeCategoryPayload` / `IdeaRatingPayload` / `TradeRatingPayload` 合并为 `DocEntryPayload` / `DocCategoryPayload` / `DocRatingPayload`；上述 operationId 改名。宏观模块重名组由 9 组变为 7 组（被合并的两组正是 Idea / Trade 的）。
+
+**宏观模块**：无改动，不涉及 1.1 节共享点（`api.ts`、`shared.css`、`HttpClientConfig`、`queryClient` 等均未改）；前端代码未改。
+
+**验证**：
+- `mvn verify`：472/472（460 + `DocEntryControllerTest` 10 + `OpenApiContractTest` 2），Spotless 通过；`openapi.json` 快照（技术周期）无变化，无需 `gen:api`。
+- 前端（未改，仍全量跑）：`format:check`、`lint`、`tsc -b`、`npm test` 253/253、`build` 通过。
+- **接口不变**：`stockdb-20261129-134504.zip` 解压两份，main（18086）与本分支（18085）各用一份，dev profile，关闭定时同步与自动备份。脚本对两边发送同样的请求并比较状态码与响应体（JSON 按键排序、时间戳归一化；下载另比较 `Content-Type` / `Content-Disposition` / `Content-Length`）：
+  - 只读 206 个：两个模块的分类、全部 / 按分类列表（含不存在的分类）、7 个关键词搜索（含 `%`、`_`、空白、缺参数）、Idea 归档列表、每条 Idea（含归档）的评论与附件列表、每个附件的下载、不存在 Idea 的 404；
+  - 写入序列 84 个（两边库状态相同，ID 一致）：分类新建 / 重名 409 / 空名与缺名 400 / 超长 400 / 改名 / 空名改名 / 不存在 404；条目新建（评分 9 截断、不存在的分类）/ 空标题与缺标题 400 / 超长标题 400 / 改（空标题保留、移出文件夹）/ 不存在 404；评分 5 / 6 与缺失 400 / 不存在 404；有条目时删除分类 409；Idea 单篇归档 / 文件夹归档 / 单篇恢复带出文件夹 / 文件夹恢复；评论增改删（跨 Idea 404）；附件上传（中文文件名）/ 下载 / 跨 Idea 404 / 删除；条目与分类的重复删除 404。
+  - 结果 **290/290 完全一致**。OpenAPI 中 Idea / Trade 的 22 个路径展开 `$ref` 后与 main 完全一致（泛型类型参数被正确解析），只有 operationId 不同（见上）。
+  - 中途重启过一次分支后端，自增 ID 与 main 错开（H2 重启后的序列位置不同，与代码无关），因此两边都换新副本重跑，结果如上。
+- **浏览器（本分支，Vite 15173 → 18085）**：交易——新建分类、重名（409）、新建记录（分类 / 子分类 / 3 星 / 正文）、编辑标题、列表上改 5 星、搜索、删除有记录的分类（提示「无法删除…请先移除该分类下的所有交易记录」）、删除记录与分类，接口确认保存的内容正确。Idea——新建、发表评论、归档（80 → 79）、在 `/archive/ideas` 恢复（归档 4 → 3）、删除、删除分类。其余 11 个页面；`/liquidity` 4 个 Tab（趋势图 10 张）与设置面板，`/market-valuation` 4 个 Tab（估值趋势 8、多市场 2、盈利能力 7 张）与设置面板。全程无未预期的控制台错误、无失败的 API 请求、无错误边界。结束后已停止 18085 / 18086 / 15173 并删除临时数据与对比用 worktree。未触碰 dev 进程（8085 / 5173）、`backend/data` 与 `target/` 下的 jar。
+- 未改全局 `queryClient`，未改 `docs/macro-optimization/*` 与 `frontend/src/shared/ui/macro/*`。
+
+**发现的已有问题（未修，与 B3 无关）**：在 Idea / 交易侧栏新建分类时输入已存在的名字，后端按预期返回 409，但前端 `CategorySidebar.submitAdd` 没有捕获该异常，表现为未处理的 `AxiosError`（控制台报错，无用户提示）。main 上行为相同（前端代码与后端响应都一致）。可在 F7 迁移这两个模块时一并处理。
+
+**注意**：
+1. 没有新增 Maven / npm 依赖；合并后 IDE 会重新编译，dev 后端 DevTools 热重启即可加载。
+2. F7 迁移 Idea / 交易时：两个模块的响应模型是 `IdeaDto` / `TradeDto`（record）与实体 `IdeaCategory` / `TradeCategory`，请求体是三个 `Doc*Payload`；若届时改用 Bean Validation，400 会带上 JSON 消息（行为变化，需记录）。
+
+**B3 完成。下一步**：F7——Idea 与交易一起改用生成类型（⚠ 改 `api.ts`，按 1.1 节验收）。

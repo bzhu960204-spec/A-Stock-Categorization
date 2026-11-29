@@ -1,19 +1,17 @@
 package com.stockcard.controller;
 
+import com.stockcard.dto.IdeaDto;
 import com.stockcard.entity.Idea;
 import com.stockcard.entity.IdeaAttachment;
 import com.stockcard.entity.IdeaCategory;
 import com.stockcard.entity.IdeaComment;
 import com.stockcard.service.IdeaService;
-import jakarta.validation.Valid;
-import jakarta.validation.constraints.Size;
 import java.io.IOException;
 import java.nio.charset.StandardCharsets;
 import java.util.List;
 import java.util.stream.Collectors;
 import lombok.Data;
 import lombok.NoArgsConstructor;
-import lombok.RequiredArgsConstructor;
 import org.springframework.http.ContentDisposition;
 import org.springframework.http.HttpHeaders;
 import org.springframework.http.MediaType;
@@ -23,101 +21,21 @@ import org.springframework.web.multipart.MultipartFile;
 
 @RestController
 @RequestMapping("/api/ideas")
-@RequiredArgsConstructor
-public class IdeaController {
+public class IdeaController extends DocEntryController<Idea, IdeaCategory, IdeaDto> {
 
     private final IdeaService ideaService;
 
-    // ── DTOs ──────────────────────────────────────────────────────────────────
-
-    @Data
-    @NoArgsConstructor
-    static class CategoryPayload {
-        @Size(max = 100)
-        private String name;
+    public IdeaController(IdeaService ideaService) {
+        super(ideaService);
+        this.ideaService = ideaService;
     }
 
-    @Data
-    @NoArgsConstructor
-    static class IdeaPayload {
-        private Long categoryId;
-
-        @Size(max = 100)
-        private String subCategory;
-
-        @Size(max = 200)
-        private String title;
-
-        private String content;
-        private Integer rating;
+    @Override
+    protected IdeaDto toDto(Idea idea) {
+        return IdeaDto.from(idea);
     }
 
-    @Data
-    static class IdeaDto {
-        private Long id;
-        private Long categoryId;
-        private String categoryName;
-        private String subCategory;
-        private String title;
-        private String content;
-        private int rating;
-        private boolean archived;
-        private String archivedAt;
-        private String createdAt;
-        private String updatedAt;
-
-        static IdeaDto from(Idea idea) {
-            IdeaDto dto = new IdeaDto();
-            dto.id = idea.getId();
-            dto.categoryId = idea.getCategory() != null ? idea.getCategory().getId() : null;
-            dto.categoryName = idea.getCategory() != null ? idea.getCategory().getName() : null;
-            dto.subCategory = idea.getSubCategory();
-            dto.title = idea.getTitle();
-            dto.content = idea.getContent();
-            dto.rating = idea.getRating();
-            dto.archived = idea.isArchived();
-            dto.archivedAt = idea.getArchivedAt() != null ? idea.getArchivedAt().toString() : null;
-            dto.createdAt = idea.getCreatedAt() != null ? idea.getCreatedAt().toString() : null;
-            dto.updatedAt = idea.getUpdatedAt() != null ? idea.getUpdatedAt().toString() : null;
-            return dto;
-        }
-    }
-
-    // ── Category endpoints ────────────────────────────────────────────────────
-
-    @GetMapping("/categories")
-    public List<IdeaCategory> getAllCategories() {
-        return ideaService.getAllCategories();
-    }
-
-    @PostMapping("/categories")
-    public ResponseEntity<IdeaCategory> createCategory(@Valid @RequestBody CategoryPayload payload) {
-        if (payload.getName() == null || payload.getName().isBlank()) {
-            return ResponseEntity.badRequest().build();
-        }
-        return ideaService
-                .createCategory(payload.getName().trim())
-                .map(ResponseEntity::ok)
-                .orElseGet(() -> ResponseEntity.status(409).build());
-    }
-
-    @PutMapping("/categories/{id}")
-    public ResponseEntity<IdeaCategory> updateCategory(
-            @PathVariable Long id, @Valid @RequestBody CategoryPayload payload) {
-        return ideaService
-                .updateCategory(id, payload.getName())
-                .map(ResponseEntity::ok)
-                .orElseGet(() -> ResponseEntity.notFound().build());
-    }
-
-    @DeleteMapping("/categories/{id}")
-    public ResponseEntity<Void> deleteCategory(@PathVariable Long id) {
-        return switch (ideaService.deleteCategory(id)) {
-            case NOT_FOUND -> ResponseEntity.notFound().build();
-            case HAS_IDEAS -> ResponseEntity.status(409).build();
-            case DELETED -> ResponseEntity.ok().build();
-        };
-    }
+    // ── Category archive ──────────────────────────────────────────────────────
 
     @PatchMapping("/categories/{id}/archive")
     public ResponseEntity<IdeaCategory> archiveCategory(@PathVariable Long id) {
@@ -135,83 +53,18 @@ public class IdeaController {
                 .orElseGet(() -> ResponseEntity.notFound().build());
     }
 
-    // ── Idea endpoints ────────────────────────────────────────────────────────
-
-    @GetMapping
-    public List<IdeaDto> getAllIdeas(@RequestParam(required = false) Long categoryId) {
-        return ideaService.getAll(categoryId).stream().map(IdeaDto::from).collect(Collectors.toList());
-    }
-
-    @GetMapping("/search")
-    public List<IdeaDto> search(@RequestParam String keyword) {
-        if (keyword.isBlank()) return List.of();
-        return ideaService.search(keyword).stream().map(IdeaDto::from).collect(Collectors.toList());
-    }
-
-    @PostMapping
-    public ResponseEntity<IdeaDto> createIdea(@Valid @RequestBody IdeaPayload payload) {
-        if (payload.getTitle() == null || payload.getTitle().isBlank()) {
-            return ResponseEntity.badRequest().build();
-        }
-        Idea saved = ideaService.create(
-                payload.getTitle(),
-                payload.getContent(),
-                payload.getSubCategory(),
-                payload.getRating(),
-                payload.getCategoryId());
-        return ResponseEntity.ok(IdeaDto.from(saved));
-    }
-
-    @PutMapping("/{id}")
-    public ResponseEntity<IdeaDto> updateIdea(@PathVariable Long id, @Valid @RequestBody IdeaPayload payload) {
-        return ideaService
-                .update(
-                        id,
-                        payload.getTitle(),
-                        payload.getContent(),
-                        payload.getSubCategory(),
-                        payload.getRating(),
-                        payload.getCategoryId())
-                .map(idea -> ResponseEntity.ok(IdeaDto.from(idea)))
-                .orElseGet(() -> ResponseEntity.notFound().build());
-    }
-
-    @Data
-    @NoArgsConstructor
-    static class RatingPayload {
-        private Integer rating;
-    }
-
-    @PatchMapping("/{id}/rating")
-    public ResponseEntity<IdeaDto> updateRating(@PathVariable Long id, @RequestBody RatingPayload body) {
-        if (body.getRating() == null || body.getRating() < 0 || body.getRating() > 5) {
-            return ResponseEntity.badRequest().build();
-        }
-        return ideaService
-                .updateRating(id, body.getRating())
-                .map(idea -> ResponseEntity.ok(IdeaDto.from(idea)))
-                .orElseGet(() -> ResponseEntity.notFound().build());
-    }
-
-    @DeleteMapping("/{id}")
-    public ResponseEntity<Void> deleteIdea(@PathVariable Long id) {
-        return ideaService.delete(id)
-                ? ResponseEntity.ok().build()
-                : ResponseEntity.notFound().build();
-    }
-
     // ── Archive ─────────────────────────────────────────────────
 
     @GetMapping("/archived")
     public List<IdeaDto> getArchivedIdeas() {
-        return ideaService.getArchived().stream().map(IdeaDto::from).collect(Collectors.toList());
+        return toDtos(ideaService.getArchived());
     }
 
     @PatchMapping("/{id}/archive")
     public ResponseEntity<IdeaDto> archiveIdea(@PathVariable Long id) {
         return ideaService
                 .setArchived(id, true)
-                .map(idea -> ResponseEntity.ok(IdeaDto.from(idea)))
+                .map(idea -> ResponseEntity.ok(toDto(idea)))
                 .orElseGet(() -> ResponseEntity.notFound().build());
     }
 
@@ -219,7 +72,7 @@ public class IdeaController {
     public ResponseEntity<IdeaDto> unarchiveIdea(@PathVariable Long id) {
         return ideaService
                 .setArchived(id, false)
-                .map(idea -> ResponseEntity.ok(IdeaDto.from(idea)))
+                .map(idea -> ResponseEntity.ok(toDto(idea)))
                 .orElseGet(() -> ResponseEntity.notFound().build());
     }
 
@@ -258,7 +111,7 @@ public class IdeaController {
     @PostMapping(value = "/{ideaId}/attachments", consumes = MediaType.MULTIPART_FORM_DATA_VALUE)
     public ResponseEntity<AttachmentDto> uploadAttachment(
             @PathVariable Long ideaId, @RequestParam("file") MultipartFile file) throws IOException {
-        if (!ideaService.ideaExists(ideaId)) {
+        if (!ideaService.exists(ideaId)) {
             return ResponseEntity.notFound().build();
         }
         if (file.isEmpty()) {
@@ -335,7 +188,7 @@ public class IdeaController {
 
     @PostMapping("/{ideaId}/comments")
     public ResponseEntity<CommentDto> createComment(@PathVariable Long ideaId, @RequestBody CommentPayload payload) {
-        if (!ideaService.ideaExists(ideaId)) {
+        if (!ideaService.exists(ideaId)) {
             return ResponseEntity.notFound().build();
         }
         if (payload.getContent() == null || payload.getContent().isBlank()) {

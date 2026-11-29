@@ -9,7 +9,7 @@ import lombok.NoArgsConstructor;
 @Table(name = "trades")
 @Data
 @NoArgsConstructor
-public class Trade {
+public class Trade implements DocEntry<TradeCategory> {
     @Id
     @GeneratedValue(strategy = GenerationType.IDENTITY)
     private Long id;

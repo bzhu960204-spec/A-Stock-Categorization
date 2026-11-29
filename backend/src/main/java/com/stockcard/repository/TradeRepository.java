@@ -2,11 +2,10 @@ package com.stockcard.repository;
 
 import com.stockcard.entity.Trade;
 import java.util.List;
-import org.springframework.data.jpa.repository.JpaRepository;
 import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.repository.query.Param;
 
-public interface TradeRepository extends JpaRepository<Trade, Long> {
+public interface TradeRepository extends DocEntryRepository<Trade> {
     List<Trade> findByCategoryIdOrderByCreatedAtDesc(Long categoryId);
 
     List<Trade> findAllByOrderByCreatedAtDesc();
