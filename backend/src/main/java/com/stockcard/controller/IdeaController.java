@@ -15,16 +15,22 @@ import java.util.stream.Collectors;
 import lombok.Data;
 import lombok.NoArgsConstructor;
 import org.jspecify.annotations.NullMarked;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 import org.springframework.http.ContentDisposition;
 import org.springframework.http.HttpHeaders;
+import org.springframework.http.HttpStatus;
 import org.springframework.http.MediaType;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
 import org.springframework.web.multipart.MultipartFile;
+import org.springframework.web.server.ResponseStatusException;
 
 @RestController
 @RequestMapping("/api/ideas")
 public class IdeaController extends DocEntryController<Idea, IdeaCategory, IdeaDto> {
+
+    private static final Logger log = LoggerFactory.getLogger(IdeaController.class);
 
     private final IdeaService ideaService;
 
@@ -133,6 +139,10 @@ public class IdeaController extends DocEntryController<Idea, IdeaCategory, IdeaD
         return ideaService
                 .getAttachment(ideaId, attachmentId)
                 .map(a -> {
+                    byte[] data = ideaService.readAttachment(a).orElseThrow(() -> {
+                        log.error("Attachment {} of idea {} has no file at {}", a.getId(), ideaId, a.getStoragePath());
+                        return new ResponseStatusException(HttpStatus.NOT_FOUND, "附件文件不存在");
+                    });
                     String fileName =
                             a.getFileName() == null || a.getFileName().isBlank() ? "attachment" : a.getFileName();
                     ContentDisposition disposition = ContentDisposition.attachment()
@@ -142,7 +152,7 @@ public class IdeaController extends DocEntryController<Idea, IdeaCategory, IdeaD
                             .header(HttpHeaders.CONTENT_DISPOSITION, disposition.toString())
                             .contentType(MediaType.parseMediaType(a.getContentType()))
                             .contentLength(a.getFileSize())
-                            .body(a.getData());
+                            .body(data);
                 })
                 .orElseGet(() -> ResponseEntity.notFound().build());
     }

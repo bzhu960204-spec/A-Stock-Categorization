@@ -22,17 +22,20 @@ public class IdeaService extends DocEntryService<Idea, IdeaCategory> {
     private final IdeaRepository ideaRepository;
     private final IdeaAttachmentRepository attachmentRepository;
     private final IdeaCommentRepository commentRepository;
+    private final AttachmentStorage attachmentStorage;
 
     public IdeaService(
             IdeaCategoryRepository categoryRepository,
             IdeaRepository ideaRepository,
             IdeaAttachmentRepository attachmentRepository,
-            IdeaCommentRepository commentRepository) {
+            IdeaCommentRepository commentRepository,
+            AttachmentStorage attachmentStorage) {
         super(categoryRepository, ideaRepository, IdeaCategory::new, Idea::new);
         this.ideaCategoryRepository = categoryRepository;
         this.ideaRepository = ideaRepository;
         this.attachmentRepository = attachmentRepository;
         this.commentRepository = commentRepository;
+        this.attachmentStorage = attachmentStorage;
     }
 
     // ── Categories ────────────────────────────────────────────────────────────
@@ -83,6 +86,18 @@ public class IdeaService extends DocEntryService<Idea, IdeaCategory> {
         return ideaRepository.findByArchivedTrueOrderByCreatedAtDesc();
     }
 
+    /** The rows of its attachments go with the idea (ON DELETE CASCADE, V10); their files are removed after commit. */
+    @Override
+    @Transactional
+    public boolean delete(Long id) {
+        List<String> files = attachmentRepository.findByIdeaIdOrderByCreatedAtDesc(id).stream()
+                .map(IdeaAttachment::getStoragePath)
+                .toList();
+        boolean deleted = super.delete(id);
+        if (deleted) attachmentStorage.deleteAfterCommit(files);
+        return deleted;
+    }
+
     @Transactional
     public Optional<Idea> setArchived(Long id, boolean archived) {
         return ideaRepository.findById(id).map(idea -> {
@@ -107,19 +122,30 @@ public class IdeaService extends DocEntryService<Idea, IdeaCategory> {
     }
 
     public IdeaAttachment saveAttachment(Long ideaId, String fileName, String contentType, long size, byte[] data) {
-        IdeaAttachment attachment = new IdeaAttachment();
-        attachment.setIdeaId(ideaId);
-        attachment.setFileName(fileName);
-        attachment.setContentType(contentType);
-        attachment.setFileSize(size);
-        attachment.setData(data);
-        return attachmentRepository.save(attachment);
+        String path = attachmentStorage.store(ideaId, data);
+        try {
+            IdeaAttachment attachment = new IdeaAttachment();
+            attachment.setIdeaId(ideaId);
+            attachment.setFileName(fileName);
+            attachment.setContentType(contentType);
+            attachment.setFileSize(size);
+            attachment.setStoragePath(path);
+            return attachmentRepository.save(attachment);
+        } catch (RuntimeException e) {
+            attachmentStorage.discard(path);
+            throw e;
+        }
     }
 
     public Optional<IdeaAttachment> getAttachment(Long ideaId, Long attachmentId) {
         return attachmentRepository
                 .findById(attachmentId)
                 .filter(a -> a.getIdeaId().equals(ideaId));
+    }
+
+    /** Empty when the attachment's file is missing from {@code app.files.dir}. */
+    public Optional<byte[]> readAttachment(IdeaAttachment attachment) {
+        return attachmentStorage.read(attachment.getStoragePath());
     }
 
     @Transactional
@@ -129,6 +155,7 @@ public class IdeaService extends DocEntryService<Idea, IdeaCategory> {
                 .filter(a -> a.getIdeaId().equals(ideaId))
                 .map(a -> {
                     attachmentRepository.delete(a);
+                    attachmentStorage.deleteAfterCommit(List.of(a.getStoragePath()));
                     return true;
                 })
                 .orElse(false);

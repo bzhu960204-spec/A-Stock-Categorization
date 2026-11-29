@@ -2,6 +2,7 @@ package com.stockcard.service;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
+import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.time.Clock;
@@ -9,6 +10,7 @@ import java.time.Duration;
 import java.time.Instant;
 import java.time.ZoneId;
 import java.util.List;
+import java.util.zip.ZipEntry;
 import java.util.zip.ZipFile;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
@@ -27,6 +29,10 @@ class DatabaseBackupServiceTest {
         jdbc.execute("CREATE TABLE IF NOT EXISTS t(id INT)");
         jdbc.execute("INSERT INTO t VALUES (1)");
         return jdbc;
+    }
+
+    private AttachmentStorage files() {
+        return new AttachmentStorage(tmp.resolve("files"));
     }
 
     /** A clock that advances one second per call so every backup gets a distinct file name. */
@@ -55,7 +61,7 @@ class DatabaseBackupServiceTest {
     @Test
     void backupNowWritesZipContainingTheDatabase() throws Exception {
         DatabaseBackupService service = new DatabaseBackupService(
-                fileDb(), tmp.resolve("backups"), 5, Duration.ofHours(24), true, tickingClock());
+                fileDb(), files(), tmp.resolve("backups"), 5, Duration.ofHours(24), true, tickingClock());
 
         Path zip = service.backupNow();
 
@@ -67,9 +73,29 @@ class DatabaseBackupServiceTest {
     }
 
     @Test
+    void backupAlsoContainsTheAttachmentFilesButNotUnfinishedUploads() throws Exception {
+        AttachmentStorage files = files();
+        String stored = files.store(7, "????".getBytes(StandardCharsets.UTF_8));
+        Files.writeString(files.root().resolve("idea-attachments/7/upload-in-progress.tmp"), "partial");
+        DatabaseBackupService service = new DatabaseBackupService(
+                fileDb(), files, tmp.resolve("backups"), 5, Duration.ofHours(24), true, tickingClock());
+
+        Path zip = service.backupNow();
+
+        try (ZipFile zf = new ZipFile(zip.toFile())) {
+            assertThat(zf.stream().map(ZipEntry::getName).filter(n -> !n.endsWith("/")))
+                    .containsExactlyInAnyOrder("stockdb.mv.db", "files/" + stored);
+            try (var in = zf.getInputStream(zf.getEntry("files/" + stored))) {
+                assertThat(new String(in.readAllBytes(), StandardCharsets.UTF_8))
+                        .isEqualTo("????");
+            }
+        }
+    }
+
+    @Test
     void keepsOnlyTheNewestBackups() {
         DatabaseBackupService service = new DatabaseBackupService(
-                fileDb(), tmp.resolve("backups"), 2, Duration.ofHours(24), true, tickingClock());
+                fileDb(), files(), tmp.resolve("backups"), 2, Duration.ofHours(24), true, tickingClock());
 
         service.backupNow();
         Path second = service.backupNow();
@@ -86,8 +112,8 @@ class DatabaseBackupServiceTest {
     @Test
     void autoBackupRunsWhenNoneExistsAndSkipsWhenRecent() throws Exception {
         Path dir = tmp.resolve("backups");
-        DatabaseBackupService service =
-                new DatabaseBackupService(fileDb(), dir, 5, Duration.ofHours(24), true, Clock.systemDefaultZone());
+        DatabaseBackupService service = new DatabaseBackupService(
+                fileDb(), files(), dir, 5, Duration.ofHours(24), true, Clock.systemDefaultZone());
 
         service.backupIfDue();
         assertThat(service.listBackups()).hasSize(1);
@@ -102,7 +128,7 @@ class DatabaseBackupServiceTest {
     @Test
     void autoBackupDisabledDoesNothing() {
         DatabaseBackupService service = new DatabaseBackupService(
-                fileDb(), tmp.resolve("backups"), 5, Duration.ofHours(24), false, Clock.systemDefaultZone());
+                fileDb(), files(), tmp.resolve("backups"), 5, Duration.ofHours(24), false, Clock.systemDefaultZone());
 
         service.backupIfDue();
 

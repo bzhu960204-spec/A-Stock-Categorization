@@ -2,19 +2,21 @@ param(
   # Ports to probe for a running instance (prod default 8080, dev default 8085).
   [int[]]$Ports = @(),
   # Where offline backups go (same folder the app uses for its automatic backups).
-  [string]$BackupDir = ''
+  [string]$BackupDir = '',
+  # Data folder holding stockdb.mv.db and files/ (offline mode only).
+  [string]$DataDir = ''
 )
 
-# Backs up the H2 database.
-#  - App running  -> asks it to run H2 "BACKUP TO" (online, transactionally consistent).
-#  - App stopped  -> zips backend/data/stockdb.mv.db directly.
+# Backs up the H2 database together with the Idea attachment files (data/files, see app.files.dir).
+#  - App running  -> asks it to run H2 "BACKUP TO" (online, transactionally consistent) and add files/ to the zip.
+#  - App stopped  -> zips backend/data/stockdb.mv.db and backend/data/files directly.
 # The app also backs itself up automatically (see app.backup.* in application.properties).
-# Restore: stop the app, then extract the zip's stockdb.mv.db into backend/data/.
+# Restore: stop the app, then run restore-db.cmd <zip>.
 
 $ErrorActionPreference = 'Stop'
 
 $scriptRoot = Split-Path -Parent $MyInvocation.MyCommand.Path
-$dataDir = Join-Path $scriptRoot 'backend\data'
+$dataDir = if ($DataDir) { $DataDir } else { Join-Path $scriptRoot 'backend\data' }
 if (-not $BackupDir) { $BackupDir = Join-Path $dataDir 'backups' }
 
 if (-not $Ports -or $Ports.Count -eq 0) {
@@ -48,10 +50,28 @@ if (-not (Test-Path $BackupDir)) { New-Item -ItemType Directory -Path $BackupDir
 $stamp = Get-Date -Format 'yyyyMMdd-HHmmss'
 $target = Join-Path $BackupDir "stockdb-$stamp.zip"
 
+# Same layout as the app's online backups: stockdb.mv.db at the root, attachments under files/ (always "/" separators).
+Add-Type -AssemblyName System.IO.Compression, System.IO.Compression.FileSystem
+$filesDir = Join-Path $dataDir 'files'
+$fileCount = 0
 try {
-  Compress-Archive -Path $dbFile -DestinationPath $target -CompressionLevel Optimal
+  $zip = [System.IO.Compression.ZipFile]::Open($target, [System.IO.Compression.ZipArchiveMode]::Create)
+  try {
+    [void][System.IO.Compression.ZipFileExtensions]::CreateEntryFromFile($zip, $dbFile, 'stockdb.mv.db', 'Optimal')
+    if (Test-Path $filesDir) {
+      $root = (Resolve-Path $filesDir).ProviderPath.TrimEnd('\')
+      foreach ($f in Get-ChildItem -LiteralPath $root -Recurse -File | Where-Object { $_.Name -notlike '*.tmp' }) {
+        $rel = $f.FullName.Substring($root.Length + 1) -replace '\\', '/'
+        [void][System.IO.Compression.ZipFileExtensions]::CreateEntryFromFile($zip, $f.FullName, "files/$rel", 'Optimal')
+        $fileCount++
+      }
+    }
+  } finally {
+    $zip.Dispose()
+  }
 } catch {
+  Remove-Item -LiteralPath $target -Force -ErrorAction SilentlyContinue
   throw "Offline backup failed (is the app still running on another port? stop it first): $($_.Exception.Message)"
 }
 
-Write-Host "Offline backup created: $target"
+Write-Host "Offline backup created: $target  (database + $fileCount attachment file(s))"

@@ -6,16 +6,28 @@ import com.stockcard.entity.Idea;
 import com.stockcard.entity.IdeaCategory;
 import com.stockcard.entity.Trade;
 import com.stockcard.entity.TradeCategory;
+import java.nio.file.Path;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.io.TempDir;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.data.jpa.test.autoconfigure.DataJpaTest;
 import org.springframework.boot.jpa.test.autoconfigure.TestEntityManager;
 import org.springframework.context.annotation.Import;
+import org.springframework.test.context.DynamicPropertyRegistry;
+import org.springframework.test.context.DynamicPropertySource;
 
 /** Idea and Trade share the same "category folder + rated entries + search" rules. */
 @DataJpaTest
-@Import({IdeaService.class, TradeService.class})
+@Import({IdeaService.class, TradeService.class, AttachmentStorage.class})
 class IdeaAndTradeServiceTest {
+
+    @TempDir
+    static Path files;
+
+    @DynamicPropertySource
+    static void filesDir(DynamicPropertyRegistry registry) {
+        registry.add("app.files.dir", files::toString);
+    }
 
     @Autowired
     IdeaService ideaService;

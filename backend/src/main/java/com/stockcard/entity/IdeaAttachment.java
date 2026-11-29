@@ -23,9 +23,9 @@ public class IdeaAttachment {
     @Column(nullable = false)
     private Long fileSize;
 
-    @Lob
-    @Column(nullable = false, columnDefinition = "BLOB")
-    private byte[] data;
+    /** Relative to {@code app.files.dir}, see {@link com.stockcard.service.AttachmentStorage} (D3, V11). */
+    @Column(nullable = false, length = 500)
+    private String storagePath;
 
     @Column(nullable = false)
     private LocalDateTime createdAt;
@@ -75,12 +75,12 @@ public class IdeaAttachment {
         this.fileSize = fileSize;
     }
 
-    public byte[] getData() {
-        return data;
+    public String getStoragePath() {
+        return storagePath;
     }
 
-    public void setData(byte[] data) {
-        this.data = data;
+    public void setStoragePath(String storagePath) {
+        this.storagePath = storagePath;
     }
 
     public LocalDateTime getCreatedAt() {

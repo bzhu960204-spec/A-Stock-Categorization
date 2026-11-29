@@ -87,9 +87,11 @@ cd frontend && npm run gen:api                                          # 重新
 
 ## 数据备份与恢复
 
-- **自动备份**：应用运行时每小时检查一次，若最近一次备份已超过 24 小时，则通过 H2 `BACKUP TO` 在线生成一致性备份到 `backend/data/backups/stockdb-<时间>.zip`，保留最近 14 份（见 `application.properties` 中的 `app.backup.*`）。
-- **手动备份**：运行 `backup-db.cmd`。应用运行中会调用 `POST /api/admin/backups` 在线备份；应用未运行时直接打包数据库文件。
-- **恢复**：先停止应用，把 zip 中的 `stockdb.mv.db` 解压覆盖到 `backend/data/`，再启动。
+数据由两部分组成：H2 数据库 `backend/data/stockdb.mv.db`，以及 Idea 附件文件 `backend/data/files/`（`app.files.dir`，库中只保存文件的相对路径）。备份 zip 同时包含这两部分：`stockdb.mv.db` 在根目录，附件在 `files/` 下。
+
+- **自动备份**：应用运行时每小时检查一次，若最近一次备份已超过 24 小时，则通过 H2 `BACKUP TO` 在线生成一致性备份，并把附件文件一起加入 `backend/data/backups/stockdb-<时间>.zip`，保留最近 14 份（见 `application.properties` 中的 `app.backup.*`）。
+- **手动备份**：运行 `backup-db.cmd`。应用运行中会调用 `POST /api/admin/backups` 在线备份；应用未运行时直接打包数据库文件和 `files/`。
+- **恢复**：先停止应用，运行 `restore-db.cmd <zip 文件名或路径>`（不带参数时列出最近的备份）。脚本会先把当前的库和 `files/` 移到 `backend/data/pre-restore-<时间>/`，再解压 zip 中的 `stockdb.mv.db` 和 `files/`，然后再启动应用。手动恢复也可以：把 `stockdb.mv.db` 解压到 `backend/data/`，把 `files/` 解压到 `backend/data/files/`。附件改为文件存储（D3）之前的旧备份没有 `files/`，附件仍在库中，启动时会由 Flyway V11 自动移出。
 
 ## 数据库结构变更（Flyway）
 

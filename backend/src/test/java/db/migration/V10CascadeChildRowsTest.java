@@ -53,7 +53,7 @@ class V10CascadeChildRowsTest {
                             + "VALUES (1, 'a.txt', 'text/plain', 1, X'61', CURRENT_TIMESTAMP), (7, 'b.txt', 'text/plain', 1, X'62', CURRENT_TIMESTAMP)");
         }
 
-        flyway(null).migrate();
+        flyway("10").migrate();
 
         try (Connection c = DriverManager.getConnection(URL, "sa", "");
                 Statement st = c.createStatement()) {

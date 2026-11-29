@@ -2,6 +2,8 @@ package com.stockcard.service;
 
 import java.io.IOException;
 import java.io.UncheckedIOException;
+import java.nio.file.FileSystem;
+import java.nio.file.FileSystems;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.nio.file.Paths;
@@ -23,7 +25,8 @@ import org.springframework.scheduling.annotation.Scheduled;
 import org.springframework.stereotype.Service;
 
 /**
- * Online, transactionally consistent backups of the H2 file database via {@code BACKUP TO}.
+ * Online, transactionally consistent backups of the H2 file database via {@code BACKUP TO}, with the attachment files
+ * ({@code app.files.dir}) added to the same zip under {@value #FILES_ENTRY}.
  * Runs automatically when the newest backup is older than the configured interval and keeps the latest N.
  */
 @Service
@@ -33,10 +36,12 @@ public class DatabaseBackupService {
     private static final String PREFIX = "stockdb-";
     private static final String SUFFIX = ".zip";
     private static final DateTimeFormatter STAMP = DateTimeFormatter.ofPattern("yyyyMMdd-HHmmss");
+    static final String FILES_ENTRY = "files/";
 
     public record BackupInfo(String fileName, long sizeBytes, Instant createdAt) {}
 
     private final JdbcTemplate jdbc;
+    private final AttachmentStorage files;
     private final Path backupDir;
     private final int keep;
     private final Duration interval;
@@ -46,16 +51,31 @@ public class DatabaseBackupService {
     @Autowired
     public DatabaseBackupService(
             JdbcTemplate jdbc,
+            AttachmentStorage files,
             @Value("${app.backup.dir:./data/backups}") String backupDir,
             @Value("${app.backup.keep:14}") int keep,
             @Value("${app.backup.interval-hours:24}") long intervalHours,
             @Value("${app.backup.enabled:true}") boolean autoEnabled) {
-        this(jdbc, Paths.get(backupDir), keep, Duration.ofHours(intervalHours), autoEnabled, Clock.systemDefaultZone());
+        this(
+                jdbc,
+                files,
+                Paths.get(backupDir),
+                keep,
+                Duration.ofHours(intervalHours),
+                autoEnabled,
+                Clock.systemDefaultZone());
     }
 
     DatabaseBackupService(
-            JdbcTemplate jdbc, Path backupDir, int keep, Duration interval, boolean autoEnabled, Clock clock) {
+            JdbcTemplate jdbc,
+            AttachmentStorage files,
+            Path backupDir,
+            int keep,
+            Duration interval,
+            boolean autoEnabled,
+            Clock clock) {
         this.jdbc = jdbc;
+        this.files = files;
         this.backupDir = backupDir.toAbsolutePath().normalize();
         this.keep = Math.max(1, keep);
         this.interval = interval;
@@ -86,10 +106,43 @@ public class DatabaseBackupService {
             throw new UncheckedIOException("Cannot create backup directory " + backupDir, e);
         }
         Path target = backupDir.resolve(PREFIX + LocalDateTime.now(clock).format(STAMP) + SUFFIX);
-        // Path is generated server-side; quotes are still escaped to keep the SQL literal well-formed.
-        jdbc.execute("BACKUP TO '" + target.toString().replace("'", "''") + "'");
+        // No attachment file can be deleted in between, so every row in the backup has its file in it.
+        files.locked(() -> {
+            // Path is generated server-side; quotes are still escaped to keep the SQL literal well-formed.
+            jdbc.execute("BACKUP TO '" + target.toString().replace("'", "''") + "'");
+            try {
+                addFiles(target);
+            } catch (RuntimeException e) {
+                // A zip without the files would look like a complete backup; do not leave it behind.
+                try {
+                    Files.deleteIfExists(target);
+                } catch (IOException suppressed) {
+                    e.addSuppressed(suppressed);
+                }
+                throw e;
+            }
+            return null;
+        });
         prune();
         return target;
+    }
+
+    /** Copies {@code app.files.dir} into the zip H2 just wrote (temp files of uploads in progress are skipped). */
+    private void addFiles(Path zip) {
+        Path root = files.root();
+        if (!Files.isDirectory(root)) return;
+        try (FileSystem fs = FileSystems.newFileSystem(zip);
+                Stream<Path> walk = Files.walk(root)) {
+            for (Path file : (Iterable<Path>) walk.filter(Files::isRegularFile)::iterator) {
+                if (file.getFileName().toString().endsWith(AttachmentStorage.TMP_SUFFIX)) continue;
+                String relative = root.relativize(file).toString().replace('\\', '/');
+                Path entry = fs.getPath(FILES_ENTRY + relative);
+                Files.createDirectories(entry.getParent());
+                Files.copy(file, entry);
+            }
+        } catch (IOException e) {
+            throw new UncheckedIOException("Cannot add attachment files to backup " + zip, e);
+        }
     }
 
     /** Newest first. */
