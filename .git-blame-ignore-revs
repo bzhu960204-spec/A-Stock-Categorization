@@ -1,0 +1,5 @@
+# Bulk formatting commits; `git blame` skips them (GitHub does this automatically).
+# Locally: git config blame.ignoreRevsFile .git-blame-ignore-revs
+
+# E5: apply Spotless (palantir-java-format) and Prettier formatting
+88d774201b07ad4d32d65af07a01984d0364cf0c

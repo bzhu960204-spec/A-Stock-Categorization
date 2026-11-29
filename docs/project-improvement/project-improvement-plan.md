@@ -61,7 +61,7 @@
 | 修改全局 `queryClient` 默认值 | ⚠ 行为变化（如切回窗口即重拉大量数据） | 不改全局默认值，差异化需求在单个 query 上设置 |
 | B9 升级 Spring Boot / Flyway | ⚠ 影响最大：HTTP 客户端默认实现、超时 API、代理、Flyway V4–V9 | 独立分支；全量 `mvn test` + `LiquidityLiveCanaryTest`；在数据库副本上两个模块各跑一次同步；手动打开两个页面检查（2026-11-29：✅ 已升到 3.5.16，再升到 4.2.0，两次均按此验收；新增 `HttpClientConfigTest` 用真实 socket 守住三个 `RestTemplate` 的超时与按主机走代理；B11 迁移到 `RestClient` 后同样按此验收） |
 | F7 / E4 OpenAPI | ⚠ 生成类型与手写类型在可空 / 枚举 / Map 上可能不一致，修编译错误时可能改到逻辑 | 先只引入 Swagger 文档；类型生成先在其他模块试点，不替换 Liquidity / Mv 类型 |
-| E5 Prettier / Spotless | 不改变逻辑，但全量格式化会与进行中的宏观开发冲突、破坏 `git blame` | 宏观模块无进行中改动时单独一次提交，并加入 `.git-blame-ignore-revs` |
+| E5 Prettier / Spotless | 不改变逻辑，但全量格式化会与进行中的宏观开发冲突、破坏 `git blame` | 宏观模块无进行中改动时单独一次提交，并加入 `.git-blame-ignore-revs`（2026-11-29：✅ 已按此完成，`88d7742`） |
 | 新增 Flyway 迁移（D4 等） | ⚠ 与宏观计划**版本号冲突会导致应用无法启动** | 新增前查看当前最大版本号（目前 V9） |
 | 第 8 节数据导入导出 | 正面 | 应包含宏观模块中手动维护的数据（手动序列、阈值、周报快照、告警规则） |
 
@@ -272,6 +272,7 @@
 ### E5 ⚪ 代码风格统一
 - 前端加 Prettier；后端加 Spotless（google-java-format 或 palantir）；根目录加 `.editorconfig`。
 - ⚠ 宏观模块防护：在宏观模块没有进行中改动时单独一次提交全量格式化，并把该提交加入 `.git-blame-ignore-revs`。
+- 2026-11-29：✅ 已完成（分支 `style/e5-code-format`，见第 11 节「阶段 4-8」）。后端选 palantir（4 空格、120 列，改动约 14% 的行；google-java-format AOSP 风格约 23%）；`frontend/src/shared/ui/macro/` 暂不格式化，留给宏观优化计划。
 
 ### E7 ⚪ 脚本说明
 - `scripts/` 下有两个估值抓取脚本：`fetch-valuations.mjs`（FMP API）与 `fetch_valuations.py`（stockanalysis.com 抓取），数据源不同但输出格式相同，建议在 `scripts/README.md` 中说明各自适用场景，或保留一个。
@@ -344,7 +345,7 @@
 | 6 | F2 | `App.css` 拆分为 CSS Modules（2026-11-29：✅ 完成，`App.css` 已删除） | ⚠ |
 | 7 | B9 | 升级 Spring Boot（2026-11-29：✅ 3.2.5 → 3.5.16 → 4.2.0） | ⚠ |
 | 7a | B11 | `RestTemplate` → `RestClient`（2026-11-29：✅ 完成，编译不再有 removal 警告） | ⚠ |
-| 8 | E5 | 代码风格工具 | ⚠ |
+| 8 | E5 | 代码风格工具（2026-11-29：✅ 完成，Spotless + Prettier，CI 检查格式） | ⚠ |
 | 9 | F7 / E4 | OpenAPI 文档与类型生成 | ⚠ |
 | 按需 | B3 / D3 / 第 8 节 | 重复模块抽象、附件落盘、产品功能 | 无影响（导入导出需包含宏观数据） |
 
@@ -388,7 +389,7 @@
 | E2 | `.env.example` 补全，Key 移出代码 | 🟡 | 0 | ✅ |
 | E3 | 分环境配置 | 🟡 | 2 | ✅ dev：H2 Console + CORS；默认仅本机监听 |
 | E4 | API 文档 | ⚪ | 4 | ⬜ |
-| E5 | 代码风格工具 | ⚪ | 4 | ⬜ |
+| E5 | 代码风格工具 | ⚪ | 4 | ✅ 后端 Spotless + palantir-java-format（`mvn verify` 检查）；前端 Prettier（`npm run format:check`，CI 检查）；`.editorconfig`；全量格式化提交已加入 `.git-blame-ignore-revs` |
 | E7 | 脚本说明 | ⚪ | 4 | ✅ `scripts/README.md`（两个脚本的数据源、字段覆盖与组合用法） |
 
 ---
@@ -859,3 +860,46 @@ PDFBox 3.0.5、POI 5.4.1 为自管版本，未动。前端无改动。
 3. 今后新增外部请求时：`RestClient` 不会自动加 `Accept`，对内容协商敏感的站点请显式 `.accept(...)`；按主机走代理的前提是使用这三个 Bean（或 `RoutingRequestFactory`）。
 
 **阶段 4 第 7a 项（B11）完成。下一步**：第 8 项——E5：代码风格工具（⚠ 宏观模块无进行中改动时单独一次提交）。
+
+### 2026-11-29 · 阶段 4-8：代码风格工具（E5）
+
+分支 `style/e5-code-format`，基于 `refactor/b11-restclient`（`62224a0`，B11 尚未合并到 main；基于它可避免两次改动在后端文件上冲突）。不推送。开始前确认：工作区无未提交改动，宏观优化计划无进行中的条目（V-D7 剩余部分为暂缓）。
+
+为了不让 VS Code 的 Java 扩展把格式化后的代码自动编译进 `backend/target/classes`（dev 后端从这里热加载），全部工作在 `%TEMP%` 下的 `git worktree` 中进行，主工作区与 dev 进程不受影响。
+
+**选型（实测改动量）**：
+
+| 方案 | 改动行数 | 结论 |
+|------|----------|------|
+| 后端 palantir-java-format 2.103.0（4 空格、120 列） | 269 个文件，删除 3,649 行（全部 Java 共 26,580 行，约 14%） | ✅ 采用：与现有 4 空格缩进、长行风格最接近 |
+| 后端 google-java-format AOSP（4 空格、100 列） | 277 个文件，删除 6,062 行（约 23%） | — |
+| 前端 Prettier：120 列 / 单引号 / 尾逗号 all / 单参数箭头函数不加括号 | 删除约 3,760 行 | ✅ 采用（现有代码单引号、2 空格、单参数箭头函数 660 处不加括号 vs 26 处加括号；p99 行长 132） |
+| 同上但 100 列 / 尾逗号 es5 / 箭头函数加括号 / 140 列 | 3,944 / 3,791 / 4,273 / 3,836 行 | — |
+
+| 编号 | 改动 | 涉及文件 |
+|------|------|----------|
+| E5（后端） | Spotless 3.12.0 + palantir-java-format 2.103.0 + `removeUnusedImports`；`spotless:check` 绑定到 `verify`，CI 的 `mvn verify` 即检查格式；`mvn spotless:apply` 格式化 | `backend/pom.xml` |
+| E5（前端） | Prettier 3.10.1（精确版本）；`npm run format` / `format:check`；CI 前端任务增加 `format:check`。`endOfLine: auto`：仓库以 LF 存储、Windows 上 `core.autocrlf=true` 检出为 CRLF，两边都不会产生换行符改动 | `frontend/.prettierrc.json`、`package.json`、`.github/workflows/ci.yml` |
+| E5（排除） | `.prettierignore`：`src/shared/ui/macro/`（由宏观优化计划负责，留待其下次改动时一起格式化）、编辑器粘贴测试的 `__fixtures__`（剪贴板原文与期望输出，空白有意义）、Markdown、`dist`、锁文件 | `frontend/.prettierignore` |
+| E5 | 根目录 `.editorconfig`（末尾换行、去行尾空白、Java/XML/Python 4 空格、前端 2 空格、源码 UTF-8；Markdown 保留行尾空白；未设置换行符与脚本编码，避免影响 `*.ps1` / `*.cmd`） | `.editorconfig`（新） |
+| E5（顺带修复） | **在全新的 Windows 检出中，`fixtures.test.tsx` 的 `copilot-markdown-card-image` 用例会失败**：`core.autocrlf=true` 把期望输出文件检出为 CRLF，而测试按字节比较 LF 输出（主工作区里这些文件恰好是 LF，所以一直没暴露；CI 在 Linux 上也不受影响）。新增 `.gitattributes` 让粘贴测试的 fixtures 固定为 LF | `.gitattributes`（新） |
+| E5 | 全量格式化单独一次提交 `88d7742`（496 个文件，仅格式），记入 `.git-blame-ignore-revs` | `.git-blame-ignore-revs`（新） |
+| E5（文档） | README 新增「代码风格」一节 | `README.md` |
+
+**行为变化**：无。格式化前后：
+- **后端**：分别编译格式化前（HEAD 导出）与格式化后的代码，对全部 486 个 class（main + test）的 `javap -c -p -constants` 反汇编逐个比较，**完全相同**（反汇编不含行号，因此只比较实际代码；删除未使用的 import 不影响字节码）。
+- **前端**：格式化前后各 `npm run build` 一次。产物中 CSS Module 的类名（如 `_body_1xkft_7`）含有按 CSS 源文本计算的哈希，CSS 空白一变哈希就变，进而所有 chunk 文件名的哈希连锁变化——两边按同样规则改名，不影响行为。把 chunk 哈希、类名哈希与行号归一化后，111 个产物文件中只有 3 个 JS 不同，原因是 Prettier 把 JSX 文本两端的空格拆成了单独的 `{' '}` 子节点（如 `` `/ `,n.total,` 段命中` `` → `` `,n.total,` `,`段命中` ``），React 渲染出的文本完全相同；再把相邻文本合并后，**全部 111 个文件一致**。
+
+**验证**：
+- `mvn verify`：456/456，`spotless:check` 通过（287 个 Java 文件）。
+- 前端：`npm run format:check`、`npm run lint`（0 问题）、`npx tsc -b`、`npm test` 253/253、`npm run build` 通过。
+- **隔离环境冒烟**（worktree 中的后端 `mvn spring-boot:run` 于 18085，`stockdb-20261129-112909.zip` 的临时副本，关闭定时同步与自动备份；Vite 于 15173，`BACKEND_PORT=18085`）：`/liquidity` 4 个 Tab（趋势图 10 张全部渲染）与设置面板（41 条序列：正常 38、滞后 0）；`/market-valuation` 4 个 Tab（估值趋势 8、多市场 2、盈利能力 7 张）与设置面板（108 条序列全部正常）；其余 11 个页面逐一加载。无控制台错误、无失败的 API 请求、无错误边界。结束后已停止服务并删除临时数据。未触碰 dev 进程（8085 / 5173）、`backend/data` 与 `target/` 下的 jar。
+- 未改全局 `queryClient`，未改 `docs/macro-optimization/*` 与 `frontend/src/shared/ui/macro/*`。
+
+**注意**：
+1. **合并方式**：请用普通合并或快进合并，**不要 squash / rebase**，否则 `88d7742` 的哈希会改变，`.git-blame-ignore-revs` 将失效（届时需把新哈希写进去）。合并顺序：先 `refactor/b11-restclient`，再本分支（也可直接合并本分支，包含 B11 的提交）。
+2. 合并后，主工作区的 IDE 会重新编译全部 Java 文件，dev 后端会热重启一次（无行为变化）。
+3. 进行中的其他分支（如有）在合并本分支前，先在该分支上运行一次 `mvn spotless:apply` 与 `npm run format`，可大幅减少冲突。
+4. 本地 `git blame` 想跳过格式化提交，需执行一次 `git config blame.ignoreRevsFile .git-blame-ignore-revs`（GitHub 网页会自动跳过）。
+
+**阶段 4 第 8 项（E5）完成。下一步**：第 9 项——F7 / E4：OpenAPI 文档与类型生成（⚠ 先只引入 Swagger 文档；类型生成先在其他模块试点，不替换 Liquidity / Mv 的手写类型）。
