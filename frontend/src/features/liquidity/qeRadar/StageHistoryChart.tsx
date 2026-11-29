@@ -43,7 +43,13 @@ export function StageHistoryChart() {
       .filter(e => e.keyDates.length > 0)
       .map(e => ({
         xAxis: e.keyDates[0],
-        label: { formatter: e.name, position: 'insideEndTop' as const, color: palette.textMuted, rotate: 90, fontSize: 10 },
+        label: {
+          formatter: e.name,
+          position: 'insideEndTop' as const,
+          color: palette.textMuted,
+          rotate: 90,
+          fontSize: 10,
+        },
         lineStyle: { color: palette.textMuted, type: 'dotted' as const, width: 1 },
       }));
 
@@ -85,9 +91,10 @@ export function StageHistoryChart() {
           const items = (Array.isArray(raw) ? raw : [raw]) as unknown as TooltipItem[];
           if (items.length === 0) return '';
           const rows = items.map(i => {
-            const text = i.seriesId === STAGE_SERIES
-              ? `L${i.value[1]} ${STAGE_INFO[i.value[1]]?.name ?? ''}`
-              : formatValue(i.value[1], 'bn');
+            const text =
+              i.seriesId === STAGE_SERIES
+                ? `L${i.value[1]} ${STAGE_INFO[i.value[1]]?.name ?? ''}`
+                : formatValue(i.value[1], 'bn');
             return `${i.marker}${i.seriesName}: <b>${text}</b>`;
           });
           return `${items[0].value[0]}<br/>${rows.join('<br/>')}`;
@@ -96,15 +103,22 @@ export function StageHistoryChart() {
       xAxis: { type: 'time' },
       yAxis: [
         {
-          type: 'value', min: 0, max: MAX_STAGE_LEVEL, interval: 1, position: 'left',
+          type: 'value',
+          min: 0,
+          max: MAX_STAGE_LEVEL,
+          interval: 1,
+          position: 'left',
           axisLabel: { formatter: (v: number) => `L${v}` },
           splitLine: { show: true },
         },
         {
-          type: 'value', scale: true, position: 'right',
+          type: 'value',
+          scale: true,
+          position: 'right',
           axisLabel: { formatter: (v: number) => formatAxisValue(v, 'bn', true) },
           splitLine: { show: false },
-          name: '美元', nameTextStyle: { align: 'right' },
+          name: '美元',
+          nameTextStyle: { align: 'right' },
         },
       ],
       dataZoom: [{ type: 'inside' }, { type: 'slider', height: 18, bottom: 10 }],
@@ -116,12 +130,21 @@ export function StageHistoryChart() {
     <section className={styles.panel}>
       <h3 className={styles.panelTitle}>历史阶梯（2007 年至今）</h3>
       <p className={styles.panelNote}>
-        折线为按当前阈值回算的阶段（左轴）；虚线为历史事件的第一个关键日期；右轴叠加 SOMA 总持仓。边界与官方口径可能相差几周。
+        折线为按当前阈值回算的阶段（左轴）；虚线为历史事件的第一个关键日期；右轴叠加 SOMA
+        总持仓。边界与官方口径可能相差几周。
       </p>
-      {history.isError ? <InlineError message={getErrorMessage(history.error, '历史阶梯加载失败')} onRetry={() => void history.refetch()} />
-        : !option ? <div className={styles.notice}>加载中…</div>
-        : history.data?.length === 0 ? <div className={styles.notice}>暂无历史阶梯数据（可能需要先完成全量同步）</div>
-        : <EChart option={option} height={320} label="放水阶段历史" />}
+      {history.isError ? (
+        <InlineError
+          message={getErrorMessage(history.error, '历史阶梯加载失败')}
+          onRetry={() => void history.refetch()}
+        />
+      ) : !option ? (
+        <div className={styles.notice}>加载中…</div>
+      ) : history.data?.length === 0 ? (
+        <div className={styles.notice}>暂无历史阶梯数据（可能需要先完成全量同步）</div>
+      ) : (
+        <EChart option={option} height={320} label="放水阶段历史" />
+      )}
     </section>
   );
 }

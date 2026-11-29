@@ -50,7 +50,10 @@ export interface CustomChart {
 
 /** Returns null in raw mode when more than two units are selected (only reachable through a stale URL). */
 export function buildCustomChart(
-  codes: string[], data: Record<string, Points>, catalog: Map<string, CustomCatalogEntry>, mode: CustomMode,
+  codes: string[],
+  data: Record<string, Points>,
+  catalog: Map<string, CustomCatalogEntry>,
+  mode: CustomMode,
 ): CustomChart | null {
   const unitOf = (code: string) => catalog.get(code)?.unit ?? '';
   const nameOf = (code: string) => catalog.get(code)?.name ?? code;

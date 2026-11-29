@@ -83,7 +83,9 @@ export default function CategorySidebar<T extends CategoryLike>({
         <div className={styles.sectionHeader}>
           <h3>{title}</h3>
           {canAdd && (
-            <button className="small-btn" title="新增分类" onClick={() => setShowAdd(true)}>+</button>
+            <button className="small-btn" title="新增分类" onClick={() => setShowAdd(true)}>
+              +
+            </button>
           )}
         </div>
 
@@ -96,12 +98,25 @@ export default function CategorySidebar<T extends CategoryLike>({
               onChange={e => setNewName(e.target.value)}
               onKeyDown={e => {
                 if (e.key === 'Enter') submitAdd();
-                if (e.key === 'Escape') { setShowAdd(false); setNewName(''); }
+                if (e.key === 'Escape') {
+                  setShowAdd(false);
+                  setNewName('');
+                }
               }}
               autoFocus
             />
-            <button className="small-btn" onClick={submitAdd}>✓</button>
-            <button className="small-btn" onClick={() => { setShowAdd(false); setNewName(''); }}>✕</button>
+            <button className="small-btn" onClick={submitAdd}>
+              ✓
+            </button>
+            <button
+              className="small-btn"
+              onClick={() => {
+                setShowAdd(false);
+                setNewName('');
+              }}
+            >
+              ✕
+            </button>
           </div>
         )}
 
@@ -114,7 +129,9 @@ export default function CategorySidebar<T extends CategoryLike>({
               onChange={e => setSearch(e.target.value)}
             />
             {search && (
-              <button className={styles.catFilterSearchClear} onClick={() => setSearch('')}>✕</button>
+              <button className={styles.catFilterSearchClear} onClick={() => setSearch('')}>
+                ✕
+              </button>
             )}
           </div>
         )}
@@ -124,7 +141,9 @@ export default function CategorySidebar<T extends CategoryLike>({
             <div className={styles.categoryChipRow}>
               <button
                 className={`${styles.categoryChip} ${filter === null ? 'selected' : ''}`}
-                style={{ '--chip-color': 'var(--accent)', ...(fullWidthAll ? { width: '100%' } : {}) } as React.CSSProperties}
+                style={
+                  { '--chip-color': 'var(--accent)', ...(fullWidthAll ? { width: '100%' } : {}) } as React.CSSProperties
+                }
                 onClick={() => onSelect(null)}
               >
                 <span className={styles.chipName}>全部</span>
@@ -146,8 +165,12 @@ export default function CategorySidebar<T extends CategoryLike>({
                     }}
                     autoFocus
                   />
-                  <button className="small-btn" onClick={submitUpdate}>✓</button>
-                  <button className="small-btn" onClick={() => setEditing(null)}>✕</button>
+                  <button className="small-btn" onClick={submitUpdate}>
+                    ✓
+                  </button>
+                  <button className="small-btn" onClick={() => setEditing(null)}>
+                    ✕
+                  </button>
                 </div>
               ) : (
                 <>
@@ -155,30 +178,64 @@ export default function CategorySidebar<T extends CategoryLike>({
                     className={`${styles.categoryChip} ${filter === cat.id ? 'selected' : ''}${dragOverId === cat.id ? ' drag-over' : ''}`}
                     style={{ '--chip-color': 'var(--accent)' } as React.CSSProperties}
                     onClick={() => onSelect(cat.id)}
-                    onDragOver={onDropItem ? e => {
-                      e.preventDefault();
-                      e.dataTransfer.dropEffect = 'move';
-                      if (dragOverId !== cat.id) setDragOverId(cat.id);
-                    } : undefined}
-                    onDragLeave={onDropItem ? () => { if (dragOverId === cat.id) setDragOverId(null); } : undefined}
-                    onDrop={onDropItem ? e => { e.preventDefault(); setDragOverId(null); onDropItem(cat); } : undefined}
+                    onDragOver={
+                      onDropItem
+                        ? e => {
+                            e.preventDefault();
+                            e.dataTransfer.dropEffect = 'move';
+                            if (dragOverId !== cat.id) setDragOverId(cat.id);
+                          }
+                        : undefined
+                    }
+                    onDragLeave={
+                      onDropItem
+                        ? () => {
+                            if (dragOverId === cat.id) setDragOverId(null);
+                          }
+                        : undefined
+                    }
+                    onDrop={
+                      onDropItem
+                        ? e => {
+                            e.preventDefault();
+                            setDragOverId(null);
+                            onDropItem(cat);
+                          }
+                        : undefined
+                    }
                   >
                     <span className={styles.chipName}>{cat.name}</span>
                   </button>
                   {canEdit && (
-                    <button className="chip-edit-btn" title="编辑"
-                      onClick={() => { setEditing(cat); setEditName(cat.name); }}>✎</button>
+                    <button
+                      className="chip-edit-btn"
+                      title="编辑"
+                      onClick={() => {
+                        setEditing(cat);
+                        setEditName(cat.name);
+                      }}
+                    >
+                      ✎
+                    </button>
                   )}
                   {onArchiveFolder && (
-                    <button className="chip-edit-btn" title="归档整个文件夹"
-                      onClick={() => onArchiveFolder(cat)}>📥</button>
+                    <button className="chip-edit-btn" title="归档整个文件夹" onClick={() => onArchiveFolder(cat)}>
+                      📥
+                    </button>
                   )}
                   {onRestoreFolder && (
-                    <button className="chip-edit-btn" title="恢复整个文件夹"
-                      onClick={() => onRestoreFolder(cat)}>♻️</button>
+                    <button className="chip-edit-btn" title="恢复整个文件夹" onClick={() => onRestoreFolder(cat)}>
+                      ♻️
+                    </button>
                   )}
-                  <button className="chip-edit-btn" title="删除" style={{ color: 'var(--danger)' }}
-                    onClick={() => onDelete(cat)}>✕</button>
+                  <button
+                    className="chip-edit-btn"
+                    title="删除"
+                    style={{ color: 'var(--danger)' }}
+                    onClick={() => onDelete(cat)}
+                  >
+                    ✕
+                  </button>
                 </>
               )}
             </div>

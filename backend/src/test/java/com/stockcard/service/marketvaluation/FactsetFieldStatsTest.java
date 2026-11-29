@@ -1,13 +1,12 @@
 package com.stockcard.service.marketvaluation;
 
-import com.stockcard.entity.MvFactsetReport;
-import org.junit.jupiter.api.Test;
+import static org.assertj.core.api.Assertions.assertThat;
 
+import com.stockcard.entity.MvFactsetReport;
 import java.time.LocalDate;
 import java.util.ArrayList;
 import java.util.List;
-
-import static org.assertj.core.api.Assertions.assertThat;
+import org.junit.jupiter.api.Test;
 
 class FactsetFieldStatsTest {
 
@@ -42,8 +41,12 @@ class FactsetFieldStatsTest {
         assertThat(ttm.missStreak()).isEqualTo(4);
         assertThat(ttm.lastHit()).isEqualTo(LocalDate.of(2026, 10, 23));
         assertThat(ttm.alert()).isTrue();
-        assertThat(stat(stats, "FS_BEAT_EPS").alert()).as("seasonal: off-season weeks are expected").isFalse();
-        assertThat(stat(stats, "FS_REV_G_Q").missStreak()).as("an old miss is not a streak").isZero();
+        assertThat(stat(stats, "FS_BEAT_EPS").alert())
+                .as("seasonal: off-season weeks are expected")
+                .isFalse();
+        assertThat(stat(stats, "FS_REV_G_Q").missStreak())
+                .as("an old miss is not a streak")
+                .isZero();
         assertThat(stat(stats, "FS_FWD_PE").hits()).isEqualTo(6);
     }
 }

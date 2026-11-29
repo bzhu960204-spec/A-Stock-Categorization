@@ -5,14 +5,30 @@ export type SnapshotInput = Omit<ValuationSnapshot, 'id' | 'createdAt'>;
 
 /** Numeric snapshot fields, in the order used by the export template. */
 export const NUMERIC_FIELDS = [
-  'pe', 'ps', 'ntmPe', 'ntmPs',
-  'grossMargin', 'grossMarginQ1', 'grossMarginQ2', 'grossMarginQ3', 'grossMarginQ4',
-  'netMargin', 'nonGaapNetMargin', 'netMarginQ1', 'netMarginQ2', 'netMarginQ3', 'netMarginQ4',
-  'fcfMultiple', 'fwdFcfMultiple',
-  'ttmRoicY1', 'ttmRoicY2', 'ttmRoicY3', 'ttmRoicY4',
+  'pe',
+  'ps',
+  'ntmPe',
+  'ntmPs',
+  'grossMargin',
+  'grossMarginQ1',
+  'grossMarginQ2',
+  'grossMarginQ3',
+  'grossMarginQ4',
+  'netMargin',
+  'nonGaapNetMargin',
+  'netMarginQ1',
+  'netMarginQ2',
+  'netMarginQ3',
+  'netMarginQ4',
+  'fcfMultiple',
+  'fwdFcfMultiple',
+  'ttmRoicY1',
+  'ttmRoicY2',
+  'ttmRoicY3',
+  'ttmRoicY4',
 ] as const;
 
-export type NumericField = typeof NUMERIC_FIELDS[number];
+export type NumericField = (typeof NUMERIC_FIELDS)[number];
 
 export interface MetricDef {
   key: keyof ValuationSnapshot;
@@ -42,19 +58,19 @@ export function avgNetIncome(s: ValuationSnapshot): number | null {
 }
 
 export const METRICS: MetricDef[] = [
-  { key: 'pe',             label: 'PE',           isPercent: false, lowIsBetter: true  },
-  { key: 'ps',             label: 'PS',           isPercent: false, lowIsBetter: true  },
-  { key: 'ntmPe',          label: 'NTM PE',       isPercent: false, lowIsBetter: true  },
-  { key: 'ntmPs',          label: 'NTM PS',       isPercent: false, lowIsBetter: true  },
-  { key: 'fcfMultiple',    label: 'FCF Mul',      isPercent: false, lowIsBetter: true  },
-  { key: 'fwdFcfMultiple', label: 'Fwd FCF Mul',  isPercent: false, lowIsBetter: true  },
-  { key: 'grossMargin',    label: '毛利率',        isPercent: true,  lowIsBetter: false, computeValue: avgGrossMargin },
+  { key: 'pe', label: 'PE', isPercent: false, lowIsBetter: true },
+  { key: 'ps', label: 'PS', isPercent: false, lowIsBetter: true },
+  { key: 'ntmPe', label: 'NTM PE', isPercent: false, lowIsBetter: true },
+  { key: 'ntmPs', label: 'NTM PS', isPercent: false, lowIsBetter: true },
+  { key: 'fcfMultiple', label: 'FCF Mul', isPercent: false, lowIsBetter: true },
+  { key: 'fwdFcfMultiple', label: 'Fwd FCF Mul', isPercent: false, lowIsBetter: true },
+  { key: 'grossMargin', label: '毛利率', isPercent: true, lowIsBetter: false, computeValue: avgGrossMargin },
   { key: 'nonGaapNetMargin', label: 'NG 净利率', isPercent: true, lowIsBetter: false },
-  { key: 'ttmRoicY4',      label: 'TTM ROIC',     isPercent: true,  lowIsBetter: false },
+  { key: 'ttmRoicY4', label: 'TTM ROIC', isPercent: true, lowIsBetter: false },
 ];
 
 export function metricValue(s: ValuationSnapshot, m: MetricDef): number | null {
-  return m.computeValue ? m.computeValue(s) : (s[m.key] as number | null | undefined) ?? null;
+  return m.computeValue ? m.computeValue(s) : ((s[m.key] as number | null | undefined) ?? null);
 }
 
 /** Best value of a metric across compared snapshots; only highlighted when comparing ≥ 2. */
@@ -71,7 +87,12 @@ export function emptyForm(today = new Date().toISOString().slice(0, 10)): Snapsh
 }
 
 export function formFromSnapshot(s: ValuationSnapshot): SnapshotInput {
-  const form: SnapshotInput = { ticker: s.ticker, companyName: s.companyName, snapshotDate: s.snapshotDate, notes: s.notes ?? '' };
+  const form: SnapshotInput = {
+    ticker: s.ticker,
+    companyName: s.companyName,
+    snapshotDate: s.snapshotDate,
+    notes: s.notes ?? '',
+  };
   for (const f of NUMERIC_FIELDS) form[f] = s[f];
   return form;
 }
@@ -81,37 +102,61 @@ export function formFromSnapshot(s: ValuationSnapshot): SnapshotInput {
 export function searchSnapshots(snapshots: ValuationSnapshot[], query: string): ValuationSnapshot[] {
   const q = query.trim().toLowerCase();
   if (!q) return snapshots;
-  return snapshots.filter(s =>
-    s.ticker.toLowerCase().includes(q) ||
-    s.companyName.toLowerCase().includes(q) ||
-    (s.notes ?? '').toLowerCase().includes(q));
+  return snapshots.filter(
+    s =>
+      s.ticker.toLowerCase().includes(q) ||
+      s.companyName.toLowerCase().includes(q) ||
+      (s.notes ?? '').toLowerCase().includes(q),
+  );
 }
 
-export type FilterKey = 'pe' | 'ps' | 'ntmPe' | 'ntmPs' | 'fcfMultiple' | 'fwdFcfMultiple' | 'grossMargin' | 'nonGaapNetMargin' | 'avgMargin' | 'avgGrossMargin' | 'ttmRoicY4';
+export type FilterKey =
+  | 'pe'
+  | 'ps'
+  | 'ntmPe'
+  | 'ntmPs'
+  | 'fcfMultiple'
+  | 'fwdFcfMultiple'
+  | 'grossMargin'
+  | 'nonGaapNetMargin'
+  | 'avgMargin'
+  | 'avgGrossMargin'
+  | 'ttmRoicY4';
 export type FilterOp = '>' | '<' | '>=' | '<=' | '=';
-export interface FilterRule { id: number; key: FilterKey; op: FilterOp; value: string; }
+export interface FilterRule {
+  id: number;
+  key: FilterKey;
+  op: FilterOp;
+  value: string;
+}
 export type FilterLogic = 'AND' | 'OR';
 
 export const FILTER_KEYS: { key: FilterKey; label: string }[] = [
-  { key: 'pe',               label: 'PE'               },
-  { key: 'ps',               label: 'PS'               },
-  { key: 'ntmPe',            label: 'NTM PE'           },
-  { key: 'ntmPs',            label: 'NTM PS'           },
-  { key: 'fcfMultiple',      label: 'FCF Mul'          },
-  { key: 'fwdFcfMultiple',   label: 'Fwd FCF Mul'      },
-  { key: 'grossMargin',      label: '毛利率 %'         },
-  { key: 'avgGrossMargin',   label: '毛利率(季均) %'   },
+  { key: 'pe', label: 'PE' },
+  { key: 'ps', label: 'PS' },
+  { key: 'ntmPe', label: 'NTM PE' },
+  { key: 'ntmPs', label: 'NTM PS' },
+  { key: 'fcfMultiple', label: 'FCF Mul' },
+  { key: 'fwdFcfMultiple', label: 'Fwd FCF Mul' },
+  { key: 'grossMargin', label: '毛利率 %' },
+  { key: 'avgGrossMargin', label: '毛利率(季均) %' },
   { key: 'nonGaapNetMargin', label: 'NG 净利率 %' },
-  { key: 'avgMargin',        label: '净利率(季均) %'   },
-  { key: 'ttmRoicY4',        label: 'TTM ROIC %'       },
+  { key: 'avgMargin', label: '净利率(季均) %' },
+  { key: 'ttmRoicY4', label: 'TTM ROIC %' },
 ];
 
 const PERCENT_FILTER_KEYS = new Set<FilterKey>(['grossMargin', 'nonGaapNetMargin', 'ttmRoicY4']);
 
 /** Value compared by a filter rule. Margins are stored as decimals (0.786) but filtered as percentages (78.6). */
 export function filterValue(s: ValuationSnapshot, key: FilterKey): number | null {
-  if (key === 'avgMargin') { const v = avgNetIncome(s); return v != null ? v * 100 : null; }
-  if (key === 'avgGrossMargin') { const v = avgGrossMargin(s); return v != null ? v * 100 : null; }
+  if (key === 'avgMargin') {
+    const v = avgNetIncome(s);
+    return v != null ? v * 100 : null;
+  }
+  if (key === 'avgGrossMargin') {
+    const v = avgGrossMargin(s);
+    return v != null ? v * 100 : null;
+  }
   const v = s[key] ?? null;
   if (v == null) return null;
   return PERCENT_FILTER_KEYS.has(key) ? v * 100 : v;
@@ -123,22 +168,44 @@ export function matchesRule(s: ValuationSnapshot, rule: Pick<FilterRule, 'key' |
   const t = parseFloat(rule.value);
   if (v == null || isNaN(t)) return true;
   switch (rule.op) {
-    case '>': return v > t;
-    case '<': return v < t;
-    case '>=': return v >= t;
-    case '<=': return v <= t;
-    default: return Math.abs(v - t) < 0.0001;
+    case '>':
+      return v > t;
+    case '<':
+      return v < t;
+    case '>=':
+      return v >= t;
+    case '<=':
+      return v <= t;
+    default:
+      return Math.abs(v - t) < 0.0001;
   }
 }
 
-export function applyFilterRules(snapshots: ValuationSnapshot[], rules: FilterRule[], logic: FilterLogic): ValuationSnapshot[] {
+export function applyFilterRules(
+  snapshots: ValuationSnapshot[],
+  rules: FilterRule[],
+  logic: FilterLogic,
+): ValuationSnapshot[] {
   const active = rules.filter(r => r.value.trim() !== '');
   if (active.length === 0) return snapshots;
   return snapshots.filter(s =>
-    logic === 'AND' ? active.every(r => matchesRule(s, r)) : active.some(r => matchesRule(s, r)));
+    logic === 'AND' ? active.every(r => matchesRule(s, r)) : active.some(r => matchesRule(s, r)),
+  );
 }
 
-export type SortKey = 'snapshotDate' | 'pe' | 'ps' | 'ntmPe' | 'ntmPs' | 'fcfMultiple' | 'fwdFcfMultiple' | 'grossMargin' | 'nonGaapNetMargin' | 'avgMargin' | 'avgGrossMargin' | 'ttmRoicY4';
+export type SortKey =
+  | 'snapshotDate'
+  | 'pe'
+  | 'ps'
+  | 'ntmPe'
+  | 'ntmPs'
+  | 'fcfMultiple'
+  | 'fwdFcfMultiple'
+  | 'grossMargin'
+  | 'nonGaapNetMargin'
+  | 'avgMargin'
+  | 'avgGrossMargin'
+  | 'ttmRoicY4';
 export type SortDir = 'asc' | 'desc';
 
 function sortValue(s: ValuationSnapshot, key: SortKey): number | null {
@@ -162,7 +229,10 @@ export function sortSnapshots(snapshots: ValuationSnapshot[], key: SortKey | nul
 }
 
 /** Column header click cycles: ascending → descending → unsorted. */
-export function nextSort(current: { key: SortKey | null; dir: SortDir }, clicked: SortKey): { key: SortKey | null; dir: SortDir } {
+export function nextSort(
+  current: { key: SortKey | null; dir: SortDir },
+  clicked: SortKey,
+): { key: SortKey | null; dir: SortDir } {
   if (current.key !== clicked) return { key: clicked, dir: 'asc' };
   if (current.dir === 'asc') return { key: clicked, dir: 'desc' };
   return { key: null, dir: 'asc' };
@@ -195,7 +265,8 @@ export function parseImportJson(json: string, mode: ImportMode): { items: RawIte
   for (let i = 0; i < items.length; i++) {
     const it = items[i] ?? {};
     if (!it.ticker || typeof it.ticker !== 'string') return { error: `第 ${i + 1} 条：缺少 ticker 字段` };
-    if (!it.companyName || typeof it.companyName !== 'string') return { error: `第 ${i + 1} 条：缺少 companyName 字段` };
+    if (!it.companyName || typeof it.companyName !== 'string')
+      return { error: `第 ${i + 1} 条：缺少 companyName 字段` };
     if (mode === 'add' && (!it.snapshotDate || typeof it.snapshotDate !== 'string')) {
       return { error: `第 ${i + 1} 条：新增模式下缺少 snapshotDate 字段（格式 YYYY-MM-DD）` };
     }
@@ -227,7 +298,7 @@ export function mergeImportIntoExisting(it: RawItem, existing: ValuationSnapshot
   for (const f of NUMERIC_FIELDS) {
     if (it[f] == null) input[f] = existing[f] ?? undefined;
   }
-  input.notes = it.notes != null && String(it.notes) !== '' ? String(it.notes) : existing.notes ?? '';
+  input.notes = it.notes != null && String(it.notes) !== '' ? String(it.notes) : (existing.notes ?? '');
   return input;
 }
 

@@ -51,8 +51,14 @@ export function PbRoeScatterChart({ points, height = 460 }: Props) {
         },
       },
       xAxis: {
-        type: 'value', min: xMin, max: xMax, name: 'ROE (%)', nameLocation: 'middle', nameGap: 26,
-        axisLabel: { formatter: '{value}%' }, splitLine: { show: false },
+        type: 'value',
+        min: xMin,
+        max: xMax,
+        name: 'ROE (%)',
+        nameLocation: 'middle',
+        nameGap: 26,
+        axisLabel: { formatter: '{value}%' },
+        splitLine: { show: false },
       },
       yAxis: { type: 'value', min: 0, max: yMax, name: 'PB (x)', nameTextStyle: { align: 'left' } },
       series: [
@@ -64,7 +70,10 @@ export function PbRoeScatterChart({ points, height = 460 }: Props) {
           lineStyle: { color: palette.textMuted, type: 'dashed' as const, width: 1, opacity: 0.7 },
           data: [
             { value: [xMin, (pe * xMin) / 100] },
-            { value: [xMax, (pe * xMax) / 100], label: { show: true, formatter: `PE ${pe}x`, position: 'left' as const, color: palette.textMuted } },
+            {
+              value: [xMax, (pe * xMax) / 100],
+              label: { show: true, formatter: `PE ${pe}x`, position: 'left' as const, color: palette.textMuted },
+            },
           ],
         })),
         ...ERAS.map(era => ({
@@ -81,13 +90,16 @@ export function PbRoeScatterChart({ points, height = 460 }: Props) {
           itemStyle: { color: palette.danger, borderColor: palette.text, borderWidth: 1 },
           data: latest ? toData([latest]) : [],
           label: { show: true, formatter: latest?.date ?? '', position: 'top' as const, color: palette.text },
-          markLine: latest && previous
-            ? {
-                silent: true, animation: false, symbol: ['none', 'arrow'],
-                lineStyle: { color: palette.danger, width: 2 },
-                data: [arrow(previous, latest)],
-              }
-            : undefined,
+          markLine:
+            latest && previous
+              ? {
+                  silent: true,
+                  animation: false,
+                  symbol: ['none', 'arrow'],
+                  lineStyle: { color: palette.danger, width: 2 },
+                  data: [arrow(previous, latest)],
+                }
+              : undefined,
         },
       ],
     };

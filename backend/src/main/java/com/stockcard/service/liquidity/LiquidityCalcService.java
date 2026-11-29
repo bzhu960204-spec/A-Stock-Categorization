@@ -1,11 +1,9 @@
 package com.stockcard.service.liquidity;
 
-import com.stockcard.service.common.SeriesPoint;
 import com.stockcard.entity.LiquidityObservation;
 import com.stockcard.repository.LiquidityManualSeriesRepository;
 import com.stockcard.repository.LiquidityObservationRepository;
-import org.springframework.stereotype.Service;
-
+import com.stockcard.service.common.SeriesPoint;
 import java.time.DayOfWeek;
 import java.time.LocalDate;
 import java.time.YearMonth;
@@ -20,6 +18,7 @@ import java.util.Set;
 import java.util.TreeMap;
 import java.util.function.Function;
 import java.util.stream.Stream;
+import org.springframework.stereotype.Service;
 
 /**
  * Series access and derived-series maths (design §3.2, §5.5). The maths are pure static functions so they can be
@@ -43,6 +42,7 @@ public class LiquidityCalcService {
 
     /** Eras of the Goldman Sachs Exhibit 5 scatter; boundaries are the first day of the next era. */
     static final LocalDate ERA_MID_START = LocalDate.of(2021, 9, 1);
+
     static final LocalDate ERA_RECENT_START = LocalDate.of(2026, 4, 1);
 
     public record ScatterPoint(LocalDate weekEnd, double ratio, double tgcrIorb, String era) {}
@@ -68,7 +68,10 @@ public class LiquidityCalcService {
         private LocalDate prefetchTo;
 
         List<SeriesPoint> load(String code, LocalDate from, LocalDate to) {
-            if (prefetchFrom != null && !from.isBefore(prefetchFrom) && !to.isAfter(prefetchTo) && prefetched.containsKey(code)) {
+            if (prefetchFrom != null
+                    && !from.isBefore(prefetchFrom)
+                    && !to.isAfter(prefetchTo)
+                    && prefetched.containsKey(code)) {
                 return window(prefetched.get(code), from, to);
             }
             return LiquidityCalcService.this.load(code, from, to);
@@ -101,12 +104,15 @@ public class LiquidityCalcService {
                 continue;
             }
             raw.addAll(known.dependencies());
-            LocalDate inputFrom = known.frequency() == LiquiditySeries.Frequency.MONTHLY ? from.withDayOfMonth(1) : from.minusDays(lookbackDays(known));
+            LocalDate inputFrom = known.frequency() == LiquiditySeries.Frequency.MONTHLY
+                    ? from.withDayOfMonth(1)
+                    : from.minusDays(lookbackDays(known));
             if (inputFrom.isBefore(start)) start = inputFrom;
         }
         if (raw.isEmpty()) return loads;
         raw.forEach(c -> loads.prefetched.put(c, new ArrayList<>()));
-        for (LiquidityObservation o : obsRepo.findBySeriesCodeInAndObsDateBetweenOrderBySeriesCodeAscObsDateAsc(raw, start, to)) {
+        for (LiquidityObservation o :
+                obsRepo.findBySeriesCodeInAndObsDateBetweenOrderBySeriesCodeAscObsDateAsc(raw, start, to)) {
             loads.prefetched.get(o.getSeriesCode()).add(new SeriesPoint(o.getObsDate(), o.getObsValue()));
         }
         loads.prefetchFrom = start;
@@ -142,13 +148,19 @@ public class LiquidityCalcService {
         LocalDate outputTo = monthly ? YearMonth.from(to).atEndOfMonth() : to;
         Function<String, List<SeriesPoint>> raw =
                 c -> loads.memo(c + "|" + inputFrom + "|" + to, () -> loads.load(c, inputFrom, to));
-        return window(known == LiquiditySeries.QE_OPS_28D ? qeOps28d(raw, inputFrom, to) : derive(known, raw, to), from, outputTo);
+        return window(
+                known == LiquiditySeries.QE_OPS_28D ? qeOps28d(raw, inputFrom, to) : derive(known, raw, to),
+                from,
+                outputTo);
     }
 
     /** Rolling 28-day purchases; defined from the first purchase ever stored, so a quiet year shows 0 instead of no data. */
     private List<SeriesPoint> qeOps28d(Function<String, List<SeriesPoint>> raw, LocalDate inputFrom, LocalDate to) {
-        LocalDate firstOp = Stream.of("COUPON_OPS_NET", "AGENCY_OPS_NET").map(obsRepo::minObsDate)
-                .filter(Objects::nonNull).min(Comparator.naturalOrder()).orElse(null);
+        LocalDate firstOp = Stream.of("COUPON_OPS_NET", "AGENCY_OPS_NET")
+                .map(obsRepo::minObsDate)
+                .filter(Objects::nonNull)
+                .min(Comparator.naturalOrder())
+                .orElse(null);
         if (firstOp == null) return List.of();
         List<SeriesPoint> ops = mergeSum(raw.apply("COUPON_OPS_NET"), raw.apply("AGENCY_OPS_NET"));
         return trailingSum(ops, QE_OPS_DAYS, firstOp.isBefore(inputFrom) ? inputFrom : firstOp, to);
@@ -210,18 +222,28 @@ public class LiquidityCalcService {
             case RMP_MONTHLY -> monthlySum(raw.apply("RMP_BILLS"));
             case SOMA_13W -> changeOver(raw.apply("SOMA_TOTAL"), SOMA_13W_DAYS);
             case SOMA_BILLS_13W -> changeOver(raw.apply("SOMA_BILLS"), SOMA_13W_DAYS);
-            case SOMA_LONG_13W -> changeOver(sumAsOf(raw.apply("SOMA_COUPONS"), raw.apply("SOMA_MBS"), SOMA_JOIN_TOLERANCE_DAYS), SOMA_13W_DAYS);
+            case SOMA_LONG_13W ->
+                changeOver(
+                        sumAsOf(raw.apply("SOMA_COUPONS"), raw.apply("SOMA_MBS"), SOMA_JOIN_TOLERANCE_DAYS),
+                        SOMA_13W_DAYS);
             case QE_OPS_28D -> {
                 List<SeriesPoint> ops = mergeSum(raw.apply("COUPON_OPS_NET"), raw.apply("AGENCY_OPS_NET"));
-                yield ops.isEmpty() ? List.of() : trailingSum(ops, QE_OPS_DAYS, ops.get(0).date(), to);
+                yield ops.isEmpty()
+                        ? List.of()
+                        : trailingSum(ops, QE_OPS_DAYS, ops.get(0).date(), to);
             }
             case NONSEC_ASSETS -> nonSecurities(raw.apply("FED_ASSETS"), raw.apply("SOMA_TOTAL"));
             case NONSEC_4W -> changeOver(nonSecurities(raw.apply("FED_ASSETS"), raw.apply("SOMA_TOTAL")), FOUR_WEEKS);
             case PRIMARY_CREDIT_4W -> changeOver(raw.apply("PRIMARY_CREDIT"), FOUR_WEEKS);
             case CB_SWAPS_4W -> changeOver(raw.apply("CB_SWAPS"), FOUR_WEEKS);
             case NET_LIQ -> netLiquidity(raw.apply("FED_ASSETS"), raw.apply("TGA_WED"), raw.apply("RRP_WED"));
-            case NET_LIQ_4W -> changeOver(netLiquidity(raw.apply("FED_ASSETS"), raw.apply("TGA_WED"), raw.apply("RRP_WED")), FOUR_WEEKS);
-            case NET_LIQ_13W -> changeOver(netLiquidity(raw.apply("FED_ASSETS"), raw.apply("TGA_WED"), raw.apply("RRP_WED")), SOMA_13W_DAYS);
+            case NET_LIQ_4W ->
+                changeOver(
+                        netLiquidity(raw.apply("FED_ASSETS"), raw.apply("TGA_WED"), raw.apply("RRP_WED")), FOUR_WEEKS);
+            case NET_LIQ_13W ->
+                changeOver(
+                        netLiquidity(raw.apply("FED_ASSETS"), raw.apply("TGA_WED"), raw.apply("RRP_WED")),
+                        SOMA_13W_DAYS);
             case CUT_PRICING -> spreadBp(raw.apply("UST2Y"), raw.apply("EFFR"));
             case RATE_CHANGE_6M -> changeOver(raw.apply("FFTR_HIGH"), RATE_CHANGE_DAYS, 100);
             default -> throw new IllegalArgumentException("不是派生序列: " + series.code());
@@ -257,7 +279,9 @@ public class LiquidityCalcService {
         for (LocalDate d = start; !d.isAfter(end); d = d.plusDays(1)) {
             DayOfWeek dow = d.getDayOfWeek();
             if (dow == DayOfWeek.SATURDAY || dow == DayOfWeek.SUNDAY) continue;
-            double sum = byDate.subMap(d.minusDays(windowDays - 1L), true, d, true).values().stream().mapToDouble(Double::doubleValue).sum();
+            double sum = byDate.subMap(d.minusDays(windowDays - 1L), true, d, true).values().stream()
+                    .mapToDouble(Double::doubleValue)
+                    .sum();
             out.add(new SeriesPoint(d, round(sum)));
         }
         return out;
@@ -279,7 +303,8 @@ public class LiquidityCalcService {
      * quarter-end RRP spike cannot be mixed with another day's balance sheet. A week where any of the three is missing is skipped;
      * a missing RRP is never read as 0.
      */
-    static List<SeriesPoint> netLiquidity(List<SeriesPoint> fedAssets, List<SeriesPoint> tgaWed, List<SeriesPoint> rrpWed) {
+    static List<SeriesPoint> netLiquidity(
+            List<SeriesPoint> fedAssets, List<SeriesPoint> tgaWed, List<SeriesPoint> rrpWed) {
         Map<LocalDate, Double> tga = toMap(tgaWed);
         Map<LocalDate, Double> rrp = toMap(rrpWed);
         List<SeriesPoint> out = new ArrayList<>();
@@ -361,10 +386,12 @@ public class LiquidityCalcService {
 
     /** The dates on which a stair-step series takes a new value (its first observation is not a change). */
     static java.util.TreeSet<LocalDate> changeDates(List<SeriesPoint> points) {
-        List<SeriesPoint> sorted = points.stream().sorted(Comparator.comparing(SeriesPoint::date)).toList();
+        List<SeriesPoint> sorted =
+                points.stream().sorted(Comparator.comparing(SeriesPoint::date)).toList();
         java.util.TreeSet<LocalDate> out = new java.util.TreeSet<>();
         for (int i = 1; i < sorted.size(); i++) {
-            if (sorted.get(i).value() != sorted.get(i - 1).value()) out.add(sorted.get(i).date());
+            if (sorted.get(i).value() != sorted.get(i - 1).value())
+                out.add(sorted.get(i).date());
         }
         return out;
     }
@@ -389,7 +416,8 @@ public class LiquidityCalcService {
         }
         if (change != null) {
             boolean moved = changeDates(iorb).stream()
-                    .anyMatch(d -> !d.isBefore(change.minusDays(IORB_CHANGE_SLACK_DAYS)) && !d.isAfter(change.plusDays(IORB_CHANGE_SLACK_DAYS)));
+                    .anyMatch(d -> !d.isBefore(change.minusDays(IORB_CHANGE_SLACK_DAYS))
+                            && !d.isAfter(change.plusDays(IORB_CHANGE_SLACK_DAYS)));
             if (!moved && !iorb.get(0).date().isAfter(change.minusDays(IORB_CHANGE_SLACK_DAYS))) {
                 return change + " 政策利率调整后 IORB 没有相应变化，IORB 利差可能有误，请核对 FRED IORB";
             }
@@ -416,7 +444,8 @@ public class LiquidityCalcService {
     }
 
     /** (reserves + weekly ON RRP) / bank assets × 100, only on Wednesdays where reserves and bank assets both exist. */
-    static List<SeriesPoint> liqRatio(List<SeriesPoint> reserves, List<SeriesPoint> onrrp, List<SeriesPoint> bankAssets) {
+    static List<SeriesPoint> liqRatio(
+            List<SeriesPoint> reserves, List<SeriesPoint> onrrp, List<SeriesPoint> bankAssets) {
         Map<LocalDate, Double> assets = toMap(bankAssets);
         List<SeriesPoint> out = new ArrayList<>();
         for (SeriesPoint r : reserves) {
@@ -444,7 +473,9 @@ public class LiquidityCalcService {
     // ---- small helpers (also used by the weekly report and dashboard) ----
 
     static List<SeriesPoint> window(List<SeriesPoint> points, LocalDate from, LocalDate to) {
-        return points.stream().filter(p -> !p.date().isBefore(from) && !p.date().isAfter(to)).toList();
+        return points.stream()
+                .filter(p -> !p.date().isBefore(from) && !p.date().isAfter(to))
+                .toList();
     }
 
     static double average(List<SeriesPoint> points) {

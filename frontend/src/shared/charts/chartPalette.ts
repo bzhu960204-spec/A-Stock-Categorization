@@ -30,8 +30,7 @@ export function readChartPalette(themeId: string): ChartPalette {
   const accent3 = cssVar(style, '--accent-3', '#059669');
   const danger = cssVar(style, '--danger', '#e11d48');
   // Red is reserved for "bad" (thresholds, SOFR − IORB above zero), so it is not part of the line colours.
-  const series = [accent, accent2, accent3, ...FALLBACK_SERIES]
-    .filter((color, i, all) => all.indexOf(color) === i);
+  const series = [accent, accent2, accent3, ...FALLBACK_SERIES].filter((color, i, all) => all.indexOf(color) === i);
   return {
     themeId,
     text: cssVar(style, '--text-primary', '#111'),

@@ -64,9 +64,7 @@ describe('transformCopilotCodeBlocks', () => {
   it('repairs a broken Plain Text card but leaves it uncounted', () => {
     const { html, count } = transformCopilotCodeBlocks(BROKEN_CARD);
     expect(count).toBe(0);
-    expect(parse(html).querySelector('pre > code')?.textContent).toBe(
-      '```markdown\nMarkdown body\n```',
-    );
+    expect(parse(html).querySelector('pre > code')?.textContent).toBe('```markdown\nMarkdown body\n```');
   });
 });
 

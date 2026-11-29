@@ -157,16 +157,21 @@ export default function HomePage({ onSelectModule }: HomePageProps) {
   const unreadList = useQeUnreadAlerts(unreadAlerts > 0).data ?? [];
   // Red only when the stage itself moved; likelihood / text hits are informational.
   const badgeSeverity = unreadList.some(a => a.alertType === 'STAGE_CHANGE') ? 'stage' : 'info';
-  const badgeTitle = unreadList.length > 0
-    ? `${unreadAlerts} 条未读放水雷达提醒，最新：${unreadList[0].title}`
-    : `${unreadAlerts} 条未读放水雷达提醒`;
+  const badgeTitle =
+    unreadList.length > 0
+      ? `${unreadAlerts} 条未读放水雷达提醒，最新：${unreadList[0].title}`
+      : `${unreadAlerts} 条未读放水雷达提醒`;
   const mvUnread = useMvUnreadCount().data ?? 0;
   const mvLatest = useMvUnreadAlerts(mvUnread > 0).data?.[0];
   const mvBadgeTitle = `${mvUnread} 条未读估值提醒${mvLatest ? `，最新：${mvLatest.title}` : ''}`;
 
   const loadConfig = useCallback(() => {
-    getConfig().then(res => setApiKeyStatus(res.data)).catch(() => {});
-    getProxySettings().then(res => setProxyStatus(res.data)).catch(() => {});
+    getConfig()
+      .then(res => setApiKeyStatus(res.data))
+      .catch(() => {});
+    getProxySettings()
+      .then(res => setProxyStatus(res.data))
+      .catch(() => {});
   }, []);
 
   useEffect(() => {
@@ -205,10 +210,11 @@ export default function HomePage({ onSelectModule }: HomePageProps) {
     }
   };
 
-  const handleSaveSettings = () => persistApiKeys({
-    ...(apiKey.trim() ? { twelvedataApiKey: apiKey.trim() } : {}),
-    ...(fredKey.trim() ? { fredApiKey: fredKey.trim() } : {}),
-  });
+  const handleSaveSettings = () =>
+    persistApiKeys({
+      ...(apiKey.trim() ? { twelvedataApiKey: apiKey.trim() } : {}),
+      ...(fredKey.trim() ? { fredApiKey: fredKey.trim() } : {}),
+    });
 
   const keyStatusText = (configured: boolean | undefined, masked: string | undefined, source: KeySource | undefined) =>
     configured === undefined
@@ -216,8 +222,16 @@ export default function HomePage({ onSelectModule }: HomePageProps) {
       : configured
         ? `当前：${masked}（${source === 'DATABASE' ? '界面保存' : '.env / 环境变量'}）`
         : '当前：未配置';
-  const apiKeyStatusText = keyStatusText(apiKeyStatus?.twelvedataApiKeyConfigured, apiKeyStatus?.twelvedataApiKeyMasked, apiKeyStatus?.twelvedataApiKeySource);
-  const fredKeyStatusText = keyStatusText(apiKeyStatus?.fredApiKeyConfigured, apiKeyStatus?.fredApiKeyMasked, apiKeyStatus?.fredApiKeySource);
+  const apiKeyStatusText = keyStatusText(
+    apiKeyStatus?.twelvedataApiKeyConfigured,
+    apiKeyStatus?.twelvedataApiKeyMasked,
+    apiKeyStatus?.twelvedataApiKeySource,
+  );
+  const fredKeyStatusText = keyStatusText(
+    apiKeyStatus?.fredApiKeyConfigured,
+    apiKeyStatus?.fredApiKeyMasked,
+    apiKeyStatus?.fredApiKeySource,
+  );
 
   return (
     <div className="app-container">
@@ -230,7 +244,9 @@ export default function HomePage({ onSelectModule }: HomePageProps) {
             className={`icon-btn${showSettings ? ' active' : ''}`}
             title="设置"
             onClick={() => setShowSettings(v => !v)}
-          >⚙</button>
+          >
+            ⚙
+          </button>
           <ThemePicker />
         </div>
       </header>
@@ -246,15 +262,23 @@ export default function HomePage({ onSelectModule }: HomePageProps) {
                 type="password"
                 autoComplete="off"
                 value={apiKey}
-                onChange={e => { setApiKey(e.target.value); setApiKeySaved(false); setApiKeyError(''); }}
-                placeholder={apiKeyStatus?.twelvedataApiKeyConfigured ? '输入新 Key 以替换当前值' : '输入你的 Twelve Data API Key'}
+                onChange={e => {
+                  setApiKey(e.target.value);
+                  setApiKeySaved(false);
+                  setApiKeyError('');
+                }}
+                placeholder={
+                  apiKeyStatus?.twelvedataApiKeyConfigured ? '输入新 Key 以替换当前值' : '输入你的 Twelve Data API Key'
+                }
                 spellCheck={false}
               />
             </div>
             {apiKeyStatusText && <span className={styles.settingsHint}>{apiKeyStatusText}</span>}
             <span className={styles.settingsHint}>
               用于美股/港股/全球股票搜索。申请地址：
-              <a href="https://twelvedata.com" target="_blank" rel="noreferrer">twelvedata.com</a>
+              <a href="https://twelvedata.com" target="_blank" rel="noreferrer">
+                twelvedata.com
+              </a>
             </span>
           </div>
           <div className={styles.settingsRow}>
@@ -265,7 +289,11 @@ export default function HomePage({ onSelectModule }: HomePageProps) {
                 type="password"
                 autoComplete="off"
                 value={fredKey}
-                onChange={e => { setFredKey(e.target.value); setApiKeySaved(false); setApiKeyError(''); }}
+                onChange={e => {
+                  setFredKey(e.target.value);
+                  setApiKeySaved(false);
+                  setApiKeyError('');
+                }}
                 placeholder={apiKeyStatus?.fredApiKeyConfigured ? '输入新 Key 以替换当前值' : '输入你的 FRED API Key'}
                 spellCheck={false}
               />
@@ -273,7 +301,9 @@ export default function HomePage({ onSelectModule }: HomePageProps) {
             {fredKeyStatusText && <span className={styles.settingsHint}>{fredKeyStatusText}</span>}
             <span className={styles.settingsHint}>
               用于美元流动性监测（IORB、准备金、银行总资产等）与美股估值监测（GDP、实际利率等）。免费申请：
-              <a href="https://fredaccount.stlouisfed.org/apikeys" target="_blank" rel="noreferrer">fredaccount.stlouisfed.org</a>
+              <a href="https://fredaccount.stlouisfed.org/apikeys" target="_blank" rel="noreferrer">
+                fredaccount.stlouisfed.org
+              </a>
             </span>
           </div>
           <div className={styles.settingsRow}>
@@ -281,14 +311,18 @@ export default function HomePage({ onSelectModule }: HomePageProps) {
               className="confirm-btn"
               onClick={handleSaveSettings}
               disabled={apiKeySaving || (!apiKey.trim() && !fredKey.trim())}
-            >{apiKeySaving ? '保存中…' : '保存全部'}</button>
+            >
+              {apiKeySaving ? '保存中…' : '保存全部'}
+            </button>
             {apiKeyStatus?.twelvedataApiKeySource === 'DATABASE' && (
               <button
                 className="cancel-btn"
                 onClick={() => persistApiKeys({ twelvedataApiKey: '' })}
                 disabled={apiKeySaving}
                 title="删除界面保存的 Key，改用 .env 中的配置"
-              >清除 Twelve Data</button>
+              >
+                清除 Twelve Data
+              </button>
             )}
             {apiKeyStatus?.fredApiKeySource === 'DATABASE' && (
               <button
@@ -296,7 +330,9 @@ export default function HomePage({ onSelectModule }: HomePageProps) {
                 onClick={() => persistApiKeys({ fredApiKey: '' })}
                 disabled={apiKeySaving}
                 title="删除界面保存的 Key，改用 .env 中的配置"
-              >清除 FRED</button>
+              >
+                清除 FRED
+              </button>
             )}
             {apiKeySaved && <span className={styles.settingsOk}>✓ 已保存</span>}
             {apiKeyError && <span className={styles.settingsErr}>{apiKeyError}</span>}
@@ -304,9 +340,19 @@ export default function HomePage({ onSelectModule }: HomePageProps) {
           <div className={styles.settingsTitle}>网络代理</div>
           <div className={styles.settingsRow}>
             {proxyStatus && <span className={styles.settingsHint}>{proxySummary(proxyStatus)}</span>}
-            <span className={styles.settingsHint}>按数据源选择哪些经代理访问（如 Yahoo 在国内直连会被拒），保存后立即生效。</span>
+            <span className={styles.settingsHint}>
+              按数据源选择哪些经代理访问（如 Yahoo 在国内直连会被拒），保存后立即生效。
+            </span>
             <div>
-              <button className="cancel-btn" onClick={() => { setShowSettings(false); setShowProxy(true); }}>代理设置…</button>
+              <button
+                className="cancel-btn"
+                onClick={() => {
+                  setShowSettings(false);
+                  setShowProxy(true);
+                }}
+              >
+                代理设置…
+              </button>
             </div>
           </div>
         </div>
@@ -325,23 +371,33 @@ export default function HomePage({ onSelectModule }: HomePageProps) {
               </div>
               <div className={styles.navRows}>
                 {group.modules.map(mod => (
-                  <button
-                    key={mod.id}
-                    className={styles.navRow}
-                    onClick={() => onSelectModule(mod.id)}
-                  >
+                  <button key={mod.id} className={styles.navRow} onClick={() => onSelectModule(mod.id)}>
                     <span className={styles.navIcon}>
                       {mod.icon}
                       {mod.id === 'liquidity' && unreadAlerts > 0 && (
                         // The badge is a shortcut straight to the radar's alert list; clicking the row opens the overview.
-                        <span className={styles.navBadge} data-severity={badgeSeverity} title={`${badgeTitle}（点击查看提醒）`}
-                              onClick={e => { e.stopPropagation(); navigate(LIQUIDITY_ALERTS_PATH); }}>
+                        <span
+                          className={styles.navBadge}
+                          data-severity={badgeSeverity}
+                          title={`${badgeTitle}（点击查看提醒）`}
+                          onClick={e => {
+                            e.stopPropagation();
+                            navigate(LIQUIDITY_ALERTS_PATH);
+                          }}
+                        >
                           {unreadAlerts > 99 ? '99+' : unreadAlerts}
                         </span>
                       )}
                       {mod.id === 'market-valuation' && mvUnread > 0 && (
-                        <span className={styles.navBadge} data-severity="stage" title={`${mvBadgeTitle}（点击查看提醒）`}
-                              onClick={e => { e.stopPropagation(); navigate(MV_ALERTS_PATH); }}>
+                        <span
+                          className={styles.navBadge}
+                          data-severity="stage"
+                          title={`${mvBadgeTitle}（点击查看提醒）`}
+                          onClick={e => {
+                            e.stopPropagation();
+                            navigate(MV_ALERTS_PATH);
+                          }}
+                        >
                           {mvUnread > 99 ? '99+' : mvUnread}
                         </span>
                       )}

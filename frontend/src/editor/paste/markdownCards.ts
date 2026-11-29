@@ -31,13 +31,13 @@ export function tagMarkdownCards(html: string, plain: string): string {
   if (!html || !plain || !/<img\b[^>]*\bsrc\s*=\s*["']data:image\//i.test(html)) return html;
 
   const doc = new DOMParser().parseFromString(html, 'text/html');
-  const imgs = Array.from(doc.querySelectorAll('img')).filter((img) =>
+  const imgs = Array.from(doc.querySelectorAll('img')).filter(img =>
     /^data:image\//i.test(img.getAttribute('src') ?? ''),
   );
   if (!imgs.length) return html;
 
   const MARK = '\uE000';
-  const markers = imgs.map((img) => {
+  const markers = imgs.map(img => {
     const t = doc.createTextNode(MARK);
     img.before(t);
     return t;
@@ -66,13 +66,16 @@ export function tagMarkdownCards(html: string, plain: string): string {
     const start = startFlat === 0 ? 0 : flat.idx[startFlat - 1] + 1;
     const end = endFlat >= flat.text.length ? plain.length : flat.idx[endFlat];
     // Strip blank edge lines but keep the first line's own indentation.
-    const body = plain.slice(start, end).replace(/^\s*\n/, '').trimEnd();
+    const body = plain
+      .slice(start, end)
+      .replace(/^\s*\n/, '')
+      .trimEnd();
     if (!body.trim()) return null;
     cursor = endFlat;
     return body;
   });
 
-  if (!bodies.some((b) => b !== null)) return html;
+  if (!bodies.some(b => b !== null)) return html;
 
   markers.forEach((t, k) => {
     const body = bodies[k];

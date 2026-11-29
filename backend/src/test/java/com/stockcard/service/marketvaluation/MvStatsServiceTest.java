@@ -1,16 +1,5 @@
 package com.stockcard.service.marketvaluation;
 
-import com.stockcard.entity.MvObservation;
-import com.stockcard.repository.MvManualSeriesRepository;
-import com.stockcard.repository.MvObservationRepository;
-import com.stockcard.service.common.SeriesPoint;
-import org.junit.jupiter.api.Test;
-
-import java.time.LocalDate;
-import java.util.ArrayList;
-import java.util.List;
-import java.util.Map;
-
 import static com.stockcard.service.marketvaluation.MvFixtures.pt;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.within;
@@ -19,11 +8,22 @@ import static org.mockito.ArgumentMatchers.anyString;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.when;
 
+import com.stockcard.entity.MvObservation;
+import com.stockcard.repository.MvManualSeriesRepository;
+import com.stockcard.repository.MvObservationRepository;
+import com.stockcard.service.common.SeriesPoint;
+import java.time.LocalDate;
+import java.util.ArrayList;
+import java.util.List;
+import java.util.Map;
+import org.junit.jupiter.api.Test;
+
 class MvStatsServiceTest {
 
     private static List<SeriesPoint> series(double... values) {
         List<SeriesPoint> out = new ArrayList<>();
-        for (int i = 0; i < values.length; i++) out.add(new SeriesPoint(LocalDate.of(2000, 1, 1).plusMonths(i), values[i]));
+        for (int i = 0; i < values.length; i++)
+            out.add(new SeriesPoint(LocalDate.of(2000, 1, 1).plusMonths(i), values[i]));
         return out;
     }
 
@@ -40,9 +40,12 @@ class MvStatsServiceTest {
         List<SeriesPoint> base = new ArrayList<>();
         for (int y = 2000; y <= 2026; y++) base.add(pt(y + "-06-30", y - 2000));
 
-        MvStatsService.Stats ten = MvStatsService.windowStats(base, LocalDate.of(2026, 6, 30), MvStatsService.Window.Y10);
-        MvStatsService.Stats all = MvStatsService.windowStats(base, LocalDate.of(2026, 6, 30), MvStatsService.Window.ALL);
-        MvStatsService.Stats since1990 = MvStatsService.windowStats(base, LocalDate.of(2026, 6, 30), MvStatsService.Window.SINCE_1990);
+        MvStatsService.Stats ten =
+                MvStatsService.windowStats(base, LocalDate.of(2026, 6, 30), MvStatsService.Window.Y10);
+        MvStatsService.Stats all =
+                MvStatsService.windowStats(base, LocalDate.of(2026, 6, 30), MvStatsService.Window.ALL);
+        MvStatsService.Stats since1990 =
+                MvStatsService.windowStats(base, LocalDate.of(2026, 6, 30), MvStatsService.Window.SINCE_1990);
 
         assertThat(ten.n()).isEqualTo(11);
         assertThat(ten.sampleStart()).isEqualTo(LocalDate.of(2016, 6, 30));
@@ -50,12 +53,14 @@ class MvStatsServiceTest {
         assertThat(ten.p50()).isCloseTo(21.0, within(1e-9));
         assertThat(all.n()).isEqualTo(27);
         assertThat(since1990.n()).isEqualTo(27);
-        assertThat(MvStatsService.windowStats(base, LocalDate.of(1990, 1, 1), MvStatsService.Window.Y10)).isNull();
+        assertThat(MvStatsService.windowStats(base, LocalDate.of(1990, 1, 1), MvStatsService.Window.Y10))
+                .isNull();
     }
 
     @Test
     void monthEndResampleKeepsTheLastObservationOfEachMonth() {
-        List<SeriesPoint> daily = List.of(pt("2026-10-01", 1), pt("2026-10-30", 2), pt("2026-11-02", 3), pt("2026-11-20", 4));
+        List<SeriesPoint> daily =
+                List.of(pt("2026-10-01", 1), pt("2026-10-30", 2), pt("2026-11-02", 3), pt("2026-11-20", 4));
 
         List<SeriesPoint> out = MvStatsService.resampleMonthEnd(daily);
 
@@ -101,7 +106,8 @@ class MvStatsServiceTest {
 
     @Test
     void temperatureAveragesUsableComponentsInvertsTheRiskPremiumAndExcludesTheRest() {
-        // 59 weekly-then-monthly points: forward PE rises every month (today = highest), the real ERP falls every week (today = lowest).
+        // 59 weekly-then-monthly points: forward PE rises every month (today = highest), the real ERP falls every week
+        // (today = lowest).
         List<SeriesPoint> fwdPe = new ArrayList<>();
         List<SeriesPoint> prices = new ArrayList<>();
         List<SeriesPoint> tips = new ArrayList<>();
@@ -113,21 +119,26 @@ class MvStatsServiceTest {
             tips.add(new SeriesPoint(day, 0.01 * i));
             fwdPe.add(new SeriesPoint(day, 10 + 0.01 * i));
         }
-        for (LocalDate m = LocalDate.of(2022, 1, 1); !m.isAfter(LocalDate.of(2026, 11, 1)); m = m.plusMonths(1)) cape.add(new SeriesPoint(m, 25));
+        for (LocalDate m = LocalDate.of(2022, 1, 1); !m.isAfter(LocalDate.of(2026, 11, 1)); m = m.plusMonths(1))
+            cape.add(new SeriesPoint(m, 25));
         MvCalcService calc = calcWith(Map.of("PX_SPX", prices, "TIPS10Y", tips, "FS_FWD_PE", fwdPe, "SPX_CAPE", cape));
         MvStatsService service = new MvStatsService(calc);
         MvCalcService.Session session = calc.session();
 
-        MvStatsService.Temperature t = service.temperature(session, MvStatsService.Window.Y20, LocalDate.of(2026, 11, 22), false);
+        MvStatsService.Temperature t =
+                service.temperature(session, MvStatsService.Window.Y20, LocalDate.of(2026, 11, 22), false);
 
-        assertThat(t.components()).extracting(MvStatsService.Component::key).containsExactly("CAPE", "BUFFETT", "PS", "FWD_PE", "ERP");
+        assertThat(t.components())
+                .extracting(MvStatsService.Component::key)
+                .containsExactly("CAPE", "BUFFETT", "PS", "FWD_PE", "ERP");
         MvStatsService.Component fwd = t.components().get(3);
         MvStatsService.Component erp = t.components().get(4);
         assertThat(fwd.excluded()).isFalse();
         assertThat(fwd.percentile()).isGreaterThan(95);
         assertThat(erp.excluded()).isFalse();
         assertThat(erp.percentile()).isGreaterThan(95); // lowest premium = most expensive
-        assertThat(t.components().get(0).percentile()).isCloseTo(50.0, within(1e-9)); // constant CAPE: every tie counts half
+        assertThat(t.components().get(0).percentile())
+                .isCloseTo(50.0, within(1e-9)); // constant CAPE: every tie counts half
         assertThat(t.components().get(1).excludedReason()).isEqualTo("需要 FRED API Key");
         assertThat(t.components().get(2).excludedReason()).isEqualTo("无数据");
         assertThat(t.value()).isCloseTo((50.0 + fwd.percentile() + erp.percentile()) / 3, within(1e-9));
@@ -136,23 +147,28 @@ class MvStatsServiceTest {
 
     @Test
     void theCommonSampleModeRanksEveryComponentOverThePeriodAllOfThemCover() {
-        // CAPE was 40 until 2016 and 20 since, now 25; forward PE only starts in 2017. Over its own 20 years CAPE looks average;
+        // CAPE was 40 until 2016 and 20 since, now 25; forward PE only starts in 2017. Over its own 20 years CAPE looks
+        // average;
         // over the shared period since 2017 it is the highest reading.
         List<SeriesPoint> prices = new ArrayList<>();
-        for (LocalDate d = LocalDate.of(2005, 1, 3); !d.isAfter(LocalDate.of(2026, 11, 20)); d = d.plusDays(7)) prices.add(new SeriesPoint(d, 100));
+        for (LocalDate d = LocalDate.of(2005, 1, 3); !d.isAfter(LocalDate.of(2026, 11, 20)); d = d.plusDays(7))
+            prices.add(new SeriesPoint(d, 100));
         List<SeriesPoint> cape = new ArrayList<>();
         for (LocalDate m = LocalDate.of(2005, 1, 1); m.isBefore(LocalDate.of(2026, 11, 1)); m = m.plusMonths(1)) {
             cape.add(new SeriesPoint(m, m.getYear() < 2017 ? 40 : 20));
         }
         cape.add(pt("2026-11-01", 25));
         List<SeriesPoint> fwdPe = new ArrayList<>();
-        for (LocalDate d = LocalDate.of(2017, 1, 6); !d.isAfter(LocalDate.of(2026, 11, 20)); d = d.plusWeeks(1)) fwdPe.add(new SeriesPoint(d, 17));
+        for (LocalDate d = LocalDate.of(2017, 1, 6); !d.isAfter(LocalDate.of(2026, 11, 20)); d = d.plusWeeks(1))
+            fwdPe.add(new SeriesPoint(d, 17));
         MvCalcService calc = calcWith(Map.of("PX_SPX", prices, "SPX_CAPE", cape, "FS_FWD_PE", fwdPe));
         MvStatsService service = new MvStatsService(calc);
         LocalDate today = LocalDate.of(2026, 11, 22);
 
-        MvStatsService.Temperature own = service.temperature(calc.session(), MvStatsService.Window.Y20, today, true, false);
-        MvStatsService.Temperature common = service.temperature(calc.session(), MvStatsService.Window.Y20, today, true, true);
+        MvStatsService.Temperature own =
+                service.temperature(calc.session(), MvStatsService.Window.Y20, today, true, false);
+        MvStatsService.Temperature common =
+                service.temperature(calc.session(), MvStatsService.Window.Y20, today, true, true);
 
         assertThat(own.components().get(0).percentile()).isLessThan(55);
         assertThat(own.warnings()).anyMatch(w -> w.contains("样本起点相差较大"));
@@ -170,7 +186,8 @@ class MvStatsServiceTest {
         MvStatsService service = new MvStatsService(calc);
         MvCalcService.Session session = calc.session();
 
-        MvStatsService.Temperature t = service.temperature(session, MvStatsService.Window.Y20, LocalDate.of(2026, 11, 22), true);
+        MvStatsService.Temperature t =
+                service.temperature(session, MvStatsService.Window.Y20, LocalDate.of(2026, 11, 22), true);
 
         assertThat(t.value()).isNull();
         assertThat(t.level()).isNull();
@@ -180,10 +197,12 @@ class MvStatsServiceTest {
     @Test
     void withFewerThanThreeUsableComponentsTheTemperatureIsOnlyAReferenceWithoutAVerdict() {
         List<SeriesPoint> fwdPe = new ArrayList<>();
-        for (LocalDate d = LocalDate.of(2019, 1, 4); !d.isAfter(LocalDate.of(2026, 11, 20)); d = d.plusWeeks(1)) fwdPe.add(new SeriesPoint(d, 17));
+        for (LocalDate d = LocalDate.of(2019, 1, 4); !d.isAfter(LocalDate.of(2026, 11, 20)); d = d.plusWeeks(1))
+            fwdPe.add(new SeriesPoint(d, 17));
         MvCalcService calc = calcWith(Map.of("FS_FWD_PE", fwdPe));
 
-        MvStatsService.Temperature t = new MvStatsService(calc).temperature(calc.session(), MvStatsService.Window.Y20, LocalDate.of(2026, 11, 22), true);
+        MvStatsService.Temperature t = new MvStatsService(calc)
+                .temperature(calc.session(), MvStatsService.Window.Y20, LocalDate.of(2026, 11, 22), true);
 
         assertThat(t.value()).isNotNull();
         assertThat(t.used()).isEqualTo(1);
@@ -195,21 +214,25 @@ class MvStatsServiceTest {
 
     @Test
     void componentsRankedOverVeryDifferentEraAreFlagged() {
-        MvStatsService.Component cape = new MvStatsService.Component("CAPE", "席勒 CAPE", "SPX_CAPE_D", 38.0, null, 90.0,
-                LocalDate.of(2006, 11, 1), 240, false, null);
-        MvStatsService.Component fwd = new MvStatsService.Component("FWD_PE", "远期 PE", "FS_FWD_PE", 22.0, null, 80.0,
-                LocalDate.of(2017, 1, 31), 118, false, null);
-        MvStatsService.Component excluded = new MvStatsService.Component("PS", "市销率", "SPX_PS_D", null, null, null,
-                LocalDate.of(2025, 1, 1), 3, true, "样本不足");
+        MvStatsService.Component cape = new MvStatsService.Component(
+                "CAPE", "席勒 CAPE", "SPX_CAPE_D", 38.0, null, 90.0, LocalDate.of(2006, 11, 1), 240, false, null);
+        MvStatsService.Component fwd = new MvStatsService.Component(
+                "FWD_PE", "远期 PE", "FS_FWD_PE", 22.0, null, 80.0, LocalDate.of(2017, 1, 31), 118, false, null);
+        MvStatsService.Component excluded = new MvStatsService.Component(
+                "PS", "市销率", "SPX_PS_D", null, null, null, LocalDate.of(2025, 1, 1), 3, true, "样本不足");
 
-        assertThat(MvStatsService.sampleStartGap(List.of(cape, fwd, excluded))).contains("2006-11-01 ~ 2017-01-31").contains("远期 PE");
+        assertThat(MvStatsService.sampleStartGap(List.of(cape, fwd, excluded)))
+                .contains("2006-11-01 ~ 2017-01-31")
+                .contains("远期 PE");
         assertThat(MvStatsService.sampleStartGap(List.of(cape, excluded))).isNull();
     }
 
     @Test
     void aBrokenPrimarySourceIsExtendedByItsBackupSoDailyEstimatesKeepWorking() {
-        // Yahoo never delivered PX_SPX; FRED's SP500 copy is there. The monthly CAPE ends in October; Shiller has November.
-        List<SeriesPoint> fredSpx = List.of(pt("2026-10-01", 100), pt("2026-10-31", 100), pt("2026-11-02", 110), pt("2026-11-20", 120));
+        // Yahoo never delivered PX_SPX; FRED's SP500 copy is there. The monthly CAPE ends in October; Shiller has
+        // November.
+        List<SeriesPoint> fredSpx =
+                List.of(pt("2026-10-01", 100), pt("2026-10-31", 100), pt("2026-11-02", 110), pt("2026-11-20", 120));
         List<SeriesPoint> cape = List.of(pt("2026-10-01", 30));
         List<SeriesPoint> shillerCape = List.of(pt("2026-09-01", 29), pt("2026-10-01", 31), pt("2026-11-01", 33));
         MvCalcService calc = calcWith(Map.of("PX_SPX_FRED", fredSpx, "SPX_CAPE", cape, "SH_CAPE", shillerCape));
@@ -217,9 +240,9 @@ class MvStatsServiceTest {
 
         assertThat(session.get("PX_SPX", LocalDate.of(2026, 1, 1))).isEqualTo(fredSpx);
         // multpl wins where it has data (October = 30, not Shiller's 31); Shiller only extends it past its last month
-        assertThat(session.get("SPX_CAPE", LocalDate.of(2026, 1, 1))).containsExactly(pt("2026-10-01", 30), pt("2026-11-01", 33));
-        assertThat(MvCalcService.last(session.get("SPX_CAPE_D", LocalDate.of(2026, 10, 1)))).isNotNull();
+        assertThat(session.get("SPX_CAPE", LocalDate.of(2026, 1, 1)))
+                .containsExactly(pt("2026-10-01", 30), pt("2026-11-01", 33));
+        assertThat(MvCalcService.last(session.get("SPX_CAPE_D", LocalDate.of(2026, 10, 1))))
+                .isNotNull();
     }
-
 }
-

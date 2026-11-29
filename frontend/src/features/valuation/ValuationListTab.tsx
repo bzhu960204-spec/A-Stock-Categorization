@@ -28,9 +28,12 @@ const SORT_COLUMNS: { key: SortKey; label: string }[] = [
 export function ValuationListTab({ snapshots, list, onOpen, onEdit, onDelete, ...tip }: Props) {
   const { searchQuery, setSearchQuery, rules, logic, sort, visible } = list;
 
-  const sortIcon = (key: SortKey) => sort.key !== key
-    ? <span className={styles.sortIcon}>⇅</span>
-    : <span className={`${styles.sortIcon} active`}>{sort.dir === 'asc' ? '↑' : '↓'}</span>;
+  const sortIcon = (key: SortKey) =>
+    sort.key !== key ? (
+      <span className={styles.sortIcon}>⇅</span>
+    ) : (
+      <span className={`${styles.sortIcon} active`}>{sort.dir === 'asc' ? '↑' : '↓'}</span>
+    );
 
   return (
     <>
@@ -43,12 +46,16 @@ export function ValuationListTab({ snapshots, list, onOpen, onEdit, onDelete, ..
           onChange={e => setSearchQuery(e.target.value)}
         />
         {searchQuery && (
-          <button className={styles.searchClear} onClick={() => setSearchQuery('')}>✕</button>
+          <button className={styles.searchClear} onClick={() => setSearchQuery('')}>
+            ✕
+          </button>
         )}
         <span className={styles.searchCount}>
           {visible.length} / {snapshots.length} 条
         </span>
-        <button className={styles.filterAddBtn} onClick={list.addRule}>⧹ 筛选</button>
+        <button className={styles.filterAddBtn} onClick={list.addRule}>
+          ⧹ 筛选
+        </button>
       </div>
 
       {rules.length > 0 && (
@@ -58,7 +65,9 @@ export function ValuationListTab({ snapshots, list, onOpen, onEdit, onDelete, ..
               {i === 0 ? (
                 <span className={styles.filterWhere}>满足</span>
               ) : (
-                <button className={styles.filterLogicBtn} onClick={list.toggleLogic}>{logic}</button>
+                <button className={styles.filterLogicBtn} onClick={list.toggleLogic}>
+                  {logic}
+                </button>
               )}
               <select
                 className={styles.filterSelect}
@@ -66,7 +75,9 @@ export function ValuationListTab({ snapshots, list, onOpen, onEdit, onDelete, ..
                 onChange={e => list.updateRule(f.id, { key: e.target.value as FilterRule['key'] })}
               >
                 {FILTER_KEYS.map(k => (
-                  <option key={k.key} value={k.key}>{k.label}</option>
+                  <option key={k.key} value={k.key}>
+                    {k.label}
+                  </option>
                 ))}
               </select>
               <select
@@ -88,10 +99,14 @@ export function ValuationListTab({ snapshots, list, onOpen, onEdit, onDelete, ..
                 value={f.value}
                 onChange={e => list.updateRule(f.id, { value: e.target.value })}
               />
-              <button className={styles.filterRemove} onClick={() => list.removeRule(f.id)}>✕</button>
+              <button className={styles.filterRemove} onClick={() => list.removeRule(f.id)}>
+                ✕
+              </button>
             </div>
           ))}
-          <button className={styles.filterClear} onClick={list.clearRules}>清除全部</button>
+          <button className={styles.filterClear} onClick={list.clearRules}>
+            清除全部
+          </button>
         </div>
       )}
 
@@ -99,10 +114,15 @@ export function ValuationListTab({ snapshots, list, onOpen, onEdit, onDelete, ..
         <table className={styles.table}>
           <thead>
             <tr>
-              <th className={styles.thSort} onClick={() => list.toggleSort('snapshotDate')}>快照日期{sortIcon('snapshotDate')}</th>
+              <th className={styles.thSort} onClick={() => list.toggleSort('snapshotDate')}>
+                快照日期{sortIcon('snapshotDate')}
+              </th>
               <th>代码</th>
               {SORT_COLUMNS.map(c => (
-                <th key={c.key} className={styles.thSort} onClick={() => list.toggleSort(c.key)}>{c.label}{sortIcon(c.key)}</th>
+                <th key={c.key} className={styles.thSort} onClick={() => list.toggleSort(c.key)}>
+                  {c.label}
+                  {sortIcon(c.key)}
+                </th>
               ))}
               <th className={styles.thActions}></th>
             </tr>
@@ -120,21 +140,33 @@ export function ValuationListTab({ snapshots, list, onOpen, onEdit, onDelete, ..
             {visible.map(s => (
               <tr key={s.id} className={`${styles.row} ${styles.rowClickable}`} onClick={() => onOpen(s)}>
                 <td className={styles.date}>{s.snapshotDate}</td>
-                <td><strong>{s.ticker}</strong></td>
+                <td>
+                  <strong>{s.ticker}</strong>
+                </td>
                 <td className={styles.num}>{fmtNum(s.pe)}</td>
                 <td className={styles.num}>{fmtNum(s.ps)}</td>
                 <td className={styles.num}>{fmtNum(s.ntmPe)}</td>
                 <td className={styles.num}>{fmtNum(s.ntmPs)}</td>
                 <td className={styles.num}>{fmtNum(s.fcfMultiple)}</td>
                 <td className={styles.num}>{fmtNum(s.fwdFcfMultiple)}</td>
-                <td className={styles.num}><GrossMarginValue s={s} {...tip} /></td>
+                <td className={styles.num}>
+                  <GrossMarginValue s={s} {...tip} />
+                </td>
                 <td className={styles.num}>{fmtNum(s.nonGaapNetMargin, true)}</td>
-                <td className={styles.num}><NetMarginAvgValue s={s} {...tip} /></td>
-                <td className={styles.num}><RoicValue s={s} {...tip} /></td>
+                <td className={styles.num}>
+                  <NetMarginAvgValue s={s} {...tip} />
+                </td>
+                <td className={styles.num}>
+                  <RoicValue s={s} {...tip} />
+                </td>
                 <td className={styles.tdActions} onClick={e => e.stopPropagation()}>
                   <div className={styles.rowActions}>
-                    <button className={styles.actionIconBtn} title="编辑" onClick={() => onEdit(s)}>✎</button>
-                    <button className={`${styles.actionIconBtn} danger`} title="删除" onClick={() => onDelete(s)}>✕</button>
+                    <button className={styles.actionIconBtn} title="编辑" onClick={() => onEdit(s)}>
+                      ✎
+                    </button>
+                    <button className={`${styles.actionIconBtn} danger`} title="删除" onClick={() => onDelete(s)}>
+                      ✕
+                    </button>
                   </div>
                 </td>
               </tr>

@@ -1,17 +1,5 @@
 package com.stockcard.service.marketvaluation;
 
-import com.stockcard.entity.MvObservation;
-import com.stockcard.repository.MvManualSeriesRepository;
-import com.stockcard.repository.MvObservationRepository;
-import com.stockcard.service.common.SeriesPoint;
-import org.junit.jupiter.api.Test;
-
-import java.time.LocalDate;
-import java.util.ArrayList;
-import java.util.List;
-import java.util.Map;
-import java.util.Set;
-
 import static com.stockcard.service.marketvaluation.MvFixtures.pt;
 import static com.stockcard.service.marketvaluation.MvFixtures.value;
 import static org.assertj.core.api.Assertions.assertThat;
@@ -21,6 +9,17 @@ import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.anyString;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.when;
+
+import com.stockcard.entity.MvObservation;
+import com.stockcard.repository.MvManualSeriesRepository;
+import com.stockcard.repository.MvObservationRepository;
+import com.stockcard.service.common.SeriesPoint;
+import java.time.LocalDate;
+import java.util.ArrayList;
+import java.util.List;
+import java.util.Map;
+import java.util.Set;
+import org.junit.jupiter.api.Test;
 
 class MvCalcServiceTest {
 
@@ -50,7 +49,8 @@ class MvCalcServiceTest {
     @Test
     void nothingIsProducedBeforeTheFirstAnchorAndAnchorsWithoutPricesAreDropped() {
         List<MvCalcService.Anchor> anchors = List.of(
-                new MvCalcService.Anchor(LocalDate.of(2026, 9, 1), 40, MvCalcService.AnchorPriceRule.MONTH_AVG), // no September prices
+                new MvCalcService.Anchor(
+                        LocalDate.of(2026, 9, 1), 40, MvCalcService.AnchorPriceRule.MONTH_AVG), // no September prices
                 new MvCalcService.Anchor(LocalDate.of(2026, 10, 15), 40, MvCalcService.AnchorPriceRule.AS_OF_CLOSE));
 
         List<SeriesPoint> out = MvCalcService.anchorScale(anchors, octoberPrices(), MvCalcService.Kind.PRICE_OVER_X);
@@ -60,7 +60,8 @@ class MvCalcServiceTest {
 
     @Test
     void yieldKindMultipliesAndInvertsThePriceRelation() {
-        List<MvCalcService.Anchor> anchors = List.of(new MvCalcService.Anchor(LocalDate.of(2026, 10, 31), 2.0, MvCalcService.AnchorPriceRule.MONTH_AVG));
+        List<MvCalcService.Anchor> anchors = List.of(
+                new MvCalcService.Anchor(LocalDate.of(2026, 10, 31), 2.0, MvCalcService.AnchorPriceRule.MONTH_AVG));
 
         List<SeriesPoint> out = MvCalcService.anchorScale(anchors, octoberPrices(), MvCalcService.Kind.YIELD);
 
@@ -83,14 +84,17 @@ class MvCalcServiceTest {
         List<SeriesPoint> mv = List.of(pt("2026-06-30", 60000));
         List<SeriesPoint> gdp = List.of(pt("2026-01-01", 29000), pt("2026-04-01", 30000));
 
-        assertThat(MvCalcService.buffettQuarterly(mv, gdp)).extracting(SeriesPoint::value).containsExactly(200.0);
+        assertThat(MvCalcService.buffettQuarterly(mv, gdp))
+                .extracting(SeriesPoint::value)
+                .containsExactly(200.0);
     }
 
     @Test
     void buffettDailyOnlyUsesWhatHadBeenPublishedByEachDay() {
         List<SeriesPoint> mv = List.of(pt("2026-03-31", 55000), pt("2026-06-30", 60000));
         List<SeriesPoint> gdp = List.of(pt("2026-01-01", 29000), pt("2026-04-01", 30000), pt("2026-07-01", 31000));
-        List<SeriesPoint> w5000 = List.of(pt("2026-03-31", 95), pt("2026-06-30", 100), pt("2026-09-30", 110), pt("2026-11-20", 120));
+        List<SeriesPoint> w5000 =
+                List.of(pt("2026-03-31", 95), pt("2026-06-30", 100), pt("2026-09-30", 110), pt("2026-11-20", 120));
 
         List<SeriesPoint> out = MvCalcService.buffettDaily(mv, gdp, w5000);
 
@@ -144,7 +148,8 @@ class MvCalcServiceTest {
 
         List<SeriesPoint> rev = MvCalcService.revision(eps, 91); // 2026-11-20 - 91 days = 2026-08-21
         assertThat(value(rev, "2026-11-20")).isCloseTo((7175.83 / 17.1 / 330 - 1) * 100, within(1e-9));
-        assertThat(MvCalcService.revision(List.of(pt("2026-11-20", 400), pt("2026-05-01", 300)), 91)).isEmpty(); // nearest older point is too far away
+        assertThat(MvCalcService.revision(List.of(pt("2026-11-20", 400), pt("2026-05-01", 300)), 91))
+                .isEmpty(); // nearest older point is too far away
     }
 
     @Test
@@ -152,13 +157,16 @@ class MvCalcServiceTest {
         List<SeriesPoint> out = MvCalcService.forwardErp(List.of(pt("2026-11-20", 20)), List.of(pt("2026-11-19", 4.0)));
 
         assertThat(value(out, "2026-11-20")).isCloseTo(1.0, within(1e-9));
-        assertThat(MvCalcService.forwardErp(List.of(pt("2026-11-20", 20)), List.of(pt("2026-10-01", 4.0)))).isEmpty();
+        assertThat(MvCalcService.forwardErp(List.of(pt("2026-11-20", 20)), List.of(pt("2026-10-01", 4.0))))
+                .isEmpty();
     }
 
     @Test
     void zScoreNeedsMeanAndPositiveSdOnTheSameDate() {
-        List<SeriesPoint> z = MvCalcService.zScore(List.of(pt("2026-11-20", 26.37), pt("2026-11-21", 26.0)),
-                List.of(pt("2026-11-20", 27.51), pt("2026-11-21", 27.51)), List.of(pt("2026-11-20", 3.95), pt("2026-11-21", 0)));
+        List<SeriesPoint> z = MvCalcService.zScore(
+                List.of(pt("2026-11-20", 26.37), pt("2026-11-21", 26.0)),
+                List.of(pt("2026-11-20", 27.51), pt("2026-11-21", 27.51)),
+                List.of(pt("2026-11-20", 3.95), pt("2026-11-21", 0)));
 
         assertThat(z).hasSize(1);
         assertThat(z.get(0).value()).isCloseTo(-0.2886, within(1e-3));
@@ -194,9 +202,12 @@ class MvCalcServiceTest {
                 "SPX_CAPE", List.of(pt("2026-10-01", 40)),
                 "SPX_CAPE_SPOT", List.of(pt("2026-11-20", 36))));
 
-        Map<String, List<SeriesPoint>> out = service.getSeries(Set.of("SPX_CAPE_D", "SPX_CAPE_EY_D"), LocalDate.of(2026, 11, 1), LocalDate.of(2026, 11, 22));
+        Map<String, List<SeriesPoint>> out = service.getSeries(
+                Set.of("SPX_CAPE_D", "SPX_CAPE_EY_D"), LocalDate.of(2026, 11, 1), LocalDate.of(2026, 11, 22));
 
-        assertThat(out.get("SPX_CAPE_D")).extracting(SeriesPoint::date).containsExactly(LocalDate.of(2026, 11, 2), LocalDate.of(2026, 11, 20));
+        assertThat(out.get("SPX_CAPE_D"))
+                .extracting(SeriesPoint::date)
+                .containsExactly(LocalDate.of(2026, 11, 2), LocalDate.of(2026, 11, 20));
         assertThat(value(out.get("SPX_CAPE_D"), "2026-11-02")).isCloseTo(44, within(1e-9));
         assertThat(value(out.get("SPX_CAPE_EY_D"), "2026-11-20")).isCloseTo(100.0 / 36, within(1e-9));
     }
@@ -208,7 +219,9 @@ class MvCalcServiceTest {
                 "SPX_CAPE", List.of(pt("2026-10-01", 40)),
                 "TIPS10Y", List.of(pt("2026-10-15", 1.5), pt("2026-10-16", 1.0))));
 
-        List<SeriesPoint> erp = service.getSeries(Set.of("ERP_REAL_D"), LocalDate.of(2026, 10, 1), LocalDate.of(2026, 10, 31)).get("ERP_REAL_D");
+        List<SeriesPoint> erp = service.getSeries(
+                        Set.of("ERP_REAL_D"), LocalDate.of(2026, 10, 1), LocalDate.of(2026, 10, 31))
+                .get("ERP_REAL_D");
 
         assertThat(erp).hasSize(2);
         assertThat(value(erp, "2026-10-16")).isCloseTo(100.0 / 40 - 1.0, within(1e-9));
@@ -222,7 +235,8 @@ class MvCalcServiceTest {
                 "WPE_NDX_SD10Y", List.of(pt("2026-11-20", 3.95)),
                 "M_TEST", List.of(pt("2026-11-20", 14.9))));
 
-        Map<String, List<SeriesPoint>> out = service.getSeries(Set.of("WPE_NDX_Z10Y", "M_TEST"), LocalDate.of(2026, 11, 1), LocalDate.of(2026, 11, 30));
+        Map<String, List<SeriesPoint>> out = service.getSeries(
+                Set.of("WPE_NDX_Z10Y", "M_TEST"), LocalDate.of(2026, 11, 1), LocalDate.of(2026, 11, 30));
 
         assertThat(out.get("WPE_NDX_Z10Y").get(0).value()).isCloseTo(-0.2886, within(1e-3));
         assertThat(out.get("M_TEST")).hasSize(1);
@@ -233,6 +247,7 @@ class MvCalcServiceTest {
         MvCalcService service = serviceWith(Map.of());
 
         assertThatThrownBy(() -> service.getSeries(Set.of("NOPE"), LocalDate.of(2026, 1, 1), LocalDate.of(2026, 2, 1)))
-                .isInstanceOf(IllegalArgumentException.class).hasMessageContaining("NOPE");
+                .isInstanceOf(IllegalArgumentException.class)
+                .hasMessageContaining("NOPE");
     }
 }

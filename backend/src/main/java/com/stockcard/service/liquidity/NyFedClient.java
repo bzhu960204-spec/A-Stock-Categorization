@@ -1,9 +1,6 @@
 package com.stockcard.service.liquidity;
 
 import com.stockcard.service.common.SeriesPoint;
-import tools.jackson.databind.JsonNode;
-import org.springframework.stereotype.Component;
-
 import java.net.URI;
 import java.time.LocalDate;
 import java.util.ArrayList;
@@ -11,6 +8,8 @@ import java.util.List;
 import java.util.Map;
 import java.util.TreeMap;
 import java.util.function.UnaryOperator;
+import org.springframework.stereotype.Component;
+import tools.jackson.databind.JsonNode;
 
 /** NY Fed Markets API: reference rates, repo operations, Treasury / MBS purchase operations and SOMA holdings (design §4.1; qe-radar §4.1). */
 @Component
@@ -18,11 +17,12 @@ public class NyFedClient implements LiquiditySourceClient {
 
     private static final String BASE = "https://markets.newyorkfed.org/api";
     private static final String[] RATE_PATHS = {
-            "/rates/secured/sofr", "/rates/secured/tgcr", "/rates/secured/bgcr", "/rates/unsecured/effr"
+        "/rates/secured/sofr", "/rates/secured/tgcr", "/rates/secured/bgcr", "/rates/unsecured/effr"
     };
     private static final double BILLION = 1e9;
     /** The Desk's routine test operations are 0.025–0.075 bn; real programmes are far larger. */
     static final double SMALL_VALUE_MAX_BN = 0.5;
+
     private static final double EPSILON = 1e-9;
     private static final String AGENCY_OPS = "AGENCY_OPS_NET";
 
@@ -55,23 +55,30 @@ public class NyFedClient implements LiquiditySourceClient {
                 all.putAll(parseRates(http.getJson(searchUri(path, chunk))));
             }
         }
-        // MBS and Agency Debt operations can fall on the same day and come from two endpoints: their net amounts add up.
+        // MBS and Agency Debt operations can fall on the same day and come from two endpoints: their net amounts add
+        // up.
         Map<LocalDate, Double> agencyOps = new TreeMap<>();
         for (LocalDate[] chunk : yearChunks) {
             progress.onStep(++step, total, "repo " + chunk[0].getYear());
             all.putAll(parseRepo(http.getJson(searchUri("/rp/results", chunk))));
             progress.onStep(++step, total, "treasury " + chunk[0].getYear());
-            Map<String, List<SeriesPoint>> treasury = parseTreasuryPurchases(http.getJson(searchUri("/tsy/all/results/summary", chunk)));
+            Map<String, List<SeriesPoint>> treasury =
+                    parseTreasuryPurchases(http.getJson(searchUri("/tsy/all/results/summary", chunk)));
             addSums(agencyOps, treasury.remove(AGENCY_OPS));
             all.putAll(treasury);
             progress.onStep(++step, total, "mbs " + chunk[0].getYear());
-            addSums(agencyOps, parseMbsOperations(http.getJson(searchUri("/ambs/all/results/summary", chunk))).get(AGENCY_OPS));
+            addSums(
+                    agencyOps,
+                    parseMbsOperations(http.getJson(searchUri("/ambs/all/results/summary", chunk)))
+                            .get(AGENCY_OPS));
         }
         agencyOps.forEach((d, v) -> all.put(AGENCY_OPS, d, v));
         // The SOMA summary is one response with the whole history and cannot be filtered by date.
-        progress.onStep(++step, total, "soma");        parseSoma(http.getJson(URI.create(BASE + "/soma/summary.json"))).forEach((code, points) -> points.stream()
-                .filter(p -> !p.date().isBefore(from) && !p.date().isAfter(to))
-                .forEach(p -> all.put(code, p.date(), p.value())));
+        progress.onStep(++step, total, "soma");
+        parseSoma(http.getJson(URI.create(BASE + "/soma/summary.json")))
+                .forEach((code, points) -> points.stream()
+                        .filter(p -> !p.date().isBefore(from) && !p.date().isAfter(to))
+                        .forEach(p -> all.put(code, p.date(), p.value())));
         return all.build();
     }
 
@@ -98,7 +105,7 @@ public class NyFedClient implements LiquiditySourceClient {
         for (LocalDate start = from; !start.isAfter(to); ) {
             LocalDate end = endOf.apply(start);
             if (end.isAfter(to)) end = to;
-            out.add(new LocalDate[]{start, end});
+            out.add(new LocalDate[] {start, end});
             start = end.plusDays(1);
         }
         return out;
@@ -133,7 +140,7 @@ public class NyFedClient implements LiquiditySourceClient {
                     out.put("FFTR_LOW", date, SeriesParsing.number(r.get("targetRateFrom")));
                     out.put("FFTR_HIGH", date, SeriesParsing.number(r.get("targetRateTo")));
                 }
-                default -> { }
+                default -> {}
             }
         }
         return out.build();
@@ -210,8 +217,12 @@ public class NyFedClient implements LiquiditySourceClient {
         }
         SeriesParsing.Collector out = new SeriesParsing.Collector();
         bills.forEach((d, v) -> out.put("RMP_BILLS", d, v));
-        coupons.forEach((d, v) -> { if (Math.abs(v) > EPSILON) out.put("COUPON_OPS_NET", d, v); });
-        agency.forEach((d, v) -> { if (Math.abs(v) > EPSILON) out.put(AGENCY_OPS, d, v); });
+        coupons.forEach((d, v) -> {
+            if (Math.abs(v) > EPSILON) out.put("COUPON_OPS_NET", d, v);
+        });
+        agency.forEach((d, v) -> {
+            if (Math.abs(v) > EPSILON) out.put(AGENCY_OPS, d, v);
+        });
         return out.build();
     }
 
@@ -238,7 +249,9 @@ public class NyFedClient implements LiquiditySourceClient {
             }
         }
         SeriesParsing.Collector out = new SeriesParsing.Collector();
-        net.forEach((d, v) -> { if (Math.abs(v) > EPSILON) out.put(AGENCY_OPS, d, v); });
+        net.forEach((d, v) -> {
+            if (Math.abs(v) > EPSILON) out.put(AGENCY_OPS, d, v);
+        });
         return out.build();
     }
 

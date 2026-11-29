@@ -1,15 +1,14 @@
 package com.stockcard.service.liquidity;
 
-import com.stockcard.service.common.SeriesPoint;
-import org.junit.jupiter.api.Test;
-
-import java.util.List;
-import java.util.Map;
-
 import static com.stockcard.service.liquidity.Fixtures.json;
 import static com.stockcard.service.liquidity.Fixtures.valueOn;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.within;
+
+import com.stockcard.service.common.SeriesPoint;
+import java.util.List;
+import java.util.Map;
+import org.junit.jupiter.api.Test;
 
 class TreasuryClientTest {
 
@@ -34,8 +33,7 @@ class TreasuryClientTest {
     @Test
     void neverPicksTheOpeningBalanceOrOtherAccountTypes() {
         // 892.310 is the opening balance of 2026-11-19 and 303.648 the deposits: neither may leak into the series
-        assertThat(tga.get("TGA")).extracting(SeriesPoint::value)
-                .doesNotContain(892.310, 303.648);
+        assertThat(tga.get("TGA")).extracting(SeriesPoint::value).doesNotContain(892.310, 303.648);
     }
 
     @Test

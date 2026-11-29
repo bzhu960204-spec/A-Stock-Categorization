@@ -1,7 +1,12 @@
 import { useCallback, useState, type MouseEvent } from 'react';
 
 export type TipLine = { label: string; value: string };
-export interface HoverTipState { lines: TipLine[]; x: number; y: number; above: boolean }
+export interface HoverTipState {
+  lines: TipLine[];
+  x: number;
+  y: number;
+  above: boolean;
+}
 
 /** Fixed-position tooltip anchored to the hovered element (flips above it in the lower part of the screen). */
 export function useHoverTip() {

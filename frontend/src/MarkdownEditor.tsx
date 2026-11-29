@@ -18,9 +18,14 @@ function ToolbarButton({ label, title, onAction }: ToolbarButtonProps) {
     <button
       type="button"
       className={styles.mdTbBtn}
-      onMouseDown={e => { e.preventDefault(); onAction(); }}
+      onMouseDown={e => {
+        e.preventDefault();
+        onAction();
+      }}
       title={title}
-    >{label}</button>
+    >
+      {label}
+    </button>
   );
 }
 

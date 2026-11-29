@@ -14,23 +14,18 @@ interface TimelineModalProps {
   onClose: () => void;
 }
 
-export function TimelineModal({
-  stock, loading, entries, selectedDayKey, onSelectDay, onClose,
-}: TimelineModalProps) {
+export function TimelineModal({ stock, loading, entries, selectedDayKey, onSelectDay, onClose }: TimelineModalProps) {
   const timelineTrackRef = useRef<HTMLDivElement>(null);
   const tlDrag = useRef({ active: false, startX: 0, scrollLeft: 0 });
 
   if (!stock) return null;
 
   const groupedTimelineDays = groupEntriesByDay(entries);
-  const selectedDayData = selectedDayKey
-    ? (groupedTimelineDays.find(d => d.key === selectedDayKey) ?? null)
-    : null;
+  const selectedDayData = selectedDayKey ? (groupedTimelineDays.find(d => d.key === selectedDayKey) ?? null) : null;
 
   return (
     <div className="modal-overlay" onClick={onClose}>
       <div className={`glass-modal ${styles.modal}`} onClick={e => e.stopPropagation()}>
-
         {/* Header */}
         <div className={styles.modalHeader}>
           <div className={styles.modalTitle}>
@@ -38,7 +33,9 @@ export function TimelineModal({
             <span className={styles.modalName}>{stock.name}</span>
             <span className={styles.modalBadge}>更新时间线</span>
           </div>
-          <button className={shared.profileHeaderClose} onClick={onClose}>×</button>
+          <button className={shared.profileHeaderClose} onClick={onClose}>
+            ×
+          </button>
         </div>
 
         {/* Body */}
@@ -64,8 +61,12 @@ export function TimelineModal({
                 e.preventDefault();
                 el.scrollLeft = tlDrag.current.scrollLeft - (e.clientX - tlDrag.current.startX);
               }}
-              onMouseUp={() => { tlDrag.current.active = false; }}
-              onMouseLeave={() => { tlDrag.current.active = false; }}
+              onMouseUp={() => {
+                tlDrag.current.active = false;
+              }}
+              onMouseLeave={() => {
+                tlDrag.current.active = false;
+              }}
             >
               <div className={styles.hTrack}>
                 <div className={styles.hLine} />
@@ -83,7 +84,9 @@ export function TimelineModal({
                     >
                       <div className={styles.hDot} />
                       <div className={styles.hDate}>
-                        <span className={styles.hMonth}>{parts[1]}/{parts[2]}</span>
+                        <span className={styles.hMonth}>
+                          {parts[1]}/{parts[2]}
+                        </span>
                         <span className={styles.hYear}>{parts[0]}</span>
                         <span className={styles.hCount}>{dayEntries.length} 项</span>
                       </div>
@@ -109,7 +112,11 @@ export function TimelineModal({
                         {actionTypeLabelMap[item.actionType] || item.actionType}
                       </span>
                       <time className={styles.dayEntryTime}>
-                        {new Date(item.createdAt).toLocaleTimeString('zh-CN', { hour: '2-digit', minute: '2-digit', hour12: false })}
+                        {new Date(item.createdAt).toLocaleTimeString('zh-CN', {
+                          hour: '2-digit',
+                          minute: '2-digit',
+                          hour12: false,
+                        })}
                       </time>
                       <p className={styles.dayEntryDesc}>{item.description || '更新了公司信息'}</p>
                     </div>
@@ -117,15 +124,15 @@ export function TimelineModal({
                 </div>
               </div>
             ) : (
-              <div className={styles.dayHint}>
-                点击上方日期节点查看当天的详细变动
-              </div>
+              <div className={styles.dayHint}>点击上方日期节点查看当天的详细变动</div>
             )}
           </div>
         )}
 
         <div className="modal-actions sticky-actions">
-          <button className="cancel-btn" onClick={onClose}>关闭</button>
+          <button className="cancel-btn" onClick={onClose}>
+            关闭
+          </button>
         </div>
       </div>
     </div>

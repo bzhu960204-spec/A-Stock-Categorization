@@ -1,16 +1,5 @@
 package com.stockcard.service.liquidity;
 
-import com.stockcard.service.common.SeriesPoint;
-import com.stockcard.entity.LiquidityObservation;
-import com.stockcard.repository.LiquidityManualSeriesRepository;
-import com.stockcard.repository.LiquidityObservationRepository;
-import org.junit.jupiter.api.Test;
-
-import java.time.LocalDate;
-import java.util.List;
-import java.util.Map;
-import java.util.Set;
-
 import static com.stockcard.service.liquidity.Fixtures.pt;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
@@ -19,6 +8,16 @@ import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.when;
+
+import com.stockcard.entity.LiquidityObservation;
+import com.stockcard.repository.LiquidityManualSeriesRepository;
+import com.stockcard.repository.LiquidityObservationRepository;
+import com.stockcard.service.common.SeriesPoint;
+import java.time.LocalDate;
+import java.util.List;
+import java.util.Map;
+import java.util.Set;
+import org.junit.jupiter.api.Test;
 
 class LiquidityCalcServiceTest {
 
@@ -54,7 +53,9 @@ class LiquidityCalcServiceTest {
         List<SeriesPoint> spread = LiquidityCalcService.spreadBp(sofr, effr);
 
         assertThat(spread).extracting(p -> p.date().toString()).containsExactly("2026-11-19", "2026-11-23");
-        assertThat(spread).extracting(SeriesPoint::value).containsExactly(3.0, 4.0); // floating-point noise is rounded away
+        assertThat(spread)
+                .extracting(SeriesPoint::value)
+                .containsExactly(3.0, 4.0); // floating-point noise is rounded away
     }
 
     @Test
@@ -62,8 +63,11 @@ class LiquidityCalcServiceTest {
         List<SeriesPoint> reserves = List.of(pt("2026-11-18", 3000));
         List<SeriesPoint> bank = List.of(pt("2026-11-18", 27000));
         List<SeriesPoint> rrp = List.of(
-                pt("2026-11-11", 900),  // the Wednesday before the window: excluded
-                pt("2026-11-12", 10), pt("2026-11-13", 20), pt("2026-11-16", 30), pt("2026-11-18", 40),
+                pt("2026-11-11", 900), // the Wednesday before the window: excluded
+                pt("2026-11-12", 10),
+                pt("2026-11-13", 20),
+                pt("2026-11-16", 30),
+                pt("2026-11-18", 40),
                 pt("2026-11-19", 500)); // after the Wednesday: excluded
 
         List<SeriesPoint> ratio = LiquidityCalcService.liqRatio(reserves, rrp, bank);
@@ -94,7 +98,8 @@ class LiquidityCalcServiceTest {
 
     @Test
     void monthlySumGroupsByCalendarMonthAndDatesItOnTheLastDay() {
-        List<SeriesPoint> rmp = List.of(pt("2026-10-29", 1.5), pt("2026-11-03", 2.0), pt("2026-11-18", 2.0), pt("2026-11-19", 0.4));
+        List<SeriesPoint> rmp =
+                List.of(pt("2026-10-29", 1.5), pt("2026-11-03", 2.0), pt("2026-11-18", 2.0), pt("2026-11-19", 0.4));
 
         List<SeriesPoint> monthly = LiquidityCalcService.monthlySum(rmp);
 
@@ -120,7 +125,10 @@ class LiquidityCalcServiceTest {
         when(obsRepo.findBySeriesCodeAndObsDateBetweenOrderByObsDateAsc(eq("IORB"), any(), any()))
                 .thenReturn(List.of(obs("IORB", "2026-10-21", 3.90)));
         when(obsRepo.findBySeriesCodeAndObsDateBetweenOrderByObsDateAsc(eq("SOFR"), any(), any()))
-                .thenReturn(List.of(obs("SOFR", "2026-11-05", 3.95), obs("SOFR", "2026-11-12", 3.91), obs("SOFR", "2026-11-19", 3.92)));
+                .thenReturn(List.of(
+                        obs("SOFR", "2026-11-05", 3.95),
+                        obs("SOFR", "2026-11-12", 3.91),
+                        obs("SOFR", "2026-11-19", 3.92)));
 
         List<SeriesPoint> spread = new LiquidityCalcService(obsRepo, manualRepo).getSeries("SOFR_IORB", from, to);
 
@@ -133,34 +141,44 @@ class LiquidityCalcServiceTest {
         LiquidityObservationRepository obsRepo = mock(LiquidityObservationRepository.class);
         LiquidityManualSeriesRepository manualRepo = mock(LiquidityManualSeriesRepository.class);
         when(manualRepo.existsById("CDS_ORCL_5Y")).thenReturn(true);
-        when(obsRepo.findBySeriesCodeInAndObsDateBetweenOrderBySeriesCodeAscObsDateAsc(eq(java.util.Set.of("CDS_ORCL_5Y")), any(), any()))
+        when(obsRepo.findBySeriesCodeInAndObsDateBetweenOrderBySeriesCodeAscObsDateAsc(
+                        eq(java.util.Set.of("CDS_ORCL_5Y")), any(), any()))
                 .thenReturn(List.of(obs("CDS_ORCL_5Y", "2026-11-19", 257))); // every raw input in one IN query (L-B2)
         LiquidityCalcService calc = new LiquidityCalcService(obsRepo, manualRepo);
 
-        Map<String, List<SeriesPoint>> out = calc.getSeries(Set.of("CDS_ORCL_5Y"), LocalDate.of(2026, 1, 1), LocalDate.of(2026, 11, 22));
+        Map<String, List<SeriesPoint>> out =
+                calc.getSeries(Set.of("CDS_ORCL_5Y"), LocalDate.of(2026, 1, 1), LocalDate.of(2026, 11, 22));
 
         assertThat(out.get("CDS_ORCL_5Y")).containsExactly(pt("2026-11-19", 257));
         assertThatThrownBy(() -> calc.getSeries(Set.of("NOPE"), LocalDate.of(2026, 1, 1), LocalDate.of(2026, 11, 22)))
-                .isInstanceOf(IllegalArgumentException.class).hasMessageContaining("NOPE");
+                .isInstanceOf(IllegalArgumentException.class)
+                .hasMessageContaining("NOPE");
     }
 
     @Test
     void changeOverUsesTheLatestObservationOnOrBeforeTheEarlierDateAndSkipsDaysWithoutOne() {
-        // 2026-11-10 is a holiday-shifted Tuesday, so 91 days earlier is a Tuesday too: the weekly Wednesday point before it is used
-        List<SeriesPoint> soma = List.of(pt("2026-08-05", 6290), pt("2026-08-12", 6300), pt("2026-08-19", 6368.75),
-                pt("2026-11-10", 6364.92), pt("2026-11-18", 6364.87));
+        // 2026-11-10 is a holiday-shifted Tuesday, so 91 days earlier is a Tuesday too: the weekly Wednesday point
+        // before it is used
+        List<SeriesPoint> soma = List.of(
+                pt("2026-08-05", 6290),
+                pt("2026-08-12", 6300),
+                pt("2026-08-19", 6368.75),
+                pt("2026-11-10", 6364.92),
+                pt("2026-11-18", 6364.87));
 
         List<SeriesPoint> change = LiquidityCalcService.changeOver(soma, 91);
 
         // the first two points have no observation 91 days earlier and are skipped
         assertThat(change).extracting(p -> p.date().toString()).containsExactly("2026-11-10", "2026-11-18");
         assertThat(change).extracting(SeriesPoint::value).containsExactly(74.92, -3.88);
-        assertThat(LiquidityCalcService.changeOver(List.of(pt("2026-11-18", 1)), 91)).isEmpty();
+        assertThat(LiquidityCalcService.changeOver(List.of(pt("2026-11-18", 1)), 91))
+                .isEmpty();
     }
 
     @Test
     void changeOverReportsNothingWhenTheSeriesHasAGapAtTheEarlierDate() {
-        // weekly holdings missing from June to mid-August: 91 days before 2026-11-18 is 08-19, but the latest earlier point is 06-03
+        // weekly holdings missing from June to mid-August: 91 days before 2026-11-18 is 08-19, but the latest earlier
+        // point is 06-03
         List<SeriesPoint> soma = List.of(pt("2026-06-03", 6000), pt("2026-11-18", 6364.87));
 
         assertThat(LiquidityCalcService.changeOver(soma, 91)).isEmpty();
@@ -170,14 +188,16 @@ class LiquidityCalcServiceTest {
     void qeOpsSumTheLast28DaysOnEveryWeekdayAndDecayToZeroAfterThePurchases() {
         List<SeriesPoint> ops = List.of(pt("2026-01-05", 30), pt("2026-01-12", 20));
 
-        List<SeriesPoint> sum = LiquidityCalcService.trailingSum(ops, 28, LocalDate.of(2026, 1, 5), LocalDate.of(2026, 2, 16));
+        List<SeriesPoint> sum =
+                LiquidityCalcService.trailingSum(ops, 28, LocalDate.of(2026, 1, 5), LocalDate.of(2026, 2, 16));
 
         Map<String, Double> byDate = new java.util.HashMap<>();
         sum.forEach(p -> byDate.put(p.date().toString(), p.value()));
         assertThat(byDate.get("2026-01-05")).isEqualTo(30.0);
         assertThat(byDate.get("2026-01-12")).isEqualTo(50.0);
         assertThat(byDate.get("2026-02-01")).isNull(); // a Sunday
-        assertThat(byDate.get("2026-02-02")).isEqualTo(20.0); // the 01-05 purchase fell out: 01-05 + 27d = 02-01 was its last day
+        assertThat(byDate.get("2026-02-02"))
+                .isEqualTo(20.0); // the 01-05 purchase fell out: 01-05 + 27d = 02-01 was its last day
         assertThat(byDate.get("2026-02-09")).isEqualTo(0.0); // 01-12 + 27d = 02-08
         assertThat(sum.get(sum.size() - 1).date()).isEqualTo(LocalDate.of(2026, 2, 16));
     }
@@ -189,7 +209,9 @@ class LiquidityCalcServiceTest {
 
         List<SeriesPoint> out = LiquidityCalcService.nonSecurities(assets, soma);
 
-        assertThat(out).extracting(p -> p.date().toString()).containsExactly("2026-11-18", "2026-11-24"); // the 25th is 7 days after
+        assertThat(out)
+                .extracting(p -> p.date().toString())
+                .containsExactly("2026-11-18", "2026-11-24"); // the 25th is 7 days after
         assertThat(out.get(0).value()).isCloseTo(335.1, within(1e-6));
     }
 
@@ -204,7 +226,8 @@ class LiquidityCalcServiceTest {
         // L-D4: the 18th is skipped instead of reading the missing RRP as 0
         assertThat(out).containsExactly(pt("2026-11-11", 5809.8), pt("2026-11-25", 5750.0));
         // a TGA from another day is never mixed in either
-        assertThat(LiquidityCalcService.netLiquidity(assets, List.of(pt("2026-11-24", 900)), rrp)).isEmpty();
+        assertThat(LiquidityCalcService.netLiquidity(assets, List.of(pt("2026-11-24", 900)), rrp))
+                .isEmpty();
     }
 
     @Test
@@ -224,41 +247,53 @@ class LiquidityCalcServiceTest {
     @Test
     void somaLongBridgesOneMissingWeeklyPrintOfOneSideButNoMore() {
         List<SeriesPoint> coupons = List.of(pt("2026-11-04", 4000), pt("2026-11-18", 4010), pt("2026-11-25", 4020));
-        List<SeriesPoint> mbs = List.of(pt("2026-11-04", 2000), pt("2026-11-11", 1995), pt("2026-11-18", 1990), pt("2026-11-25", 1985));
+        List<SeriesPoint> mbs =
+                List.of(pt("2026-11-04", 2000), pt("2026-11-11", 1995), pt("2026-11-18", 1990), pt("2026-11-25", 1985));
 
-        List<SeriesPoint> out = LiquidityCalcService.sumAsOf(coupons, mbs, LiquidityCalcService.SOMA_JOIN_TOLERANCE_DAYS);
+        List<SeriesPoint> out =
+                LiquidityCalcService.sumAsOf(coupons, mbs, LiquidityCalcService.SOMA_JOIN_TOLERANCE_DAYS);
 
-        // L-D5: the 11th used to be dropped because coupons had no print; it now takes the coupons of the 4th (7 days old)
-        assertThat(out).containsExactly(pt("2026-11-04", 6000), pt("2026-11-11", 5995), pt("2026-11-18", 6000), pt("2026-11-25", 6005));
+        // L-D5: the 11th used to be dropped because coupons had no print; it now takes the coupons of the 4th (7 days
+        // old)
+        assertThat(out)
+                .containsExactly(
+                        pt("2026-11-04", 6000), pt("2026-11-11", 5995), pt("2026-11-18", 6000), pt("2026-11-25", 6005));
         // a side older than the tolerance makes the date undefined rather than carried forward
-        assertThat(LiquidityCalcService.sumAsOf(List.of(pt("2026-11-04", 4000)), List.of(pt("2026-11-18", 1990)), 7)).isEmpty();
+        assertThat(LiquidityCalcService.sumAsOf(List.of(pt("2026-11-04", 4000)), List.of(pt("2026-11-18", 1990)), 7))
+                .isEmpty();
     }
 
     @Test
     void iorbSpreadsPauseAfterAPolicyRateChangeUntilIorbCatchesUp() {
         List<SeriesPoint> sofr = List.of(pt("2026-09-16", 4.10), pt("2026-09-17", 4.36), pt("2026-09-18", 4.37));
-        List<SeriesPoint> iorb = List.of(pt("2026-09-01", 4.15), pt("2026-09-16", 4.15)); // FRED stopped before the hike
-        List<SeriesPoint> fftr = List.of(pt("2026-09-15", 4.25), pt("2026-09-16", 4.25), pt("2026-09-17", 4.50), pt("2026-09-18", 4.50));
+        List<SeriesPoint> iorb =
+                List.of(pt("2026-09-01", 4.15), pt("2026-09-16", 4.15)); // FRED stopped before the hike
+        List<SeriesPoint> fftr =
+                List.of(pt("2026-09-15", 4.25), pt("2026-09-16", 4.25), pt("2026-09-17", 4.50), pt("2026-09-18", 4.50));
 
         List<SeriesPoint> out = LiquidityCalcService.spreadBpAsOf(sofr, iorb, fftr);
 
         // L-D7: without the check 09-17/18 would read +21bp against the old IORB
         assertThat(out).containsExactly(pt("2026-09-16", -5.0));
         List<SeriesPoint> caughtUp = List.of(pt("2026-09-16", 4.15), pt("2026-09-17", 4.40));
-        assertThat(LiquidityCalcService.spreadBpAsOf(sofr, caughtUp, fftr)).extracting(SeriesPoint::value).containsExactly(-5.0, -4.0, -3.0);
+        assertThat(LiquidityCalcService.spreadBpAsOf(sofr, caughtUp, fftr))
+                .extracting(SeriesPoint::value)
+                .containsExactly(-5.0, -4.0, -3.0);
     }
 
     @Test
     void iorbWarningFlagsAStaleOrUnmovedIorb() {
         List<SeriesPoint> fftr = List.of(pt("2026-09-16", 4.25), pt("2026-09-17", 4.50), pt("2026-11-25", 4.50));
 
-        assertThat(LiquidityCalcService.iorbWarning(List.of(pt("2026-09-01", 4.15), pt("2026-09-17", 4.40), pt("2026-11-25", 4.40)), fftr))
+        assertThat(LiquidityCalcService.iorbWarning(
+                        List.of(pt("2026-09-01", 4.15), pt("2026-09-17", 4.40), pt("2026-11-25", 4.40)), fftr))
                 .isNull();
         assertThat(LiquidityCalcService.iorbWarning(List.of(pt("2026-09-01", 4.15), pt("2026-09-16", 4.15)), fftr))
                 .contains("早于 2026-09-17 的政策利率调整");
         assertThat(LiquidityCalcService.iorbWarning(List.of(pt("2026-09-01", 4.15), pt("2026-11-25", 4.15)), fftr))
                 .contains("没有相应变化");
-        assertThat(LiquidityCalcService.iorbWarning(List.of(pt("2026-09-01", 4.15), pt("2026-09-17", 4.40), pt("2026-11-10", 4.40)), fftr))
+        assertThat(LiquidityCalcService.iorbWarning(
+                        List.of(pt("2026-09-01", 4.15), pt("2026-09-17", 4.40), pt("2026-11-10", 4.40)), fftr))
                 .contains("落后超过 7 天");
         assertThat(LiquidityCalcService.iorbWarning(List.of(), fftr)).isNull();
     }
@@ -276,8 +311,8 @@ class LiquidityCalcServiceTest {
 
     @Test
     void rateChangeLooksBack182DaysInBasisPoints() {
-        List<SeriesPoint> out = LiquidityCalcService.derive(LiquiditySeries.RATE_CHANGE_6M, code -> List.of(
-                pt("2026-05-01", 4.00), pt("2026-11-01", 3.75)));
+        List<SeriesPoint> out = LiquidityCalcService.derive(
+                LiquiditySeries.RATE_CHANGE_6M, code -> List.of(pt("2026-05-01", 4.00), pt("2026-11-01", 3.75)));
 
         assertThat(out).containsExactly(pt("2026-11-01", -25.0));
     }
@@ -294,16 +329,23 @@ class LiquidityCalcServiceTest {
     void severalDerivedSeriesShareOneBatchedQueryForTheirRawInputs() {
         LiquidityObservationRepository obsRepo = mock(LiquidityObservationRepository.class);
         LiquidityManualSeriesRepository manualRepo = mock(LiquidityManualSeriesRepository.class);
-        when(obsRepo.findBySeriesCodeInAndObsDateBetweenOrderBySeriesCodeAscObsDateAsc(any(), any(), any())).thenReturn(List.of(
-                obs("IORB", "2026-10-21", 3.90), obs("SOFR", "2026-11-19", 3.92), obs("TGCR", "2026-11-19", 3.88)));
+        when(obsRepo.findBySeriesCodeInAndObsDateBetweenOrderBySeriesCodeAscObsDateAsc(any(), any(), any()))
+                .thenReturn(List.of(
+                        obs("IORB", "2026-10-21", 3.90),
+                        obs("SOFR", "2026-11-19", 3.92),
+                        obs("TGCR", "2026-11-19", 3.88)));
 
         Map<String, List<SeriesPoint>> out = new LiquidityCalcService(obsRepo, manualRepo)
-                .getSeries(new java.util.LinkedHashSet<>(List.of("SOFR_IORB", "TGCR_IORB")), LocalDate.of(2026, 11, 1), LocalDate.of(2026, 11, 22));
+                .getSeries(
+                        new java.util.LinkedHashSet<>(List.of("SOFR_IORB", "TGCR_IORB")),
+                        LocalDate.of(2026, 11, 1),
+                        LocalDate.of(2026, 11, 22));
 
         assertThat(out.get("SOFR_IORB")).containsExactly(pt("2026-11-19", 2.0));
         assertThat(out.get("TGCR_IORB")).containsExactly(pt("2026-11-19", -2.0));
         org.mockito.Mockito.verify(obsRepo, org.mockito.Mockito.times(1))
                 .findBySeriesCodeInAndObsDateBetweenOrderBySeriesCodeAscObsDateAsc(any(), any(), any());
-        org.mockito.Mockito.verify(obsRepo, org.mockito.Mockito.never()).findBySeriesCodeAndObsDateBetweenOrderByObsDateAsc(any(), any(), any());
+        org.mockito.Mockito.verify(obsRepo, org.mockito.Mockito.never())
+                .findBySeriesCodeAndObsDateBetweenOrderByObsDateAsc(any(), any(), any());
     }
 }

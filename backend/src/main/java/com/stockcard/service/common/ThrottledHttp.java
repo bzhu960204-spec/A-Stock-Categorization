@@ -1,8 +1,10 @@
 package com.stockcard.service.common;
 
-import tools.jackson.core.JacksonException;
-import tools.jackson.databind.JsonNode;
-import tools.jackson.databind.ObjectMapper;
+import java.net.URI;
+import java.nio.charset.StandardCharsets;
+import java.util.HashMap;
+import java.util.Map;
+import java.util.regex.Pattern;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.http.HttpStatus;
@@ -11,12 +13,9 @@ import org.springframework.web.client.HttpClientErrorException;
 import org.springframework.web.client.HttpStatusCodeException;
 import org.springframework.web.client.RestClient;
 import org.springframework.web.client.RestClientException;
-
-import java.net.URI;
-import java.nio.charset.StandardCharsets;
-import java.util.HashMap;
-import java.util.Map;
-import java.util.regex.Pattern;
+import tools.jackson.core.JacksonException;
+import tools.jackson.databind.JsonNode;
+import tools.jackson.databind.ObjectMapper;
 
 /**
  * GET helper shared by every macro data client (C1): spaces out requests per host, retries 429 / 5xx / I/O failures with an
@@ -28,10 +27,15 @@ public class ThrottledHttp {
     private static final Pattern API_KEY = Pattern.compile("(?i)api_key=[^&\\s\"']*");
     /** A server asking for more than this in Retry-After is not worth blocking the sync for; the normal back-off applies. */
     private static final long MAX_RETRY_AFTER_MS = 30_000;
+
     private static final int MAX_EXCERPT = 200;
     /** What RestTemplate sent for a {@code byte[]} response; RestClient sends no Accept of its own. */
-    private static final MediaType[] ACCEPT = {MediaType.APPLICATION_OCTET_STREAM, MediaType.APPLICATION_JSON,
-            new MediaType("application", "*+json"), MediaType.ALL};
+    private static final MediaType[] ACCEPT = {
+        MediaType.APPLICATION_OCTET_STREAM,
+        MediaType.APPLICATION_JSON,
+        new MediaType("application", "*+json"),
+        MediaType.ALL
+    };
 
     /**
      * {@code retries} extra attempts; the n-th retry waits {@code retryDelayMs × 2^(n-1)}. {@code defaultIntervalMs} is the minimum
@@ -102,8 +106,10 @@ public class ThrottledHttp {
             throttle(uri.getHost());
             long retryAfterMs = -1;
             try {
-                byte[] body = restClient.get().uri(uri).accept(ACCEPT).retrieve().body(byte[].class);
-                if (body == null || body.length == 0) throw new IllegalStateException("Empty response from " + describe(uri));
+                byte[] body =
+                        restClient.get().uri(uri).accept(ACCEPT).retrieve().body(byte[].class);
+                if (body == null || body.length == 0)
+                    throw new IllegalStateException("Empty response from " + describe(uri));
                 return body;
             } catch (HttpClientErrorException e) {
                 if (nullOn404 && e.getStatusCode() == HttpStatus.NOT_FOUND) return null;
@@ -117,7 +123,12 @@ public class ThrottledHttp {
             }
             if (attempt < settings.retries()) {
                 long delay = retryAfterMs >= 0 ? retryAfterMs : backoffMs(settings.retryDelayMs(), attempt);
-                log.warn("{} (attempt {}/{}), retrying in {} ms", last.getMessage(), attempt + 1, settings.retries() + 1, delay);
+                log.warn(
+                        "{} (attempt {}/{}), retrying in {} ms",
+                        last.getMessage(),
+                        attempt + 1,
+                        settings.retries() + 1,
+                        delay);
                 sleep(delay);
             }
         }
@@ -131,7 +142,8 @@ public class ThrottledHttp {
 
     /** Seconds from a numeric Retry-After header, capped; -1 when absent or unusable (HTTP-date form is ignored). */
     static long retryAfterMs(HttpStatusCodeException e) {
-        String value = e.getResponseHeaders() == null ? null : e.getResponseHeaders().getFirst("Retry-After");
+        String value =
+                e.getResponseHeaders() == null ? null : e.getResponseHeaders().getFirst("Retry-After");
         if (value == null) return -1;
         try {
             long ms = Long.parseLong(value.trim()) * 1000;
@@ -155,7 +167,8 @@ public class ThrottledHttp {
     private static String failure(URI uri, HttpStatusCodeException e) {
         String body = e.getResponseBodyAsString();
         String excerpt = body.length() > MAX_EXCERPT ? body.substring(0, MAX_EXCERPT) : body;
-        return "HTTP " + e.getStatusCode().value() + " from " + describe(uri) + (excerpt.isBlank() ? "" : ": " + redact(excerpt));
+        return "HTTP " + e.getStatusCode().value() + " from " + describe(uri)
+                + (excerpt.isBlank() ? "" : ": " + redact(excerpt));
     }
 
     private static void sleep(long ms) {

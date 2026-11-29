@@ -23,7 +23,13 @@ function trimNumber(value: number): string {
 
 /** Codes whose level is a spread / growth rate, shown with an explicit + or −. */
 const SIGNED_CODES = new Set([
-  'ERP_REAL_D', 'ERP_NOM_D', 'ERP_FWD', 'SPX_EPS_YOY', 'FS_EPS_G_Q', 'FS_EPS_G_NY', 'FS_FWD_EPS_CHG_13W',
+  'ERP_REAL_D',
+  'ERP_NOM_D',
+  'ERP_FWD',
+  'SPX_EPS_YOY',
+  'FS_EPS_G_Q',
+  'FS_EPS_G_NY',
+  'FS_FWD_EPS_CHG_13W',
 ]);
 export const isSignedCode = (code: string) => SIGNED_CODES.has(code);
 
@@ -33,11 +39,16 @@ export function formatMvValue(value: number | null | undefined, unit: string, si
   const abs = Math.abs(value);
   const sign = signOf(value, 2, signed);
   switch (unit) {
-    case 'x': return `${sign}${abs.toFixed(2)}x`;
-    case '%': return `${sign}${abs.toFixed(2)}%`;
-    case 'pt': return `${sign}${abs.toLocaleString('en-US', { maximumFractionDigits: 2 })}`;
-    case 'bn': return formatUsdBn(value, signed);
-    default: return unit ? `${sign}${trimNumber(abs)} ${unit}` : `${sign}${trimNumber(abs)}`;
+    case 'x':
+      return `${sign}${abs.toFixed(2)}x`;
+    case '%':
+      return `${sign}${abs.toFixed(2)}%`;
+    case 'pt':
+      return `${sign}${abs.toLocaleString('en-US', { maximumFractionDigits: 2 })}`;
+    case 'bn':
+      return formatUsdBn(value, signed);
+    default:
+      return unit ? `${sign}${trimNumber(abs)} ${unit}` : `${sign}${trimNumber(abs)}`;
   }
 }
 
@@ -87,6 +98,10 @@ export const zTone = (label: MvZLabel | null | undefined): Tone => (label ? Z_TO
 
 /** CSS colours for the sparkline stroke (the variables are defined on the module body). */
 export const TONE_COLOR: Record<Tone, string> = {
-  red: 'var(--danger)', orange: 'var(--mv-orange)', grey: 'var(--text-muted)',
-  lightgreen: 'var(--mv-lime)', green: 'var(--accent-3)', none: 'var(--text-muted)',
+  red: 'var(--danger)',
+  orange: 'var(--mv-orange)',
+  grey: 'var(--text-muted)',
+  lightgreen: 'var(--mv-lime)',
+  green: 'var(--accent-3)',
+  none: 'var(--text-muted)',
 };

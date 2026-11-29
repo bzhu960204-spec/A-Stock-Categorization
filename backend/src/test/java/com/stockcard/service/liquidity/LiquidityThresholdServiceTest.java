@@ -1,5 +1,8 @@
 package com.stockcard.service.liquidity;
 
+import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatThrownBy;
+
 import com.stockcard.repository.LiquidityManualSeriesRepository;
 import com.stockcard.repository.LiquidityThresholdRepository;
 import com.stockcard.service.liquidity.ThresholdRule.Direction;
@@ -8,14 +11,14 @@ import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.data.jpa.test.autoconfigure.DataJpaTest;
 
-import static org.assertj.core.api.Assertions.assertThat;
-import static org.assertj.core.api.Assertions.assertThatThrownBy;
-
 @DataJpaTest
 class LiquidityThresholdServiceTest {
 
-    @Autowired LiquidityThresholdRepository repo;
-    @Autowired LiquidityManualSeriesRepository manualRepo;
+    @Autowired
+    LiquidityThresholdRepository repo;
+
+    @Autowired
+    LiquidityManualSeriesRepository manualRepo;
 
     LiquidityThresholdService service;
 
@@ -35,7 +38,8 @@ class LiquidityThresholdServiceTest {
         // the QE radar thresholds (qe-radar §3.5) come with the defaults, including the former observe-only HY_OAS
         assertThat(service.find("HY_OAS").orElseThrow().red()).isEqualTo(6.0);
         assertThat(service.find("SOMA_13W").orElseThrow().yellow()).isEqualTo(25);
-        assertThat(service.list()).extracting(LiquidityThresholdService.ThresholdView::code)
+        assertThat(service.list())
+                .extracting(LiquidityThresholdService.ThresholdView::code)
                 .contains("SOFR_IORB", "TGCR_IORB", "SOFR_EFFR", "SOFR99_IORB", "LIQ_RATIO", "SRF_AMT", "ONRRP_AMT");
     }
 
@@ -47,13 +51,21 @@ class LiquidityThresholdServiceTest {
         assertThat(saved.yellow()).isEqualTo(-1);
         assertThat(saved.red()).isEqualTo(1);
         assertThat(saved.enabled()).isFalse();
-        LiquidityThresholdService.ThresholdView view = service.list().stream().filter(v -> v.code().equals("SOFR_IORB")).findFirst().orElseThrow();
+        LiquidityThresholdService.ThresholdView view = service.list().stream()
+                .filter(v -> v.code().equals("SOFR_IORB"))
+                .findFirst()
+                .orElseThrow();
         assertThat(view.customized()).isTrue();
         assertThat(view.defaults().yellow()).isEqualTo(-2);
 
         service.reset("SOFR_IORB");
         assertThat(service.find("SOFR_IORB").orElseThrow().yellow()).isEqualTo(-2);
-        assertThat(service.list().stream().filter(v -> v.code().equals("SOFR_IORB")).findFirst().orElseThrow().customized()).isFalse();
+        assertThat(service.list().stream()
+                        .filter(v -> v.code().equals("SOFR_IORB"))
+                        .findFirst()
+                        .orElseThrow()
+                        .customized())
+                .isFalse();
     }
 
     @Test
@@ -63,7 +75,8 @@ class LiquidityThresholdServiceTest {
         assertThatThrownBy(() -> service.save("LIQ_RATIO", Direction.LOWER_IS_WORSE, 10, 12, true))
                 .isInstanceOf(IllegalArgumentException.class);
         assertThatThrownBy(() -> service.save("NOPE", Direction.HIGHER_IS_WORSE, 0, 1, true))
-                .isInstanceOf(IllegalArgumentException.class).hasMessageContaining("NOPE");
+                .isInstanceOf(IllegalArgumentException.class)
+                .hasMessageContaining("NOPE");
     }
 
     @Test
@@ -87,7 +100,9 @@ class LiquidityThresholdServiceTest {
 
     @Test
     void disabledRulesAndMissingValuesAreObserveOnly() {
-        assertThat(new ThresholdRule("X", Direction.HIGHER_IS_WORSE, 0, 1, false).evaluate(9.0)).isEqualTo(LiquidityStatus.NONE);
-        assertThat(new ThresholdRule("X", Direction.HIGHER_IS_WORSE, 0, 1, true).evaluate(null)).isEqualTo(LiquidityStatus.NONE);
+        assertThat(new ThresholdRule("X", Direction.HIGHER_IS_WORSE, 0, 1, false).evaluate(9.0))
+                .isEqualTo(LiquidityStatus.NONE);
+        assertThat(new ThresholdRule("X", Direction.HIGHER_IS_WORSE, 0, 1, true).evaluate(null))
+                .isEqualTo(LiquidityStatus.NONE);
     }
 }

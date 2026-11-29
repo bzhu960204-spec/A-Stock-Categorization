@@ -31,7 +31,9 @@ export function MoreMenu({ getActions }: Readonly<{ getActions: () => MenuAction
         aria-expanded={open}
         onMouseDown={e => e.preventDefault()}
         onClick={() => setActions(open ? null : getActions())}
-      >⋯</button>
+      >
+        ⋯
+      </button>
       {open && (
         <div className={styles.moreMenu} role="menu">
           {actions.map(a => (
@@ -44,8 +46,13 @@ export function MoreMenu({ getActions }: Readonly<{ getActions: () => MenuAction
               disabled={!a.enabled}
               title={a.title}
               onMouseDown={e => e.preventDefault()}
-              onClick={() => { setActions(null); a.run(); }}
-            >{a.label}</button>
+              onClick={() => {
+                setActions(null);
+                a.run();
+              }}
+            >
+              {a.label}
+            </button>
           ))}
         </div>
       )}

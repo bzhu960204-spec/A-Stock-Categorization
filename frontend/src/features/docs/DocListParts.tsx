@@ -19,15 +19,26 @@ export function DocItemRow<T extends DocItem>({ item, onOpen, onRate, actions, d
     <DocRow
       draggable={!!drag}
       dragging={drag?.draggingId === item.id}
-      onDragStart={drag ? (e: DragEvent) => { drag.onStart(item); e.dataTransfer.effectAllowed = 'move'; } : undefined}
+      onDragStart={
+        drag
+          ? (e: DragEvent) => {
+              drag.onStart(item);
+              e.dataTransfer.effectAllowed = 'move';
+            }
+          : undefined
+      }
       onDragEnd={drag?.onEnd}
       onClick={() => onOpen(item)}
-      tags={<>
-        {item.categoryName && <span className={docList.globalSectorTag}>{item.categoryName}</span>}
-        {item.subCategory && (
-          <span className="doc-category-pill active" style={{ fontSize: '0.68rem', padding: '1px 8px' }}>{item.subCategory}</span>
-        )}
-      </>}
+      tags={
+        <>
+          {item.categoryName && <span className={docList.globalSectorTag}>{item.categoryName}</span>}
+          {item.subCategory && (
+            <span className="doc-category-pill active" style={{ fontSize: '0.68rem', padding: '1px 8px' }}>
+              {item.subCategory}
+            </span>
+          )}
+        </>
+      }
       title={item.title}
       preview={docPreview(item.content)}
       rating={item.rating}
@@ -68,8 +79,14 @@ interface DocMetaFieldsProps {
 
 /** Folder (free text, auto-created on save) and sub-category inputs of the edit modal. */
 export function DocMetaFields({
-  idPrefix, categories, subCategories, categoryName, onCategoryNameChange,
-  subCategory, onSubCategoryChange, subCategoryPlaceholder,
+  idPrefix,
+  categories,
+  subCategories,
+  categoryName,
+  onCategoryNameChange,
+  subCategory,
+  onSubCategoryChange,
+  subCategoryPlaceholder,
 }: Readonly<DocMetaFieldsProps>) {
   return (
     <>
@@ -81,7 +98,9 @@ export function DocMetaFields({
         onChange={e => onCategoryNameChange(e.target.value)}
       />
       <datalist id={`${idPrefix}-category-list`}>
-        {categories.map(cat => <option key={cat.id} value={cat.name} />)}
+        {categories.map(cat => (
+          <option key={cat.id} value={cat.name} />
+        ))}
       </datalist>
       <input
         className={docList.modalMetaInput}
@@ -91,7 +110,11 @@ export function DocMetaFields({
         onChange={e => onSubCategoryChange(e.target.value)}
       />
       <datalist id={`${idPrefix}-subcategory-list`}>
-        {subCategories.filter(c => c !== ALL_SUB_CATEGORIES).map(c => <option key={c} value={c} />)}
+        {subCategories
+          .filter(c => c !== ALL_SUB_CATEGORIES)
+          .map(c => (
+            <option key={c} value={c} />
+          ))}
       </datalist>
     </>
   );

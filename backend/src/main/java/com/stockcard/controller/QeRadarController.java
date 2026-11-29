@@ -5,14 +5,13 @@ import com.stockcard.service.liquidity.qe.QeBacktest;
 import com.stockcard.service.liquidity.qe.QeEpisodes;
 import com.stockcard.service.liquidity.qe.QeRadarAlertService;
 import com.stockcard.service.liquidity.qe.QeRadarService;
+import java.time.LocalDate;
+import java.util.List;
+import java.util.Map;
 import lombok.RequiredArgsConstructor;
 import org.springframework.format.annotation.DateTimeFormat;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
-
-import java.time.LocalDate;
-import java.util.List;
-import java.util.Map;
 
 /** QE radar endpoints (qe-radar design §5.7). */
 @RestController
@@ -69,8 +68,8 @@ public class QeRadarController {
     }
 
     @GetMapping("/alerts")
-    public List<QeRadarAlert> alerts(@RequestParam(defaultValue = "false") boolean unreadOnly,
-                                     @RequestParam(defaultValue = "50") int limit) {
+    public List<QeRadarAlert> alerts(
+            @RequestParam(defaultValue = "false") boolean unreadOnly, @RequestParam(defaultValue = "50") int limit) {
         return alertService.list(unreadOnly, limit);
     }
 

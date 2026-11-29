@@ -4,15 +4,14 @@ import jakarta.servlet.FilterChain;
 import jakarta.servlet.ServletException;
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpServletResponse;
+import java.io.IOException;
+import java.nio.charset.StandardCharsets;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.MediaType;
 import org.springframework.stereotype.Component;
 import org.springframework.util.unit.DataSize;
 import org.springframework.web.filter.OncePerRequestFilter;
-
-import java.io.IOException;
-import java.nio.charset.StandardCharsets;
 
 /**
  * Rejects oversized non-multipart request bodies (JSON) with 413 before they are read.
@@ -37,8 +36,9 @@ public class RequestSizeLimitFilter extends OncePerRequestFilter {
             response.setStatus(HttpStatus.CONTENT_TOO_LARGE.value());
             response.setContentType(MediaType.APPLICATION_JSON_VALUE);
             response.setCharacterEncoding(StandardCharsets.UTF_8.name());
-            response.getWriter().write("{\"status\":413,\"error\":\"Payload Too Large\",\"message\":\"请求内容过大（上限 "
-                    + DataSize.ofBytes(maxBytes).toMegabytes() + "MB），图片请通过粘贴/拖入上传\"}");
+            response.getWriter()
+                    .write("{\"status\":413,\"error\":\"Payload Too Large\",\"message\":\"请求内容过大（上限 "
+                            + DataSize.ofBytes(maxBytes).toMegabytes() + "MB），图片请通过粘贴/拖入上传\"}");
             return;
         }
         chain.doFilter(request, response);

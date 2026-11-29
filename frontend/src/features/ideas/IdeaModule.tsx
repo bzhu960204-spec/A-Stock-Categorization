@@ -38,8 +38,12 @@ export default function IdeaModule({ onGoHome, forceArchived = false }: IdeaModu
   const { archived, loading: loadingArchived } = useArchivedIdeas(forceArchived);
   const modal = useDocModal<Idea>();
   const actions = useDocActions({
-    source: ideaSource, categories: allCategories, modal,
-    filter: browser.filter, setFilter: browser.setFilter, messages: MESSAGES,
+    source: ideaSource,
+    categories: allCategories,
+    modal,
+    filter: browser.filter,
+    setFilter: browser.setFilter,
+    messages: MESSAGES,
   });
   const archiveOps = useIdeaArchive();
   const cache = useDocCache(ideaSource.scope);
@@ -47,8 +51,8 @@ export default function IdeaModule({ onGoHome, forceArchived = false }: IdeaModu
   const [dragIdea, setDragIdea] = useState<Idea | null>(null);
 
   const current = modal.item;
-  const attachments = useIdeaAttachments(modal.open ? current?.id ?? null : null);
-  const comments = useIdeaComments(modal.open ? current?.id ?? null : null);
+  const attachments = useIdeaAttachments(modal.open ? (current?.id ?? null) : null);
+  const comments = useIdeaComments(modal.open ? (current?.id ?? null) : null);
 
   // The archive view lists archived folders plus folders that still hold archived ideas.
   const categories = useMemo(() => {
@@ -86,21 +90,40 @@ export default function IdeaModule({ onGoHome, forceArchived = false }: IdeaModu
   };
 
   const archiveFolder = async (cat: IdeaCategory) => {
-    if (!await confirm({ message: `归档整个文件夹「${cat.name}」？该文件夹及其下所有 Idea 都会被归档隐藏。`, confirmText: '归档' })) return;
-    if (await runArchiveOp(() => archiveOps.archiveFolder(cat), null, '归档失败，请重试。') && browser.filter === cat.id) {
+    if (
+      !(await confirm({
+        message: `归档整个文件夹「${cat.name}」？该文件夹及其下所有 Idea 都会被归档隐藏。`,
+        confirmText: '归档',
+      }))
+    )
+      return;
+    if (
+      (await runArchiveOp(() => archiveOps.archiveFolder(cat), null, '归档失败，请重试。')) &&
+      browser.filter === cat.id
+    ) {
       browser.setFilter(null);
     }
   };
 
   const unarchiveFolder = async (cat: IdeaCategory) => {
-    if (await runArchiveOp(() => archiveOps.unarchiveFolder(cat), null, '恢复失败，请重试。') && browser.filter === cat.id) {
+    if (
+      (await runArchiveOp(() => archiveOps.unarchiveFolder(cat), null, '恢复失败，请重试。')) &&
+      browser.filter === cat.id
+    ) {
       browser.setFilter(null);
     }
   };
 
   const deleteArchived = async (idea: Idea, e?: MouseEvent) => {
     e?.stopPropagation();
-    if (!await confirm({ message: `彻底删除「${idea.title}」？此操作不可恢复。`, confirmText: '彻底删除', danger: true })) return;
+    if (
+      !(await confirm({
+        message: `彻底删除「${idea.title}」？此操作不可恢复。`,
+        confirmText: '彻底删除',
+        danger: true,
+      }))
+    )
+      return;
     try {
       await ideaSource.remove(idea.id);
     } catch (err) {
@@ -112,7 +135,7 @@ export default function IdeaModule({ onGoHome, forceArchived = false }: IdeaModu
   };
 
   const deleteComment = async (id: number) => {
-    if (!await confirm({ message: '确定删除该评论？', confirmText: '删除', danger: true })) return;
+    if (!(await confirm({ message: '确定删除该评论？', confirmText: '删除', danger: true }))) return;
     try {
       await comments.remove(id);
     } catch (err) {
@@ -120,10 +143,11 @@ export default function IdeaModule({ onGoHome, forceArchived = false }: IdeaModu
     }
   };
 
-  const openNew = () => modal.openNew({
-    categoryName: folderName ?? '',
-    subCategory: browser.subCategory !== ALL_SUB_CATEGORIES ? browser.subCategory : '',
-  });
+  const openNew = () =>
+    modal.openNew({
+      categoryName: folderName ?? '',
+      subCategory: browser.subCategory !== ALL_SUB_CATEGORIES ? browser.subCategory : '',
+    });
 
   const dropOnFolder = (cat: IdeaCategory) => {
     const idea = dragIdea;
@@ -141,7 +165,9 @@ export default function IdeaModule({ onGoHome, forceArchived = false }: IdeaModu
   } else {
     title = folderName ?? '全部 Idea';
     count = browser.isSearch
-      ? (browser.searching ? '…' : `${browser.shown.length} 条`)
+      ? browser.searching
+        ? '…'
+        : `${browser.shown.length} 条`
       : `${browser.shown.length}/${browser.items.length} 条`;
   }
 
@@ -149,7 +175,9 @@ export default function IdeaModule({ onGoHome, forceArchived = false }: IdeaModu
     <div className="app-container">
       <header className="glass-header">
         <div className="header-left">
-          <button className="icon-btn" onClick={onGoHome} title="返回主页">⌂</button>
+          <button className="icon-btn" onClick={onGoHome} title="返回主页">
+            ⌂
+          </button>
           <h1 className="app-title">Idea Vault</h1>
         </div>
         <div className="header-right">
@@ -174,7 +202,9 @@ export default function IdeaModule({ onGoHome, forceArchived = false }: IdeaModu
           <div className={docList.listWrap}>
             <DocListToolbar title={title} count={count}>
               {!forceArchived && (
-                <button className={docList.newBtn} onClick={openNew}>+ 新增 Idea</button>
+                <button className={docList.newBtn} onClick={openNew}>
+                  + 新增 Idea
+                </button>
               )}
             </DocListToolbar>
 
@@ -185,12 +215,26 @@ export default function IdeaModule({ onGoHome, forceArchived = false }: IdeaModu
                     key={idea.id}
                     item={idea}
                     onOpen={modal.openRead}
-                    actions={<>
-                      <button className="chip-edit-btn" title="恢复（取消归档）" style={{ marginLeft: 4 }}
-                        onClick={e => unarchiveIdea(idea, e)}>♻️</button>
-                      <button className="chip-edit-btn" style={{ color: 'var(--danger)' }} title="彻底删除"
-                        onClick={e => deleteArchived(idea, e)}>✕</button>
-                    </>}
+                    actions={
+                      <>
+                        <button
+                          className="chip-edit-btn"
+                          title="恢复（取消归档）"
+                          style={{ marginLeft: 4 }}
+                          onClick={e => unarchiveIdea(idea, e)}
+                        >
+                          ♻️
+                        </button>
+                        <button
+                          className="chip-edit-btn"
+                          style={{ color: 'var(--danger)' }}
+                          title="彻底删除"
+                          onClick={e => deleteArchived(idea, e)}
+                        >
+                          ✕
+                        </button>
+                      </>
+                    }
                   />
                 ))}
               </DocListState>
@@ -225,12 +269,26 @@ export default function IdeaModule({ onGoHome, forceArchived = false }: IdeaModu
                       onOpen={modal.openRead}
                       onRate={actions.rate}
                       drag={{ draggingId: dragIdea?.id ?? null, onStart: setDragIdea, onEnd: () => setDragIdea(null) }}
-                      actions={<>
-                        <button className="chip-edit-btn" style={{ marginLeft: 4 }} title="归档"
-                          onClick={e => archiveIdea(idea, e)}>📥</button>
-                        <button className="chip-edit-btn" style={{ color: 'var(--danger)', marginLeft: 4 }} title="删除"
-                          onClick={e => actions.remove(idea, e)}>✕</button>
-                      </>}
+                      actions={
+                        <>
+                          <button
+                            className="chip-edit-btn"
+                            style={{ marginLeft: 4 }}
+                            title="归档"
+                            onClick={e => archiveIdea(idea, e)}
+                          >
+                            📥
+                          </button>
+                          <button
+                            className="chip-edit-btn"
+                            style={{ color: 'var(--danger)', marginLeft: 4 }}
+                            title="删除"
+                            onClick={e => actions.remove(idea, e)}
+                          >
+                            ✕
+                          </button>
+                        </>
+                      }
                     />
                   ))}
                 </DocListState>
@@ -250,9 +308,13 @@ export default function IdeaModule({ onGoHome, forceArchived = false }: IdeaModu
           onEdit={() => modal.editItem(current)}
           headerExtra={
             current.archived ? (
-              <button className="icon-btn" onClick={() => unarchiveIdea(current)} title="恢复">♻️ 恢复</button>
+              <button className="icon-btn" onClick={() => unarchiveIdea(current)} title="恢复">
+                ♻️ 恢复
+              </button>
             ) : (
-              <button className="icon-btn" onClick={() => archiveIdea(current)} title="归档">📥 归档</button>
+              <button className="icon-btn" onClick={() => archiveIdea(current)} title="归档">
+                📥 归档
+              </button>
             )
           }
           onAddComment={comments.add}

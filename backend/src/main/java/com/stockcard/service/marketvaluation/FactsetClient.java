@@ -1,10 +1,5 @@
 package com.stockcard.service.marketvaluation;
 
-import org.apache.pdfbox.Loader;
-import org.apache.pdfbox.pdmodel.PDDocument;
-import org.apache.pdfbox.text.PDFTextStripper;
-import org.springframework.stereotype.Component;
-
 import java.io.IOException;
 import java.net.URI;
 import java.time.DayOfWeek;
@@ -21,6 +16,10 @@ import java.util.Set;
 import java.util.function.Consumer;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
+import org.apache.pdfbox.Loader;
+import org.apache.pdfbox.pdmodel.PDDocument;
+import org.apache.pdfbox.text.PDFTextStripper;
+import org.springframework.stereotype.Component;
 
 /**
  * FactSet Earnings Insight: a weekly PDF with forward P/E, growth and revision data (design §3.1.4, §4.4). The client only downloads
@@ -29,7 +28,8 @@ import java.util.regex.Pattern;
 @Component
 public class FactsetClient {
 
-    private static final String BASE = "https://advantage.factset.com/hubfs/Website/Resources%20Section/Research%20Desk/Earnings%20Insight/";
+    private static final String BASE =
+            "https://advantage.factset.com/hubfs/Website/Resources%20Section/Research%20Desk/Earnings%20Insight/";
     private static final DateTimeFormatter FILE_DATE = DateTimeFormatter.ofPattern("MMddyy");
     private static final int MAX_PAGES = 30;
     /**
@@ -39,17 +39,32 @@ public class FactsetClient {
     public static final int PARSER_VERSION = 2;
     /** After this many NOT_FOUND weeks in a row, a known report is probed to tell "no report" from a server answering 404 to everything. */
     static final int NOT_FOUND_STREAK_CHECK = 2;
+
     static final String NO_VALUATION = "报告未含估值数据";
 
     /**
      * Outcome of one week: the file found (or not), how it parsed, and the observations to store. {@code missing} lists the fields
      * the parser did not find; {@code estimated} the values that are pre-season estimates rather than blended actuals.
      */
-    public record WeekResult(LocalDate weekFriday, String status, LocalDate reportDate, String fileName, String fiscalQuarter,
-                             String message, Map<String, Double> values, List<String> missing, Set<String> estimated) {
+    public record WeekResult(
+            LocalDate weekFriday,
+            String status,
+            LocalDate reportDate,
+            String fileName,
+            String fiscalQuarter,
+            String message,
+            Map<String, Double> values,
+            List<String> missing,
+            Set<String> estimated) {
 
-        public WeekResult(LocalDate weekFriday, String status, LocalDate reportDate, String fileName, String fiscalQuarter,
-                          String message, Map<String, Double> values) {
+        public WeekResult(
+                LocalDate weekFriday,
+                String status,
+                LocalDate reportDate,
+                String fileName,
+                String fiscalQuarter,
+                String message,
+                Map<String, Double> values) {
             this(weekFriday, status, reportDate, fileName, fiscalQuarter, message, values, List.of(), Set.of());
         }
     }
@@ -58,12 +73,27 @@ public class FactsetClient {
      * {@code ok} is false when neither the forward P/E nor enough other figures could be read; {@code missing} lists absent fields
      * and {@code estimated} the fields taken from the pre-season "estimated" wording.
      */
-    public record FactsetParse(boolean ok, Map<String, Double> values, String fiscalQuarter, List<String> missing, Double targetUpsidePct,
-                               Set<String> estimated) {}
+    public record FactsetParse(
+            boolean ok,
+            Map<String, Double> values,
+            String fiscalQuarter,
+            List<String> missing,
+            Double targetUpsidePct,
+            Set<String> estimated) {}
 
     /** Every field the parser looks for, in reporting order (the field hit-rate table follows it). */
-    public static final List<String> FIELDS = List.of("FS_FWD_PE", "FS_FWD_PE_AVG5Y", "FS_FWD_PE_AVG10Y", "FS_TTM_PE", "FS_EPS_G_Q",
-            "FS_REV_G_Q", "FS_BEAT_EPS", "FS_EPS_G_NY", "FS_REV_G_NY", "FS_TARGET", "FS_CLOSE");
+    public static final List<String> FIELDS = List.of(
+            "FS_FWD_PE",
+            "FS_FWD_PE_AVG5Y",
+            "FS_FWD_PE_AVG10Y",
+            "FS_TTM_PE",
+            "FS_EPS_G_Q",
+            "FS_REV_G_Q",
+            "FS_BEAT_EPS",
+            "FS_EPS_G_NY",
+            "FS_REV_G_NY",
+            "FS_TARGET",
+            "FS_CLOSE");
     /** Only printed as a percentage once enough companies have reported, i.e. during earnings season. */
     public static final Set<String> SEASONAL_FIELDS = Set.of("FS_BEAT_EPS");
     /** Without the forward P/E a report still counts as parsed when at least this many other fields were found. */
@@ -74,23 +104,34 @@ public class FactsetClient {
      * follows it, up to the trailing P/E sentence. Old reports put the close and EPS in parentheses and write "average of 15.1".
      */
     private static final Pattern FWD_PE = Pattern.compile(
-            "forward 12-month P/E ratio (?:for the S&P 500 )?is (?:now )?(\\d+\\.\\d)\\b(.{0,400})", Pattern.CASE_INSENSITIVE);
-    private static final Pattern AVG5 = Pattern.compile("5-year average (?:of )?\\(?(\\d+\\.\\d)(?![\\d%])", Pattern.CASE_INSENSITIVE);
-    private static final Pattern AVG10 = Pattern.compile("10-year average (?:of )?\\(?(\\d+\\.\\d)(?![\\d%])", Pattern.CASE_INSENSITIVE);
-    private static final Pattern TTM_PE = Pattern.compile("trailing 12-month P/E ratio is (\\d+\\.\\d)", Pattern.CASE_INSENSITIVE);
+            "forward 12-month P/E ratio (?:for the S&P 500 )?is (?:now )?(\\d+\\.\\d)\\b(.{0,400})",
+            Pattern.CASE_INSENSITIVE);
+
+    private static final Pattern AVG5 =
+            Pattern.compile("5-year average (?:of )?\\(?(\\d+\\.\\d)(?![\\d%])", Pattern.CASE_INSENSITIVE);
+    private static final Pattern AVG10 =
+            Pattern.compile("10-year average (?:of )?\\(?(\\d+\\.\\d)(?![\\d%])", Pattern.CASE_INSENSITIVE);
+    private static final Pattern TTM_PE =
+            Pattern.compile("trailing 12-month P/E ratio is (\\d+\\.\\d)", Pattern.CASE_INSENSITIVE);
     private static final String EPS_GROWTH_FORMAT =
             "For (Q[1-4] \\d{4}), the %s (?:\\(year-over-year\\) )?earnings (growth rate|decline) for the S&P 500 is (-?\\d+\\.\\d)%%";
     private static final String REV_GROWTH_FORMAT =
             "%s (?:\\(year-over-year\\) )?revenue (growth rate|decline) for (?:the )?(?:Q[1-4](?: \\d{4})?|(?:first|second|third|fourth) quarter) is (-?\\d+\\.\\d)%%";
     /** Blended (actuals + estimates) during the season, "estimated" before the first companies report. */
-    private static final Pattern EPS_BLENDED = Pattern.compile(String.format(EPS_GROWTH_FORMAT, "blended"), Pattern.CASE_INSENSITIVE);
-    private static final Pattern EPS_ESTIMATED = Pattern.compile(String.format(EPS_GROWTH_FORMAT, "estimated"), Pattern.CASE_INSENSITIVE);
-    private static final Pattern REV_BLENDED = Pattern.compile(String.format(REV_GROWTH_FORMAT, "blended"), Pattern.CASE_INSENSITIVE);
-    private static final Pattern REV_ESTIMATED = Pattern.compile(String.format(REV_GROWTH_FORMAT, "estimated"), Pattern.CASE_INSENSITIVE);
+    private static final Pattern EPS_BLENDED =
+            Pattern.compile(String.format(EPS_GROWTH_FORMAT, "blended"), Pattern.CASE_INSENSITIVE);
+
+    private static final Pattern EPS_ESTIMATED =
+            Pattern.compile(String.format(EPS_GROWTH_FORMAT, "estimated"), Pattern.CASE_INSENSITIVE);
+    private static final Pattern REV_BLENDED =
+            Pattern.compile(String.format(REV_GROWTH_FORMAT, "blended"), Pattern.CASE_INSENSITIVE);
+    private static final Pattern REV_ESTIMATED =
+            Pattern.compile(String.format(REV_GROWTH_FORMAT, "estimated"), Pattern.CASE_INSENSITIVE);
     /** Since 2018 "reported a positive EPS surprise"; 2017 reports say "have beat the mean EPS estimate". */
     private static final Pattern BEAT = Pattern.compile(
             "(\\d{1,3})% of (?:the )?S&P 500 companies (?:have )?(?:reported (?:a )?positive EPS surprises?|beat the mean EPS estimate)",
             Pattern.CASE_INSENSITIVE);
+
     private static final Pattern NEXT_YEAR = Pattern.compile(
             "For CY ?(\\d{4}), analysts are projecting earnings growth of (-?\\d+\\.\\d)% and revenue growth of (-?\\d+\\.\\d)%",
             Pattern.CASE_INSENSITIVE);
@@ -120,7 +161,8 @@ public class FactsetClient {
 
     /** The date a candidate file name carries (MMddyy). */
     static LocalDate dateOf(String fileName) {
-        return LocalDate.parse(fileName.substring("EarningsInsight_".length(), "EarningsInsight_".length() + 6), FILE_DATE);
+        return LocalDate.parse(
+                fileName.substring("EarningsInsight_".length(), "EarningsInsight_".length() + 6), FILE_DATE);
     }
 
     /** Fridays from {@code from} up to and including {@code to}, newest first. */
@@ -140,7 +182,8 @@ public class FactsetClient {
      * before) is fetched again. If that answers 404 too, the server is failing rather than the weeks being empty (seen on
      * 2026-11-22, when ~100 existing reports were booked as NOT_FOUND), so the held weeks are dropped and the run fails.
      */
-    public void fetchWeeks(List<LocalDate> weeks, MvSourceClient.SyncProgress progress, Consumer<WeekResult> sink, String knownFile) {
+    public void fetchWeeks(
+            List<LocalDate> weeks, MvSourceClient.SyncProgress progress, Consumer<WeekResult> sink, String knownFile) {
         fetchWeeks(weeks, progress, sink, knownFile, null);
     }
 
@@ -149,8 +192,12 @@ public class FactsetClient {
      * which would lose the run's summary); returns how many weeks were handed to {@code sink}. Held NOT_FOUND weeks that were not
      * yet confirmed are dropped and probed again next run.
      */
-    public int fetchWeeks(List<LocalDate> weeks, MvSourceClient.SyncProgress progress, Consumer<WeekResult> sink, String knownFile,
-                          Duration budget) {
+    public int fetchWeeks(
+            List<LocalDate> weeks,
+            MvSourceClient.SyncProgress progress,
+            Consumer<WeekResult> sink,
+            String knownFile,
+            Duration budget) {
         long deadline = budget == null ? Long.MAX_VALUE : System.nanoTime() + budget.toNanos();
         List<WeekResult> pending = new ArrayList<>();
         int done = 0;
@@ -169,8 +216,8 @@ public class FactsetClient {
             pending.add(result);
             if (pending.size() >= NOT_FOUND_STREAK_CHECK && knownFile != null) {
                 if (http.getBytesOrNull(uriOf(knownFile)) == null) {
-                    throw new IllegalStateException("FactSet 对已存在的报告 " + knownFile + " 也返回 404，疑似服务器临时故障；"
-                            + "连续 " + pending.size() + " 周未记为\"未找到\"，下次同步会重试");
+                    throw new IllegalStateException("FactSet 对已存在的报告 " + knownFile + " 也返回 404，疑似服务器临时故障；" + "连续 "
+                            + pending.size() + " 周未记为\"未找到\"，下次同步会重试");
                 }
                 pending.forEach(sink);
                 done += pending.size();
@@ -198,15 +245,25 @@ public class FactsetClient {
             try {
                 text = extractText(pdf);
             } catch (IOException | RuntimeException e) {
-                return new WeekResult(friday, "PARSE_FAILED", reportDate, name, null, "PDF 文本提取失败：" + e.getMessage(), Map.of());
+                return new WeekResult(
+                        friday, "PARSE_FAILED", reportDate, name, null, "PDF 文本提取失败：" + e.getMessage(), Map.of());
             }
             FactsetParse parsed = parseText(text, reportDate);
             if (!parsed.ok()) {
-                String message = text.toLowerCase(Locale.ROOT).contains("valuation data") ? NO_VALUATION : "未找到远期 PE 句式";
+                String message =
+                        text.toLowerCase(Locale.ROOT).contains("valuation data") ? NO_VALUATION : "未找到远期 PE 句式";
                 return new WeekResult(friday, "PARSE_FAILED", reportDate, name, null, message, Map.of());
             }
             String message = parsed.missing().isEmpty() ? null : "missing: " + String.join(",", parsed.missing());
-            return new WeekResult(friday, "PARSED", reportDate, name, parsed.fiscalQuarter(), message, parsed.values(), parsed.missing(),
+            return new WeekResult(
+                    friday,
+                    "PARSED",
+                    reportDate,
+                    name,
+                    parsed.fiscalQuarter(),
+                    message,
+                    parsed.values(),
+                    parsed.missing(),
                     parsed.estimated());
         }
         return new WeekResult(friday, "NOT_FOUND", null, null, null, null, Map.of());
@@ -223,8 +280,13 @@ public class FactsetClient {
     }
 
     static String normalize(String text) {
-        return text.replace('\uF0B7', ' ').replace('•', ' ').replace('\uFFFD', ' ').replace('’', '\'')
-                .replace('\u00A0', ' ').replaceAll("\\s+", " ").trim();
+        return text.replace('\uF0B7', ' ')
+                .replace('•', ' ')
+                .replace('\uFFFD', ' ')
+                .replace('’', '\'')
+                .replace('\u00A0', ' ')
+                .replaceAll("\\s+", " ")
+                .trim();
     }
 
     /**
@@ -241,7 +303,8 @@ public class FactsetClient {
         Matcher fwd = FWD_PE.matcher(text);
         while (fwd.find()) {
             double pe = num(fwd.group(1));
-            // The averages may only appear in a later repetition of the same figure (2017: bullet without them, section with them).
+            // The averages may only appear in a later repetition of the same figure (2017: bullet without them, section
+            // with them).
             if (values.containsKey("FS_FWD_PE") && values.get("FS_FWD_PE") != pe) continue;
             values.put("FS_FWD_PE", pe);
             String after = upToTrailingPe(fwd.group(2));
@@ -294,7 +357,8 @@ public class FactsetClient {
             targetUpside = "below".equalsIgnoreCase(target.group(3)) ? -Math.abs(pct) : Math.abs(pct);
         }
 
-        List<String> missing = FIELDS.stream().filter(f -> !values.containsKey(f)).toList();
+        List<String> missing =
+                FIELDS.stream().filter(f -> !values.containsKey(f)).toList();
         boolean ok = values.containsKey("FS_FWD_PE") || values.size() >= MIN_FIELDS_WITHOUT_PE;
         if (!ok) return new FactsetParse(false, Map.of(), null, missing, null, Set.of());
         return new FactsetParse(true, values, quarter, missing, targetUpside, Set.copyOf(estimated));

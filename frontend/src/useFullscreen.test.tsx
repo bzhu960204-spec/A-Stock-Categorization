@@ -27,11 +27,15 @@ describe('useFullscreen', () => {
     window.addEventListener('keydown', closeModal);
     const { result } = renderHook(() => useFullscreen());
 
-    act(() => { pressEscape(); });
+    act(() => {
+      pressEscape();
+    });
     expect(result.current[0]).toBe(false);
     expect(closeModal).not.toHaveBeenCalled();
 
-    act(() => { pressEscape(); });
+    act(() => {
+      pressEscape();
+    });
     expect(closeModal).toHaveBeenCalledTimes(1);
     window.removeEventListener('keydown', closeModal);
   });

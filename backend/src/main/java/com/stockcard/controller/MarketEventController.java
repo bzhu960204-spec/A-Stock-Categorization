@@ -4,13 +4,12 @@ import com.stockcard.dto.MarketEventRequest;
 import com.stockcard.entity.MarketEvent;
 import com.stockcard.service.MarketEventService;
 import jakarta.validation.Valid;
+import java.time.LocalDate;
+import java.util.List;
 import lombok.RequiredArgsConstructor;
 import org.springframework.format.annotation.DateTimeFormat;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
-
-import java.time.LocalDate;
-import java.util.List;
 
 @RestController
 @RequestMapping("/api/market-events")
@@ -21,9 +20,7 @@ public class MarketEventController {
 
     /** 查询某月所有事件，例如 GET /api/market-events?year=2026&month=5 */
     @GetMapping
-    public List<MarketEvent> getEventsByMonth(
-            @RequestParam int year,
-            @RequestParam int month) {
+    public List<MarketEvent> getEventsByMonth(@RequestParam int year, @RequestParam int month) {
         return marketEventService.getByMonth(year, month);
     }
 
@@ -41,9 +38,10 @@ public class MarketEventController {
     }
 
     @PutMapping("/{id}")
-    public ResponseEntity<MarketEvent> updateEvent(@PathVariable Long id,
-                                                   @Valid @RequestBody MarketEventRequest details) {
-        return marketEventService.update(id, details.toEntity())
+    public ResponseEntity<MarketEvent> updateEvent(
+            @PathVariable Long id, @Valid @RequestBody MarketEventRequest details) {
+        return marketEventService
+                .update(id, details.toEntity())
                 .map(ResponseEntity::ok)
                 .orElseGet(() -> ResponseEntity.notFound().build());
     }

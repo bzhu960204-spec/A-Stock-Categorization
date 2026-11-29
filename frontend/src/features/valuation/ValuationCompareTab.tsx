@@ -13,7 +13,15 @@ interface Props extends TipHandlers {
   onSearchChange: (value: string) => void;
 }
 
-export function ValuationCompareTab({ snapshots, companies, selected, onSelectedChange, search, onSearchChange: setSearch, ...tip }: Props) {
+export function ValuationCompareTab({
+  snapshots,
+  companies,
+  selected,
+  onSelectedChange,
+  search,
+  onSearchChange: setSearch,
+  ...tip
+}: Props) {
   const cq = search.trim().toLowerCase();
   const filteredCompanies = cq
     ? companies.filter(c => c.ticker.toLowerCase().includes(cq) || c.companyName.toLowerCase().includes(cq))
@@ -31,7 +39,9 @@ export function ValuationCompareTab({ snapshots, companies, selected, onSelected
         <div className={styles.compareTop}>
           <span className={styles.compareLabel}>选择公司（最新快照对比）：</span>
           {selected.length > 0 && (
-            <button className={styles.clearBtn} onClick={() => onSelectedChange([])}>清除选择</button>
+            <button className={styles.clearBtn} onClick={() => onSelectedChange([])}>
+              清除选择
+            </button>
           )}
         </div>
         <div className={styles.compareSearchWrap}>
@@ -43,13 +53,13 @@ export function ValuationCompareTab({ snapshots, companies, selected, onSelected
             onChange={e => setSearch(e.target.value)}
           />
           {search && (
-            <button className={styles.searchClear} onClick={() => setSearch('')}>✕</button>
+            <button className={styles.searchClear} onClick={() => setSearch('')}>
+              ✕
+            </button>
           )}
         </div>
         <div className={styles.compareChips}>
-          {companies.length === 0 && (
-            <span className={styles.compareEmptyHint}>请先在「快照记录」中添加数据</span>
-          )}
+          {companies.length === 0 && <span className={styles.compareEmptyHint}>请先在「快照记录」中添加数据</span>}
           {filteredCompanies.length === 0 && companies.length > 0 && (
             <span className={styles.compareEmptyHint}>没有匹配的公司</span>
           )}
@@ -67,9 +77,7 @@ export function ValuationCompareTab({ snapshots, companies, selected, onSelected
 
       {compared.length === 0 ? (
         <div className={styles.empty} style={{ marginTop: 40 }}>
-          {companies.length === 0
-            ? '暂无数据，请先添加估值快照'
-            : '请在上方勾选公司进行对比（支持多选）'}
+          {companies.length === 0 ? '暂无数据，请先添加估值快照' : '请在上方勾选公司进行对比（支持多选）'}
         </div>
       ) : (
         <div className={styles.tableWrap}>
@@ -97,9 +105,13 @@ export function ValuationCompareTab({ snapshots, companies, selected, onSelected
                       const isBest = val != null && val === best;
                       return (
                         <td key={s.ticker} className={`${styles.cmpCell}${isBest ? ` ${styles.best}` : ''}`}>
-                          {m.key === 'grossMargin' ? <GrossMarginValue s={s} {...tip} />
-                            : m.key === 'ttmRoicY4' ? <RoicValue s={s} {...tip} />
-                            : fmtNum(val, m.isPercent)}
+                          {m.key === 'grossMargin' ? (
+                            <GrossMarginValue s={s} {...tip} />
+                          ) : m.key === 'ttmRoicY4' ? (
+                            <RoicValue s={s} {...tip} />
+                          ) : (
+                            fmtNum(val, m.isPercent)
+                          )}
                         </td>
                       );
                     })}

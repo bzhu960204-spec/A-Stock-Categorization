@@ -4,11 +4,10 @@ import jakarta.persistence.*;
 import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.NotNull;
 import jakarta.validation.constraints.Size;
-import lombok.Data;
-import lombok.NoArgsConstructor;
-
 import java.time.LocalDate;
 import java.time.LocalDateTime;
+import lombok.Data;
+import lombok.NoArgsConstructor;
 
 @Entity
 @Table(name = "valuation_snapshots")
@@ -54,6 +53,7 @@ public class ValuationSnapshot {
 
     /** 过去四季度毛利率（Q1=最新季度，Q4=最早），百分比，如 45.2 表示 45.2% */
     private Double grossMarginQ1;
+
     private Double grossMarginQ2;
     private Double grossMarginQ3;
     private Double grossMarginQ4;
@@ -66,6 +66,7 @@ public class ValuationSnapshot {
 
     /** 过去四季度净利率（Q1=最新季度，Q4=最早），百分比，如 5.2 表示 5.2% */
     private Double netMarginQ1;
+
     private Double netMarginQ2;
     private Double netMarginQ3;
     private Double netMarginQ4;
@@ -78,6 +79,7 @@ public class ValuationSnapshot {
 
     /** TTM ROIC 最近四年（Y1=最早，Y4=最新），百分比，如 18.5 表示 18.5% */
     private Double ttmRoicY1;
+
     private Double ttmRoicY2;
     private Double ttmRoicY3;
     private Double ttmRoicY4;

@@ -7,5 +7,4 @@ import lombok.NoArgsConstructor;
 @Entity
 @Table(name = "liquidity_fetch_log")
 @NoArgsConstructor
-public class LiquidityFetchLog extends FetchLogBase {
-}
+public class LiquidityFetchLog extends FetchLogBase {}

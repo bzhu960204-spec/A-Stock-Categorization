@@ -47,10 +47,11 @@ export type ChangeTone = 'worse' | 'better' | 'neutral';
 /** {@code higherIsWorse}: true = a rise is bad, false = a rise is good, null = no judgement. */
 export function changeTone(change: number | null | undefined, higherIsWorse: boolean | null): ChangeTone {
   if (change == null || change === 0 || higherIsWorse == null) return 'neutral';
-  return (change > 0) === higherIsWorse ? 'worse' : 'better';
+  return change > 0 === higherIsWorse ? 'worse' : 'better';
 }
 
-export const changeArrow = (change: number | null | undefined) => (change == null || change === 0 ? '' : change > 0 ? '▲' : '▼');
+export const changeArrow = (change: number | null | undefined) =>
+  change == null || change === 0 ? '' : change > 0 ? '▲' : '▼';
 
 function signed(value: number, digits: number): string {
   const text = Math.abs(value).toFixed(digits);
@@ -66,14 +67,21 @@ function trimNumber(value: number): string {
 export function formatValue(value: number | null | undefined, unit: string): string {
   if (value == null || !Number.isFinite(value)) return '—';
   switch (unit) {
-    case 'bp': return `${signed(value, 1)} bp`;
-    case '%': return `${value.toFixed(2)}%`;
-    case 'bn': return formatUsdBn(value);
-    case '天': return `${value.toFixed(0)} 天`;
+    case 'bp':
+      return `${signed(value, 1)} bp`;
+    case '%':
+      return `${value.toFixed(2)}%`;
+    case 'bn':
+      return formatUsdBn(value);
+    case '天':
+      return `${value.toFixed(0)} 天`;
     case 'idx':
-    case 'pp': return value.toFixed(2);
-    case 'stance': return signed(value, 1);
-    default: return unit ? `${trimNumber(value)} ${unit}` : trimNumber(value);
+    case 'pp':
+      return value.toFixed(2);
+    case 'stance':
+      return signed(value, 1);
+    default:
+      return unit ? `${trimNumber(value)} ${unit}` : trimNumber(value);
   }
 }
 
@@ -81,15 +89,21 @@ export function formatValue(value: number | null | undefined, unit: string): str
 export function formatChange(change: number | null | undefined, unit: string): string {
   if (change == null || !Number.isFinite(change)) return '—';
   switch (unit) {
-    case 'bp': return `${signed(change, 1)} bp`;
+    case 'bp':
+      return `${signed(change, 1)} bp`;
     case '%':
-    case 'pp': return `${signed(change, 2)} pp`;
-    case 'bn': return formatUsdBn(change, true);
-    case '天': return `${signed(change, 0)} 天`;
+    case 'pp':
+      return `${signed(change, 2)} pp`;
+    case 'bn':
+      return formatUsdBn(change, true);
+    case '天':
+      return `${signed(change, 0)} 天`;
     case 'idx':
     case 'stance':
-    case '': return signed(change, 2);
-    default: return `${signed(change, 2)} ${unit}`;
+    case '':
+      return signed(change, 2);
+    default:
+      return `${signed(change, 2)} ${unit}`;
   }
 }
 

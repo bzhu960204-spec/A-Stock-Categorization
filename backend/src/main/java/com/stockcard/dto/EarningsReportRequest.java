@@ -3,7 +3,6 @@ package com.stockcard.dto;
 import com.stockcard.entity.EarningsReport;
 import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.Size;
-
 import java.time.LocalDate;
 
 public record EarningsReportRequest(
@@ -11,8 +10,7 @@ public record EarningsReportRequest(
         @Size(max = 20) String fiscalPeriod,
         @Size(max = 20) String result,
         LocalDate reportDate,
-        String content
-) {
+        String content) {
     public EarningsReport toEntity() {
         EarningsReport r = new EarningsReport();
         r.setTitle(title);

@@ -49,7 +49,9 @@ function ProfileHeaderInfo({ stock }: { stock: StockSummary }) {
     <div className={styles.headerLeft}>
       <span className={styles.headerCode}>{stock.code}</span>
       <span className={styles.headerName}>{stock.name}</span>
-      <span className={`${shared.marketBadge} market-badge-${(stock.market || 'CN').toLowerCase()}`}>{stock.market || 'CN'}</span>
+      <span className={`${shared.marketBadge} market-badge-${(stock.market || 'CN').toLowerCase()}`}>
+        {stock.market || 'CN'}
+      </span>
       <span className={styles.headerTag}>公司档案</span>
     </div>
   );
@@ -79,7 +81,9 @@ function ProfileLoading({ stock, error, onClose }: { stock: StockSummary; error:
         <div className={styles.header}>
           <ProfileHeaderInfo stock={stock} />
           <div className={styles.headerRight}>
-            <button className={shared.profileHeaderClose} onClick={onClose}>×</button>
+            <button className={shared.profileHeaderClose} onClick={onClose}>
+              ×
+            </button>
           </div>
         </div>
         <div className={styles.body}>
@@ -96,7 +100,15 @@ function ProfileLoading({ stock, error, onClose }: { stock: StockSummary; error:
   );
 }
 
-function ProfileEditor({ stock, onClose, onSaved }: { stock: Stock; onClose: () => void; onSaved: (updated: Stock) => void }) {
+function ProfileEditor({
+  stock,
+  onClose,
+  onSaved,
+}: {
+  stock: Stock;
+  onClose: () => void;
+  onSaved: (updated: Stock) => void;
+}) {
   const toast = useToast();
   const [profileMode, setProfileMode] = useState<'read' | 'edit'>('read');
   const [profileActiveSection, setProfileActiveSection] = useState('business');
@@ -122,28 +134,70 @@ function ProfileEditor({ stock, onClose, onSaved }: { stock: Stock; onClose: () 
   // Escape: close JSON overlay first, else close the modal (read mode only). Inactive while the
   // nested industry-chain modal is open (it handles its own Escape).
   useEscapeKey(() => {
-    if (showJsonImport) { setShowJsonImport(false); return; }
+    if (showJsonImport) {
+      setShowJsonImport(false);
+      return;
+    }
     if (profileMode === 'read') onClose();
   }, !showIndustryChainModal);
 
   const profileSections = [
-    { key: 'business',            title: '业务',           placeholder: '记录公司主营业务、业务结构、业务变化...',               value: profileDraft.business },
-    { key: 'customers',           title: '客户',           placeholder: '记录核心客户、集中度、议价能力...',                     value: profileDraft.customers },
-    { key: 'industryPosition',    title: '行业地位',       placeholder: '记录公司在行业中的排名、各业务市占率、竞争格局地位...', value: profileDraft.industryPosition },
-    { key: 'competitors',         title: '竞争对手',       placeholder: '记录主要竞争对手、市场格局...',                         value: profileDraft.competitors },
-    { key: 'strengths',           title: '竞争优势',       placeholder: '记录护城河、成本优势、渠道能力、品牌与生态壁垒...',     value: profileDraft.strengths },
-    { key: 'structuralWeaknesses',title: '结构性弱点',     placeholder: '记录商业模式或行业位置中的长期弱点、脆弱点...',         value: profileDraft.structuralWeaknesses },
-    { key: 'founderCeoHolding',   title: '创始人/CEO持股', placeholder: '记录创始人/CEO 控制权与持股结构...',                    value: profileDraft.founderCeoHolding },
-    { key: 'future',              title: '面向未来',       placeholder: '记录公司顺应未来变化在做什么，例如 AI、出海、技术路线...', value: profileDraft.future },
-    { key: 'notes',               title: '补充备注',       placeholder: '其它补充信息...',                                      value: profileDraft.notes },
+    {
+      key: 'business',
+      title: '业务',
+      placeholder: '记录公司主营业务、业务结构、业务变化...',
+      value: profileDraft.business,
+    },
+    {
+      key: 'customers',
+      title: '客户',
+      placeholder: '记录核心客户、集中度、议价能力...',
+      value: profileDraft.customers,
+    },
+    {
+      key: 'industryPosition',
+      title: '行业地位',
+      placeholder: '记录公司在行业中的排名、各业务市占率、竞争格局地位...',
+      value: profileDraft.industryPosition,
+    },
+    {
+      key: 'competitors',
+      title: '竞争对手',
+      placeholder: '记录主要竞争对手、市场格局...',
+      value: profileDraft.competitors,
+    },
+    {
+      key: 'strengths',
+      title: '竞争优势',
+      placeholder: '记录护城河、成本优势、渠道能力、品牌与生态壁垒...',
+      value: profileDraft.strengths,
+    },
+    {
+      key: 'structuralWeaknesses',
+      title: '结构性弱点',
+      placeholder: '记录商业模式或行业位置中的长期弱点、脆弱点...',
+      value: profileDraft.structuralWeaknesses,
+    },
+    {
+      key: 'founderCeoHolding',
+      title: '创始人/CEO持股',
+      placeholder: '记录创始人/CEO 控制权与持股结构...',
+      value: profileDraft.founderCeoHolding,
+    },
+    {
+      key: 'future',
+      title: '面向未来',
+      placeholder: '记录公司顺应未来变化在做什么，例如 AI、出海、技术路线...',
+      value: profileDraft.future,
+    },
+    { key: 'notes', title: '补充备注', placeholder: '其它补充信息...', value: profileDraft.notes },
   ];
 
   const applyJsonToProfileDraft = () => {
     try {
       const parsed = JSON.parse(jsonImportText || '{}');
-      const source = parsed?.companyProfile && typeof parsed.companyProfile === 'object'
-        ? parsed.companyProfile
-        : parsed;
+      const source =
+        parsed?.companyProfile && typeof parsed.companyProfile === 'object' ? parsed.companyProfile : parsed;
 
       const formatImportedText = (value: string) =>
         value
@@ -208,42 +262,49 @@ function ProfileEditor({ stock, onClose, onSaved }: { stock: Stock; onClose: () 
   };
 
   return (
-    <div className="modal-overlay" onClick={() => {
-      if (profileMode === 'edit') return;
-      onClose();
-    }}>
+    <div
+      className="modal-overlay"
+      onClick={() => {
+        if (profileMode === 'edit') return;
+        onClose();
+      }}
+    >
       <div className={`glass-modal ${styles.modal}`} onClick={e => e.stopPropagation()}>
-
         {/* Header */}
         <div className={styles.header}>
           <ProfileHeaderInfo stock={stock} />
           <div className={styles.headerRight}>
             {profileMode === 'read' ? (
-              <button className={styles.headerBtn} onClick={() => setProfileMode('edit')}>编辑</button>
+              <button className={styles.headerBtn} onClick={() => setProfileMode('edit')}>
+                编辑
+              </button>
             ) : (
               <>
                 <button
                   className={`${styles.headerBtn} ${styles.secondary}`}
-                  onClick={() => { setShowJsonImport(true); setJsonImportError(''); }}
-                >JSON 导入</button>
-                <button
-                  className={styles.headerBtn}
-                  onClick={handleSaveProfile}
-                  disabled={savingProfile}
-                >{savingProfile ? '保存中...' : '保存'}</button>
-                <button className={`${styles.headerBtn} ${styles.ghost}`} onClick={handleCancelEdit}>取消</button>
+                  onClick={() => {
+                    setShowJsonImport(true);
+                    setJsonImportError('');
+                  }}
+                >
+                  JSON 导入
+                </button>
+                <button className={styles.headerBtn} onClick={handleSaveProfile} disabled={savingProfile}>
+                  {savingProfile ? '保存中...' : '保存'}
+                </button>
+                <button className={`${styles.headerBtn} ${styles.ghost}`} onClick={handleCancelEdit}>
+                  取消
+                </button>
               </>
             )}
-            <button
-              className={shared.profileHeaderClose}
-              onClick={onClose}
-            >×</button>
+            <button className={shared.profileHeaderClose} onClick={onClose}>
+              ×
+            </button>
           </div>
         </div>
 
         {/* Two-panel body */}
         <div className={styles.body}>
-
           {/* Section nav */}
           <nav className={styles.nav}>
             {profileSections.map(section => {
@@ -271,16 +332,14 @@ function ProfileEditor({ stock, onClose, onSaved }: { stock: Stock; onClose: () 
                     <h3>{section.title}</h3>
                     <div className={styles.sectionHeadingActions}>
                       {section.key === 'business' && profileMode === 'read' && (
-                        <button
-                          className={styles.sectionChainBtn}
-                          onClick={() => setShowIndustryChainModal(true)}
-                        >产业链</button>
+                        <button className={styles.sectionChainBtn} onClick={() => setShowIndustryChainModal(true)}>
+                          产业链
+                        </button>
                       )}
                       {profileMode === 'read' && (
-                        <button
-                          className={styles.sectionEditBtn}
-                          onClick={() => setProfileMode('edit')}
-                        >编辑</button>
+                        <button className={styles.sectionEditBtn} onClick={() => setProfileMode('edit')}>
+                          编辑
+                        </button>
                       )}
                     </div>
                   </div>
@@ -308,7 +367,6 @@ function ProfileEditor({ stock, onClose, onSaved }: { stock: Stock; onClose: () 
             })}
           </div>
         </div>
-
       </div>
 
       {/* JSON Import overlay */}
@@ -326,8 +384,12 @@ function ProfileEditor({ stock, onClose, onSaved }: { stock: Stock; onClose: () 
               />
               {jsonImportError && <p className={styles.jsonImportError}>{jsonImportError}</p>}
               <div className={styles.jsonImportActions}>
-                <button className="cancel-btn" onClick={() => setShowJsonImport(false)}>取消</button>
-                <button className="confirm-btn" onClick={applyJsonToProfileDraft}>导入并覆盖对应字段</button>
+                <button className="cancel-btn" onClick={() => setShowJsonImport(false)}>
+                  取消
+                </button>
+                <button className="confirm-btn" onClick={applyJsonToProfileDraft}>
+                  导入并覆盖对应字段
+                </button>
               </div>
             </div>
           </div>

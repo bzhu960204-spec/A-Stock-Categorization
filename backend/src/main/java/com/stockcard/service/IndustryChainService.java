@@ -3,12 +3,11 @@ package com.stockcard.service;
 import com.stockcard.entity.IndustryChain;
 import com.stockcard.repository.IndustryChainRepository;
 import com.stockcard.repository.StockRepository;
+import java.util.List;
+import java.util.Optional;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
-
-import java.util.List;
-import java.util.Optional;
 
 @Service
 @RequiredArgsConstructor
@@ -37,7 +36,8 @@ public class IndustryChainService {
 
     @Transactional
     public Optional<IndustryChain> update(Long stockId, Long chainId, IndustryChain payload) {
-        return industryChainRepository.findById(chainId)
+        return industryChainRepository
+                .findById(chainId)
                 .filter(chain -> chain.getStockId().equals(stockId))
                 .map(chain -> {
                     chain.setTitle(payload.getTitle().trim());
@@ -48,7 +48,8 @@ public class IndustryChainService {
 
     @Transactional
     public boolean delete(Long stockId, Long chainId) {
-        return industryChainRepository.findById(chainId)
+        return industryChainRepository
+                .findById(chainId)
                 .filter(chain -> chain.getStockId().equals(stockId))
                 .map(chain -> {
                     industryChainRepository.delete(chain);

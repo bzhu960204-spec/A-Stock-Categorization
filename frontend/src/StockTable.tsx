@@ -16,7 +16,14 @@ interface RowActionsProps {
 }
 
 function RowActions({
-  stock, archivedView, onAssign, onTimeline, onDocument, onDelete, onArchive, onUnarchive,
+  stock,
+  archivedView,
+  onAssign,
+  onTimeline,
+  onDocument,
+  onDelete,
+  onArchive,
+  onUnarchive,
 }: Readonly<RowActionsProps>) {
   const [open, setOpen] = useState(false);
   const btnRef = useRef<HTMLButtonElement>(null);
@@ -32,7 +39,9 @@ function RowActions({
   useEffect(() => {
     if (!open) return;
     const close = () => setOpen(false);
-    const onKey = (e: KeyboardEvent) => { if (e.key === 'Escape') setOpen(false); };
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') setOpen(false);
+    };
     const onDown = (e: MouseEvent) => {
       const t = e.target as Node;
       if (menuRef.current?.contains(t) || btnRef.current?.contains(t)) return;
@@ -50,7 +59,10 @@ function RowActions({
     };
   }, [open]);
 
-  const run = (fn: () => void) => { setOpen(false); fn(); };
+  const run = (fn: () => void) => {
+    setOpen(false);
+    fn();
+  };
 
   return (
     <>
@@ -59,13 +71,12 @@ function RowActions({
         className={`${styles.actionBtn} document`}
         title="研究日志"
         onClick={() => onDocument(stock)}
-      >📄</button>
-      <button
-        type="button"
-        className={styles.actionBtn}
-        title="设置分类"
-        onClick={() => onAssign(stock)}
-      >🏷️</button>
+      >
+        📄
+      </button>
+      <button type="button" className={styles.actionBtn} title="设置分类" onClick={() => onAssign(stock)}>
+        🏷️
+      </button>
       <button
         ref={btnRef}
         type="button"
@@ -74,32 +85,50 @@ function RowActions({
         aria-haspopup="menu"
         aria-expanded={open}
         onClick={() => setOpen(v => !v)}
-      >⋯</button>
-      {open && createPortal(
-        <div
-          ref={menuRef}
-          className={styles.rowActionsMenu}
-          role="menu"
-          style={{ top: pos.top, right: pos.right }}
-        >
-          <button type="button" className={styles.rowMenuItem} role="menuitem" onClick={() => run(() => onTimeline(stock))}>
-            <span className={styles.rowMenuIcon}>⏱️</span>查看时间线
-          </button>
-          {archivedView ? (
-            <button type="button" className={styles.rowMenuItem} role="menuitem" onClick={() => run(() => onUnarchive?.(stock))}>
-              <span className={styles.rowMenuIcon}>♻️</span>恢复（取消归档）
+      >
+        ⋯
+      </button>
+      {open &&
+        createPortal(
+          <div ref={menuRef} className={styles.rowActionsMenu} role="menu" style={{ top: pos.top, right: pos.right }}>
+            <button
+              type="button"
+              className={styles.rowMenuItem}
+              role="menuitem"
+              onClick={() => run(() => onTimeline(stock))}
+            >
+              <span className={styles.rowMenuIcon}>⏱️</span>查看时间线
             </button>
-          ) : (
-            <button type="button" className={styles.rowMenuItem} role="menuitem" onClick={() => run(() => onArchive?.(stock))}>
-              <span className={styles.rowMenuIcon}>📥</span>归档
+            {archivedView ? (
+              <button
+                type="button"
+                className={styles.rowMenuItem}
+                role="menuitem"
+                onClick={() => run(() => onUnarchive?.(stock))}
+              >
+                <span className={styles.rowMenuIcon}>♻️</span>恢复（取消归档）
+              </button>
+            ) : (
+              <button
+                type="button"
+                className={styles.rowMenuItem}
+                role="menuitem"
+                onClick={() => run(() => onArchive?.(stock))}
+              >
+                <span className={styles.rowMenuIcon}>📥</span>归档
+              </button>
+            )}
+            <button
+              type="button"
+              className={`${styles.rowMenuItem} danger`}
+              role="menuitem"
+              onClick={() => run(() => onDelete(stock))}
+            >
+              <span className={styles.rowMenuIcon}>🗑️</span>删除
             </button>
-          )}
-          <button type="button" className={`${styles.rowMenuItem} danger`} role="menuitem" onClick={() => run(() => onDelete(stock))}>
-            <span className={styles.rowMenuIcon}>🗑️</span>删除
-          </button>
-        </div>,
-        document.body,
-      )}
+          </div>,
+          document.body,
+        )}
     </>
   );
 }
@@ -119,8 +148,16 @@ interface StockTableProps {
 }
 
 export function StockTable({
-  stocks, onOpenProfile, onEditBasicInfo, onSetResearchValue,
-  onAssign, onTimeline, onDocument, onDelete, onArchive, onUnarchive,
+  stocks,
+  onOpenProfile,
+  onEditBasicInfo,
+  onSetResearchValue,
+  onAssign,
+  onTimeline,
+  onDocument,
+  onDelete,
+  onArchive,
+  onUnarchive,
   archivedView = false,
 }: Readonly<StockTableProps>) {
   if (stocks.length === 0) {
@@ -149,9 +186,14 @@ export function StockTable({
             <td
               className={`${styles.stockCode} ${styles.clickableCode}`}
               title="点击编辑基本信息"
-              onClick={e => { e.stopPropagation(); onEditBasicInfo(stock); }}
+              onClick={e => {
+                e.stopPropagation();
+                onEditBasicInfo(stock);
+              }}
             >
-              <span className={`${shared.marketBadge} market-badge-${(stock.market || 'CN').toLowerCase()}`}>{stock.market || 'CN'}</span>
+              <span className={`${shared.marketBadge} market-badge-${(stock.market || 'CN').toLowerCase()}`}>
+                {stock.market || 'CN'}
+              </span>
               {stock.code}
             </td>
             <td className={styles.stockName}>

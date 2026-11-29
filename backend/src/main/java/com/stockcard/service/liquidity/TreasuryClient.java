@@ -1,13 +1,12 @@
 package com.stockcard.service.liquidity;
 
 import com.stockcard.service.common.SeriesPoint;
-import tools.jackson.databind.JsonNode;
-import org.springframework.stereotype.Component;
-
 import java.net.URI;
 import java.time.LocalDate;
 import java.util.List;
 import java.util.Map;
+import org.springframework.stereotype.Component;
+import tools.jackson.databind.JsonNode;
 
 /** US Treasury Fiscal Data: daily Treasury General Account balance from the DTS (design §4.3). */
 @Component
@@ -23,6 +22,7 @@ public class TreasuryClient implements LiquiditySourceClient {
     private static final String TYPE_FED = "Federal Reserve Account";
     /** The DTS changed how the TGA is reported twice; each account type is only valid inside its own period. */
     private static final LocalDate CLOSING_FROM = LocalDate.of(2022, 4, 18);
+
     private static final LocalDate TGA_FROM = LocalDate.of(2021, 10, 1);
 
     private final LiquidityHttp http;

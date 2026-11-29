@@ -34,7 +34,9 @@ function LikelihoodSection({ view }: { view: QeRadarView }) {
     <section className={styles.panel}>
       <div className={styles.likelihoodHead}>
         <h3 className={styles.panelTitle}>升级可能性</h3>
-        <span className={styles.likelihoodPill} data-level={likelihood.level}>{LIKELIHOOD_LABEL[likelihood.level]}</span>
+        <span className={styles.likelihoodPill} data-level={likelihood.level}>
+          {LIKELIHOOD_LABEL[likelihood.level]}
+        </span>
       </div>
       <p className={styles.panelNote}>
         由压力层和意图层的最新读数估算，不预测具体哪一天宣布。按组计数：同一组里几个高度相关的指标同时变红只算一次。
@@ -43,21 +45,26 @@ function LikelihoodSection({ view }: { view: QeRadarView }) {
         <div className={styles.groupChips} aria-label="分组状态">
           {likelihood.groups.map(g => (
             <span key={g.group} className={styles.groupChip}>
-              <span className={styles.statusDot} data-status={g.status} />{g.name}
+              <span className={styles.statusDot} data-status={g.status} />
+              {g.name}
             </span>
           ))}
         </div>
       )}
       {likelihood.reasons.length > 0 && (
         <ul className={styles.obsList}>
-          {likelihood.reasons.map(r => <li key={r}>{r}</li>)}
+          {likelihood.reasons.map(r => (
+            <li key={r}>{r}</li>
+          ))}
         </ul>
       )}
       {nextSteps.length > 0 && (
         <>
           <div className={styles.subTitle}>最可能的下一步</div>
           <ul className={styles.obsList}>
-            {nextSteps.map(s => <li key={s}>{s}</li>)}
+            {nextSteps.map(s => (
+              <li key={s}>{s}</li>
+            ))}
           </ul>
         </>
       )}
@@ -65,19 +72,28 @@ function LikelihoodSection({ view }: { view: QeRadarView }) {
   );
 }
 
-function RadarContent({ view, onOpenTrend, onOpenTexts }: {
-  view: QeRadarView; onOpenTrend: (code: string) => void; onOpenTexts: () => void;
+function RadarContent({
+  view,
+  onOpenTrend,
+  onOpenTexts,
+}: {
+  view: QeRadarView;
+  onOpenTrend: (code: string) => void;
+  onOpenTexts: () => void;
 }) {
   const [expanded, setExpanded] = useState<string[]>([]);
   const open = (code: string) => (code === TEXT_SIGNAL ? onOpenTexts() : onOpenTrend(code));
   const renderCard = (card: LiquidityCard) => <IndicatorCard key={card.code} card={card} onOpen={open} />;
-  const toggleLayer = (key: string) => setExpanded(prev => (prev.includes(key) ? prev.filter(k => k !== key) : [...prev, key]));
+  const toggleLayer = (key: string) =>
+    setExpanded(prev => (prev.includes(key) ? prev.filter(k => k !== key) : [...prev, key]));
 
   return (
     <div className={styles.overview}>
       {!view.fredConfigured && (
         <div className={styles.notice} data-tone="warn">
-          未配置 FRED API Key：压力层和意图层的大部分指标暂不可用，升级可能性只按有数据的指标估算。阶梯判定仍可使用。请到首页 ⚙ 设置中填写。
+          未配置 FRED API
+          Key：压力层和意图层的大部分指标暂不可用，升级可能性只按有数据的指标估算。阶梯判定仍可使用。请到首页 ⚙
+          设置中填写。
         </div>
       )}
       <StageLadder stage={view.stage} />
@@ -91,11 +107,22 @@ function RadarContent({ view, onOpenTrend, onOpenTexts }: {
         const showQuiet = expanded.includes(key);
         return (
           <section key={key}>
-            <h3 className={styles.rowTitle}>{title} · {question}</h3>
+            <h3 className={styles.rowTitle}>
+              {title} · {question}
+            </h3>
             {signalled.length > 0 && <div className={styles.cardGrid}>{signalled.map(renderCard)}</div>}
             {quiet.length > 0 && (
-              <button type="button" className={styles.quietToggle} aria-expanded={showQuiet} onClick={() => toggleLayer(key)}>
-                {showQuiet ? '▾ 收起绿 / 灰指标' : signalled.length > 0 ? `▸ 其余 ${quiet.length} 项为绿 / 灰` : `▸ 本层 ${quiet.length} 项均为绿 / 灰`}
+              <button
+                type="button"
+                className={styles.quietToggle}
+                aria-expanded={showQuiet}
+                onClick={() => toggleLayer(key)}
+              >
+                {showQuiet
+                  ? '▾ 收起绿 / 灰指标'
+                  : signalled.length > 0
+                    ? `▸ 其余 ${quiet.length} 项为绿 / 灰`
+                    : `▸ 本层 ${quiet.length} 项均为绿 / 灰`}
               </button>
             )}
             {showQuiet && <div className={styles.cardGrid}>{quiet.map(renderCard)}</div>}
@@ -123,18 +150,31 @@ export function QeRadarTab({ view, onViewChange, onOpenTrend }: Props) {
     <div className={styles.overview}>
       <div className={styles.segmented} role="tablist">
         {views.map(v => (
-          <button key={v.id} type="button" role="tab" aria-selected={view === v.id} className={styles.chip}
-                  data-active={view === v.id} onClick={() => onViewChange(v.id)}>
+          <button
+            key={v.id}
+            type="button"
+            role="tab"
+            aria-selected={view === v.id}
+            className={styles.chip}
+            data-active={view === v.id}
+            onClick={() => onViewChange(v.id)}
+          >
             {v.label}
           </button>
         ))}
       </div>
 
-      {view === 'radar' && (
-        radar.isError ? <InlineError message={getErrorMessage(radar.error, '放水雷达加载失败')} onRetry={() => void radar.refetch()} />
-          : radar.isLoading || !radar.data ? <SkeletonCards count={8} />
-          : <RadarContent view={radar.data} onOpenTrend={onOpenTrend} onOpenTexts={() => onViewChange('texts')} />
-      )}
+      {view === 'radar' &&
+        (radar.isError ? (
+          <InlineError
+            message={getErrorMessage(radar.error, '放水雷达加载失败')}
+            onRetry={() => void radar.refetch()}
+          />
+        ) : radar.isLoading || !radar.data ? (
+          <SkeletonCards count={8} />
+        ) : (
+          <RadarContent view={radar.data} onOpenTrend={onOpenTrend} onOpenTexts={() => onViewChange('texts')} />
+        ))}
       {view === 'replay' && <ReplayPanel />}
       {view === 'texts' && <TextList />}
       {view === 'alerts' && <AlertList />}

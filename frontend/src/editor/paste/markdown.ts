@@ -30,13 +30,11 @@ export function renderMarkdown(md: string): string {
   // and everything up to the next dollar sign — leaking the code block into the
   // following content.
   const fences: string[] = [];
-  const withoutFences = md.replace(FENCE_RE, (m) => `\u0000F${fences.push(m) - 1}\u0000`);
+  const withoutFences = md.replace(FENCE_RE, m => `\u0000F${fences.push(m) - 1}\u0000`);
 
   const math: string[] = [];
   const stash = (m: string) => `\u0000M${math.push(m) - 1}\u0000`;
-  const shielded = withoutFences
-    .replace(/\$\$[\s\S]+?\$\$/g, stash)
-    .replace(/\$(?!\d+\$)[^\n]+?\$(?!\d)/g, stash);
+  const shielded = withoutFences.replace(/\$\$[\s\S]+?\$\$/g, stash).replace(/\$(?!\d+\$)[^\n]+?\$(?!\d)/g, stash);
 
   // Restore the code fences so `marked` renders them as real code blocks.
   // \u0000 placeholders are intentional: NUL never occurs in pasted text.

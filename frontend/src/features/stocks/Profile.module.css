@@ -72,7 +72,9 @@
   border: 1px solid color-mix(in srgb, var(--accent) 45%, transparent);
   background: var(--accent-dim);
   color: var(--accent);
-  transition: background 0.15s, border-color 0.15s;
+  transition:
+    background 0.15s,
+    border-color 0.15s;
 }
 
 .headerBtn:hover:not(:disabled) {
@@ -80,7 +82,10 @@
   border-color: color-mix(in srgb, var(--accent) 65%, transparent);
 }
 
-.headerBtn:disabled { opacity: 0.45; cursor: default; }
+.headerBtn:disabled {
+  opacity: 0.45;
+  cursor: default;
+}
 
 .headerBtn.secondary {
   background: transparent;
@@ -125,7 +130,9 @@
   cursor: pointer;
 }
 
-.basicInfoSelect:focus { border-color: var(--accent); }
+.basicInfoSelect:focus {
+  border-color: var(--accent);
+}
 
 .basicInfoOptional {
   font-size: 0.55rem;
@@ -168,7 +175,9 @@
   text-align: left;
   width: 100%;
   border-left: 2px solid transparent;
-  transition: background 0.12s, border-color 0.12s;
+  transition:
+    background 0.12s,
+    border-color 0.12s;
 }
 
 .navItem:hover {
@@ -188,7 +197,9 @@
   flex-shrink: 0;
   border: 1px solid var(--border-bright);
   background: transparent;
-  transition: background 0.15s, border-color 0.15s;
+  transition:
+    background 0.15s,
+    border-color 0.15s;
 }
 
 .navDot:global(.filled) {
@@ -283,13 +294,20 @@
 
 /* JSON Import (unchanged) */
 
-.jsonImportModalOverlay { z-index: 260; }
+.jsonImportModalOverlay {
+  z-index: 260;
+}
 
 /* ──────────────────────────────────────────────────────────────────── */
 
-.jsonImportModal { width: 760px; max-width: 92vw; }
+.jsonImportModal {
+  width: 760px;
+  max-width: 92vw;
+}
 
-.jsonImportModal .jsonImportPanel { margin: 12px 18px 0; }
+.jsonImportModal .jsonImportPanel {
+  margin: 12px 18px 0;
+}
 
 .jsonImportPanel {
   margin: 10px 18px 0;
@@ -322,11 +340,23 @@
   resize: vertical;
 }
 
-.jsonImportTextarea:focus { outline: none; border-color: var(--accent); }
+.jsonImportTextarea:focus {
+  outline: none;
+  border-color: var(--accent);
+}
 
-.jsonImportError { margin: 8px 0 0; color: var(--danger); font-size: 0.75rem; }
+.jsonImportError {
+  margin: 8px 0 0;
+  color: var(--danger);
+  font-size: 0.75rem;
+}
 
-.jsonImportActions { display: flex; justify-content: flex-end; gap: 8px; margin-top: 10px; }
+.jsonImportActions {
+  display: flex;
+  justify-content: flex-end;
+  gap: 8px;
+  margin-top: 10px;
+}
 
 /* ── Industry Chain (产业链) ─────────────────────────────────────────── */
 
@@ -357,8 +387,24 @@
 }
 
 @media (max-width: 768px) {
-  .body { flex-direction: column; }
-  .nav { width: 100%; flex-direction: row; overflow-x: auto; border-right: none; border-bottom: 1px solid var(--border); padding: 6px; }
-  .navItem { border-left: none; border-bottom: 2px solid transparent; flex-shrink: 0; }
-  .navItem:global(.active) { border-bottom-color: var(--accent); border-left-color: transparent; }
+  .body {
+    flex-direction: column;
+  }
+  .nav {
+    width: 100%;
+    flex-direction: row;
+    overflow-x: auto;
+    border-right: none;
+    border-bottom: 1px solid var(--border);
+    padding: 6px;
+  }
+  .navItem {
+    border-left: none;
+    border-bottom: 2px solid transparent;
+    flex-shrink: 0;
+  }
+  .navItem:global(.active) {
+    border-bottom-color: var(--accent);
+    border-left-color: transparent;
+  }
 }

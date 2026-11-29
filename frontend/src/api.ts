@@ -12,12 +12,12 @@ export function getErrorMessage(err: unknown, fallback = '操作失败，请稍�
 }
 
 API.interceptors.response.use(
-  (res) => res,
+  res => res,
   (error: AxiosError) => {
     // Superseded requests (e.g. an older stock search) are aborted on purpose.
     if (!axios.isCancel(error)) console.error('API error:', error.config?.url, getErrorMessage(error));
     return Promise.reject(error);
-  }
+  },
 );
 
 export interface Category {
@@ -100,12 +100,14 @@ export const setStockCategories = (id: number, categoryIds: number[]) =>
   API.put<Stock>(`/stocks/${id}/categories`, categoryIds);
 export const getStockTimeline = (id: number, signal?: AbortSignal) =>
   API.get<StockTimelineEntry[]>(`/stocks/${id}/timeline`, { signal });
-export const getStockDocuments = (id: number) =>
-  API.get<StockDocument[]>(`/stocks/${id}/documents`);
+export const getStockDocuments = (id: number) => API.get<StockDocument[]>(`/stocks/${id}/documents`);
 export const createStockDocument = (id: number, payload: Pick<StockDocument, 'title' | 'content' | 'category'>) =>
   API.post<StockDocument>(`/stocks/${id}/documents`, payload);
-export const updateStockDocument = (stockId: number, docId: number, payload: Pick<StockDocument, 'title' | 'content' | 'category'>) =>
-  API.put<StockDocument>(`/stocks/${stockId}/documents/${docId}`, payload);
+export const updateStockDocument = (
+  stockId: number,
+  docId: number,
+  payload: Pick<StockDocument, 'title' | 'content' | 'category'>,
+) => API.put<StockDocument>(`/stocks/${stockId}/documents/${docId}`, payload);
 export const deleteStockDocument = (stockId: number, docId: number) =>
   API.delete(`/stocks/${stockId}/documents/${docId}`);
 export const uploadDocImage = async (file: File): Promise<string> => {
@@ -127,7 +129,8 @@ export const unarchiveStock = (id: number) => API.patch<Stock>(`/stocks/${id}/un
 // Category APIs
 export const getCategories = (signal?: AbortSignal) => API.get<Category[]>('/categories', { signal });
 export const createCategory = (category: Partial<Category>) => API.post<Category>('/categories', category);
-export const updateCategory = (id: number, category: Partial<Category>) => API.put<Category>(`/categories/${id}`, category);
+export const updateCategory = (id: number, category: Partial<Category>) =>
+  API.put<Category>(`/categories/${id}`, category);
 export const deleteCategory = (id: number) => API.delete(`/categories/${id}`);
 
 // Lookup API
@@ -138,7 +141,9 @@ export const lookupUsStock = (keyword: string) => API.get<LookupResult>('/lookup
 export const lookupUsStockSuggest = (keyword: string, limit = 8) =>
   API.get<LookupSuggestion[]>('/lookup/us/suggest', { params: { keyword, limit } });
 export const lookupGlobalStockSuggest = (keyword: string, market: string, limit = 8) =>
-  API.get<Array<LookupSuggestion & { exchange?: string }>>('/lookup/global/suggest', { params: { keyword, market, limit } });
+  API.get<Array<LookupSuggestion & { exchange?: string }>>('/lookup/global/suggest', {
+    params: { keyword, market, limit },
+  });
 export const lookupGlobalStock = (keyword: string, market: string) =>
   API.get<LookupResult & { exchange?: string }>('/lookup/global', { params: { keyword, market } });
 
@@ -168,21 +173,32 @@ export interface SectorReport {
 
 export const getSectors = (signal?: AbortSignal) => API.get<Sector[]>('/research/sectors', { signal });
 export const createSector = (payload: { name: string }) => API.post<Sector>('/research/sectors', payload);
-export const updateSector = (id: number, payload: { name: string }) => API.put<Sector>(`/research/sectors/${id}`, payload);
+export const updateSector = (id: number, payload: { name: string }) =>
+  API.put<Sector>(`/research/sectors/${id}`, payload);
 export const deleteSector = (id: number) => API.delete(`/research/sectors/${id}`);
 export const archiveSector = (id: number) => API.patch<Sector>(`/research/sectors/${id}/archive`);
 export const unarchiveSector = (id: number) => API.patch<Sector>(`/research/sectors/${id}/unarchive`);
 
 export const getSectorReports = (sectorId: number, signal?: AbortSignal) =>
   API.get<SectorReport[]>(`/research/sectors/${sectorId}/reports`, { signal });
-export const getAllSectorReports = (signal?: AbortSignal) =>
-  API.get<SectorReport[]>('/research/reports', { signal });
+export const getAllSectorReports = (signal?: AbortSignal) => API.get<SectorReport[]>('/research/reports', { signal });
 export const searchSectorReports = (keyword: string) =>
   API.get<SectorReport[]>('/research/reports/search', { params: { keyword } });
-export const createSectorReport = (sectorId: number, payload: Pick<SectorReport, 'title' | 'content'> & { source?: string; reportDate?: string; category?: string }) =>
-  API.post<SectorReport>(`/research/sectors/${sectorId}/reports`, payload);
-export const updateSectorReport = (sectorId: number, reportId: number, payload: Pick<SectorReport, 'title' | 'content'> & { source?: string; reportDate?: string; category?: string; rating?: number; targetSectorId?: number }) =>
-  API.put<SectorReport>(`/research/sectors/${sectorId}/reports/${reportId}`, payload);
+export const createSectorReport = (
+  sectorId: number,
+  payload: Pick<SectorReport, 'title' | 'content'> & { source?: string; reportDate?: string; category?: string },
+) => API.post<SectorReport>(`/research/sectors/${sectorId}/reports`, payload);
+export const updateSectorReport = (
+  sectorId: number,
+  reportId: number,
+  payload: Pick<SectorReport, 'title' | 'content'> & {
+    source?: string;
+    reportDate?: string;
+    category?: string;
+    rating?: number;
+    targetSectorId?: number;
+  },
+) => API.put<SectorReport>(`/research/sectors/${sectorId}/reports/${reportId}`, payload);
 export const moveSectorReport = (sectorId: number, reportId: number, targetSectorId: number) =>
   API.patch<SectorReport>(`/research/sectors/${sectorId}/reports/${reportId}/move`, { targetSectorId });
 export const updateSectorReportRating = (sectorId: number, reportId: number, rating: number) =>
@@ -211,12 +227,16 @@ export interface EarningsReport {
   updatedAt: string;
 }
 
-export const getEarningsReports = (stockId: number) =>
-  API.get<EarningsReport[]>(`/stocks/${stockId}/earnings`);
-export const createEarningsReport = (stockId: number, payload: Omit<EarningsReport, 'id' | 'stockId' | 'stockCode' | 'stockName' | 'createdAt' | 'updatedAt'>) =>
-  API.post<EarningsReport>(`/stocks/${stockId}/earnings`, payload);
-export const updateEarningsReport = (stockId: number, reportId: number, payload: Omit<EarningsReport, 'id' | 'stockId' | 'stockCode' | 'stockName' | 'createdAt' | 'updatedAt'>) =>
-  API.put<EarningsReport>(`/stocks/${stockId}/earnings/${reportId}`, payload);
+export const getEarningsReports = (stockId: number) => API.get<EarningsReport[]>(`/stocks/${stockId}/earnings`);
+export const createEarningsReport = (
+  stockId: number,
+  payload: Omit<EarningsReport, 'id' | 'stockId' | 'stockCode' | 'stockName' | 'createdAt' | 'updatedAt'>,
+) => API.post<EarningsReport>(`/stocks/${stockId}/earnings`, payload);
+export const updateEarningsReport = (
+  stockId: number,
+  reportId: number,
+  payload: Omit<EarningsReport, 'id' | 'stockId' | 'stockCode' | 'stockName' | 'createdAt' | 'updatedAt'>,
+) => API.put<EarningsReport>(`/stocks/${stockId}/earnings/${reportId}`, payload);
 export const deleteEarningsReport = (stockId: number, reportId: number) =>
   API.delete(`/stocks/${stockId}/earnings/${reportId}`);
 
@@ -230,12 +250,14 @@ export interface IndustryChain {
   updatedAt: string;
 }
 
-export const getIndustryChains = (stockId: number) =>
-  API.get<IndustryChain[]>(`/stocks/${stockId}/industry-chains`);
+export const getIndustryChains = (stockId: number) => API.get<IndustryChain[]>(`/stocks/${stockId}/industry-chains`);
 export const createIndustryChain = (stockId: number, payload: Pick<IndustryChain, 'title' | 'content'>) =>
   API.post<IndustryChain>(`/stocks/${stockId}/industry-chains`, payload);
-export const updateIndustryChain = (stockId: number, chainId: number, payload: Pick<IndustryChain, 'title' | 'content'>) =>
-  API.put<IndustryChain>(`/stocks/${stockId}/industry-chains/${chainId}`, payload);
+export const updateIndustryChain = (
+  stockId: number,
+  chainId: number,
+  payload: Pick<IndustryChain, 'title' | 'content'>,
+) => API.put<IndustryChain>(`/stocks/${stockId}/industry-chains/${chainId}`, payload);
 export const deleteIndustryChain = (stockId: number, chainId: number) =>
   API.delete(`/stocks/${stockId}/industry-chains/${chainId}`);
 
@@ -245,7 +267,7 @@ export interface MarketEvent {
   title: string;
   eventDate: string; // ISO date string "YYYY-MM-DD"
   description?: string;
-  category?: string;  // 政策 | 财报 | 经济数据 | 央行 | 其他
+  category?: string; // 政策 | 财报 | 经济数据 | 央行 | 其他
   importance?: 'HIGH' | 'MEDIUM' | 'LOW';
   createdAt?: string;
   updatedAt?: string;
@@ -259,8 +281,7 @@ export const createMarketEvent = (event: Omit<MarketEvent, 'id' | 'createdAt' | 
   API.post<MarketEvent>('/market-events', event);
 export const updateMarketEvent = (id: number, event: Omit<MarketEvent, 'id' | 'createdAt' | 'updatedAt'>) =>
   API.put<MarketEvent>(`/market-events/${id}`, event);
-export const deleteMarketEvent = (id: number) =>
-  API.delete(`/market-events/${id}`);
+export const deleteMarketEvent = (id: number) => API.delete(`/market-events/${id}`);
 
 // ===== Earnings Calendar (美股财报日历) APIs =====
 
@@ -268,9 +289,9 @@ export interface EarningsEntry {
   id: number;
   ticker: string;
   name: string;
-  entryDate: string;   // "YYYY-MM-DD"
-  reportTime: string;  // 盘前 | 盘后 | 未公布
-  marketCap: string;   // "~210B"
+  entryDate: string; // "YYYY-MM-DD"
+  reportTime: string; // 盘前 | 盘后 | 未公布
+  marketCap: string; // "~210B"
   marketCapRaw: number;
   sp500: boolean;
   sector: string;
@@ -283,8 +304,8 @@ export interface EarningsEntry {
 }
 
 export interface EarningsCalendarData {
-  calendar: Record<string, EarningsEntry[]>;   // "YYYY-MM-DD" -> entries
-  monthsFetched: Record<string, string>;        // "YYYY-MM" -> ISO timestamp
+  calendar: Record<string, EarningsEntry[]>; // "YYYY-MM-DD" -> entries
+  monthsFetched: Record<string, string>; // "YYYY-MM" -> ISO timestamp
   watchlist: EarningsEntry[];
 }
 
@@ -323,7 +344,8 @@ export interface TechCyclePhase {
 
 export const getTechCycles = (signal?: AbortSignal) => API.get<TechCycle[]>('/tech-cycles', { signal });
 export const createTechCycle = (c: Omit<TechCycle, 'id' | 'createdAt'>) => API.post<TechCycle>('/tech-cycles', c);
-export const updateTechCycle = (id: number, c: Omit<TechCycle, 'id' | 'createdAt'>) => API.put<TechCycle>(`/tech-cycles/${id}`, c);
+export const updateTechCycle = (id: number, c: Omit<TechCycle, 'id' | 'createdAt'>) =>
+  API.put<TechCycle>(`/tech-cycles/${id}`, c);
 export const deleteTechCycle = (id: number) => API.delete(`/tech-cycles/${id}`);
 
 export const getTechCyclePhases = (cycleId: number, signal?: AbortSignal) =>
@@ -358,7 +380,8 @@ export interface Idea {
 
 export const getIdeaCategories = (signal?: AbortSignal) => API.get<IdeaCategory[]>('/ideas/categories', { signal });
 export const createIdeaCategory = (payload: { name: string }) => API.post<IdeaCategory>('/ideas/categories', payload);
-export const updateIdeaCategory = (id: number, payload: { name: string }) => API.put<IdeaCategory>(`/ideas/categories/${id}`, payload);
+export const updateIdeaCategory = (id: number, payload: { name: string }) =>
+  API.put<IdeaCategory>(`/ideas/categories/${id}`, payload);
 export const deleteIdeaCategory = (id: number) => API.delete(`/ideas/categories/${id}`);
 export const archiveIdeaCategory = (id: number) => API.patch<IdeaCategory>(`/ideas/categories/${id}/archive`);
 export const unarchiveIdeaCategory = (id: number) => API.patch<IdeaCategory>(`/ideas/categories/${id}/unarchive`);
@@ -367,12 +390,18 @@ export const getIdeas = (params?: { categoryId?: number }, signal?: AbortSignal)
   API.get<Idea[]>('/ideas', { params, signal });
 export const searchIdeas = (keyword: string, signal?: AbortSignal) =>
   API.get<Idea[]>('/ideas/search', { params: { keyword }, signal });
-export const createIdea = (payload: { categoryId?: number | null; subCategory?: string; title: string; content?: string; rating?: number }) =>
-  API.post<Idea>('/ideas', payload);
-export const updateIdea = (id: number, payload: { categoryId?: number | null; subCategory?: string; title: string; content?: string; rating?: number }) =>
-  API.put<Idea>(`/ideas/${id}`, payload);
-export const updateIdeaRating = (id: number, rating: number) =>
-  API.patch<Idea>(`/ideas/${id}/rating`, { rating });
+export const createIdea = (payload: {
+  categoryId?: number | null;
+  subCategory?: string;
+  title: string;
+  content?: string;
+  rating?: number;
+}) => API.post<Idea>('/ideas', payload);
+export const updateIdea = (
+  id: number,
+  payload: { categoryId?: number | null; subCategory?: string; title: string; content?: string; rating?: number },
+) => API.put<Idea>(`/ideas/${id}`, payload);
+export const updateIdeaRating = (id: number, rating: number) => API.patch<Idea>(`/ideas/${id}/rating`, { rating });
 export const deleteIdea = (id: number) => API.delete(`/ideas/${id}`);
 export const getArchivedIdeas = (signal?: AbortSignal) => API.get<Idea[]>('/ideas/archived', { signal });
 export const archiveIdea = (id: number) => API.patch<Idea>(`/ideas/${id}/archive`);
@@ -440,20 +469,28 @@ export interface Trade {
 }
 
 export const getTradeCategories = (signal?: AbortSignal) => API.get<TradeCategory[]>('/trades/categories', { signal });
-export const createTradeCategory = (payload: { name: string }) => API.post<TradeCategory>('/trades/categories', payload);
-export const updateTradeCategory = (id: number, payload: { name: string }) => API.put<TradeCategory>(`/trades/categories/${id}`, payload);
+export const createTradeCategory = (payload: { name: string }) =>
+  API.post<TradeCategory>('/trades/categories', payload);
+export const updateTradeCategory = (id: number, payload: { name: string }) =>
+  API.put<TradeCategory>(`/trades/categories/${id}`, payload);
 export const deleteTradeCategory = (id: number) => API.delete(`/trades/categories/${id}`);
 
 export const getTrades = (params?: { categoryId?: number }, signal?: AbortSignal) =>
   API.get<Trade[]>('/trades', { params, signal });
 export const searchTrades = (keyword: string, signal?: AbortSignal) =>
   API.get<Trade[]>('/trades/search', { params: { keyword }, signal });
-export const createTrade = (payload: { categoryId?: number | null; subCategory?: string; title: string; content?: string; rating?: number }) =>
-  API.post<Trade>('/trades', payload);
-export const updateTrade = (id: number, payload: { categoryId?: number | null; subCategory?: string; title: string; content?: string; rating?: number }) =>
-  API.put<Trade>(`/trades/${id}`, payload);
-export const updateTradeRating = (id: number, rating: number) =>
-  API.patch<Trade>(`/trades/${id}/rating`, { rating });
+export const createTrade = (payload: {
+  categoryId?: number | null;
+  subCategory?: string;
+  title: string;
+  content?: string;
+  rating?: number;
+}) => API.post<Trade>('/trades', payload);
+export const updateTrade = (
+  id: number,
+  payload: { categoryId?: number | null; subCategory?: string; title: string; content?: string; rating?: number },
+) => API.put<Trade>(`/trades/${id}`, payload);
+export const updateTradeRating = (id: number, rating: number) => API.patch<Trade>(`/trades/${id}/rating`, { rating });
 export const deleteTrade = (id: number) => API.delete(`/trades/${id}`);
 
 // ===== Valuation Comparison (估值比较) APIs =====
@@ -494,14 +531,12 @@ export interface ValuationCompany {
 
 export const getValuationSnapshots = (ticker?: string) =>
   API.get<ValuationSnapshot[]>('/valuations/snapshots', { params: ticker ? { ticker } : undefined });
-export const getValuationCompanies = () =>
-  API.get<ValuationCompany[]>('/valuations/companies');
+export const getValuationCompanies = () => API.get<ValuationCompany[]>('/valuations/companies');
 export const createValuationSnapshot = (payload: Omit<ValuationSnapshot, 'id' | 'createdAt'>) =>
   API.post<ValuationSnapshot>('/valuations/snapshots', payload);
 export const updateValuationSnapshot = (id: number, payload: Omit<ValuationSnapshot, 'id' | 'createdAt'>) =>
   API.put<ValuationSnapshot>(`/valuations/snapshots/${id}`, payload);
-export const deleteValuationSnapshot = (id: number) =>
-  API.delete(`/valuations/snapshots/${id}`);
+export const deleteValuationSnapshot = (id: number) => API.delete(`/valuations/snapshots/${id}`);
 
 // ===== Config APIs =====
 export type KeySource = 'DATABASE' | 'ENVIRONMENT' | 'NONE';
@@ -823,7 +858,8 @@ export const getLiquidityScatter = (from?: string) =>
 export const getLiquidityWeekly = (weekEnd?: string) =>
   API.get<LiquidityWeeklyReport>('/liquidity/weekly', { params: { weekEnd } });
 export const getLiquiditySnapshots = () => API.get<LiquiditySnapshotSummary[]>('/liquidity/weekly/snapshots');
-export const getLiquiditySnapshot = (id: number) => API.get<LiquiditySnapshotDetail>(`/liquidity/weekly/snapshots/${id}`);
+export const getLiquiditySnapshot = (id: number) =>
+  API.get<LiquiditySnapshotDetail>(`/liquidity/weekly/snapshots/${id}`);
 export const saveLiquiditySnapshot = (weekEnd: string, commentary: string) =>
   API.post<LiquiditySnapshotDetail>('/liquidity/weekly/snapshots', { weekEnd, commentary });
 export const updateLiquiditySnapshot = (id: number, commentary: string) =>
@@ -842,8 +878,12 @@ export const saveLiquidityThreshold = (code: string, rule: Omit<LiquidityThresho
 export const resetLiquidityThreshold = (code: string) => API.delete(`/liquidity/thresholds/${code}`);
 
 export const getLiquidityManualSeries = () => API.get<LiquidityManualSeries[]>('/liquidity/manual-series');
-export const createLiquidityManualSeries = (payload: { code: string; name: string; unit: string; description?: string }) =>
-  API.post<LiquidityManualSeries>('/liquidity/manual-series', payload);
+export const createLiquidityManualSeries = (payload: {
+  code: string;
+  name: string;
+  unit: string;
+  description?: string;
+}) => API.post<LiquidityManualSeries>('/liquidity/manual-series', payload);
 export const deleteLiquidityManualSeries = (code: string) => API.delete(`/liquidity/manual-series/${code}`);
 export const saveLiquidityObservations = (code: string, points: LiquidityPoint[]) =>
   API.post<{ saved: number }>(`/liquidity/manual-series/${code}/observations`, points);
@@ -1393,7 +1433,8 @@ export const startMvSync = (mode: SyncMode, source?: MvSyncSource) =>
 export const refreshMvIfStale = () =>
   API.post<{ triggered: boolean; lastSuccessAt: string | null }>(`${MV}/refresh-if-stale`);
 export const getMvSyncStatus = () => API.get<MvSyncStatus>(`${MV}/sync/status`);
-export const getMvFactsetReports = (limit = 30) => API.get<MvFactsetReports>(`${MV}/factset/reports`, { params: { limit } });
+export const getMvFactsetReports = (limit = 30) =>
+  API.get<MvFactsetReports>(`${MV}/factset/reports`, { params: { limit } });
 export const retryMvFactsetReport = (weekFriday: string) =>
   API.post<SyncStarted>(`${MV}/factset/reports/${weekFriday}/retry`);
 
@@ -1452,10 +1493,12 @@ export const getMvUnreadCount = () => API.get<{ count: number }>(`${MV}/alerts/u
 export const ackMvAlert = (id: number) => API.post(`${MV}/alerts/${id}/ack`);
 export const ackAllMvAlerts = () => API.post(`${MV}/alerts/ack-all`);
 export const getMvAlertRules = () => API.get<MvAlertRuleView[]>(`${MV}/alert-rules`);
-export const createMvAlertRule = (rule: { seriesCode: string; ruleType: 'ABOVE' | 'BELOW'; threshold: number; hysteresis: number }) =>
-  API.post(`${MV}/alert-rules`, rule);
+export const createMvAlertRule = (rule: {
+  seriesCode: string;
+  ruleType: 'ABOVE' | 'BELOW';
+  threshold: number;
+  hysteresis: number;
+}) => API.post(`${MV}/alert-rules`, rule);
 export const updateMvAlertRule = (id: number, patch: { enabled?: boolean; threshold?: number; hysteresis?: number }) =>
   API.put(`${MV}/alert-rules/${id}`, patch);
 export const deleteMvAlertRule = (id: number) => API.delete(`${MV}/alert-rules/${id}`);
-
-

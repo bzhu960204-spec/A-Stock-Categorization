@@ -1,5 +1,8 @@
 /* ===== Theme Picker ===== */
-.picker { position: relative; display: inline-flex; }
+.picker {
+  position: relative;
+  display: inline-flex;
+}
 .pickerTrigger {
   display: inline-flex;
   align-items: center;
@@ -49,8 +52,13 @@
   cursor: pointer;
   transition: background 0.12s;
 }
-.pickerOption:hover { background: var(--hover-bg); }
-.pickerOption:global(.active) { background: var(--accent-dim); color: var(--accent); }
+.pickerOption:hover {
+  background: var(--hover-bg);
+}
+.pickerOption:global(.active) {
+  background: var(--accent-dim);
+  color: var(--accent);
+}
 .pickerOption .dot {
   width: 14px;
   height: 14px;
@@ -58,4 +66,8 @@
   box-shadow: 0 0 0 1px rgba(128, 128, 128, 0.35);
   flex: none;
 }
-.pickerOption .check { margin-left: auto; color: var(--accent); font-size: 0.85rem; }
+.pickerOption .check {
+  margin-left: auto;
+  color: var(--accent);
+  font-size: 0.85rem;
+}

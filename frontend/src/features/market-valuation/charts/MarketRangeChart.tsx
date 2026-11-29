@@ -22,9 +22,15 @@ export function MarketRangeChart({ rows, window, height = 340 }: Props) {
   const option = useMemo<ECOption>(() => {
     const stats = rows.map(r => r.windows[window]);
     const num = (v: number | null | undefined) => (v == null ? null : v);
-    const lowOf = (i: number) => (stats[i]?.avg != null && stats[i]?.sd != null ? stats[i].avg - 2 * stats[i].sd : null);
+    const lowOf = (i: number) =>
+      stats[i]?.avg != null && stats[i]?.sd != null ? stats[i].avg - 2 * stats[i].sd : null;
     const bar = (name: string, data: (number | null)[], opacity: number, hidden = false) => ({
-      name, type: 'bar' as const, stack: 'range', barWidth: 34, silent: true, data,
+      name,
+      type: 'bar' as const,
+      stack: 'range',
+      barWidth: 34,
+      silent: true,
+      data,
       itemStyle: { color: hidden ? 'transparent' : palette.series[0], opacity: hidden ? 1 : opacity },
     });
     const sdOf = (i: number, k: number) => (stats[i]?.sd == null ? null : k * stats[i].sd);
@@ -49,18 +55,50 @@ export function MarketRangeChart({ rows, window, height = 340 }: Props) {
       xAxis: { type: 'category', data: rows.map(r => r.name), axisTick: { alignWithLabel: true } },
       yAxis: { type: 'value', name: 'PE (x)', nameTextStyle: { align: 'left' } },
       series: [
-        bar('base', rows.map((_, i) => lowOf(i)), 0, true),
-        bar('μ ± 2σ', rows.map((_, i) => sdOf(i, 1)), 0.18),
-        bar('μ ± 1σ', rows.map((_, i) => sdOf(i, 2)), 0.45),
-        bar('μ ± 2σ', rows.map((_, i) => sdOf(i, 1)), 0.18),
+        bar(
+          'base',
+          rows.map((_, i) => lowOf(i)),
+          0,
+          true,
+        ),
+        bar(
+          'μ ± 2σ',
+          rows.map((_, i) => sdOf(i, 1)),
+          0.18,
+        ),
+        bar(
+          'μ ± 1σ',
+          rows.map((_, i) => sdOf(i, 2)),
+          0.45,
+        ),
+        bar(
+          'μ ± 2σ',
+          rows.map((_, i) => sdOf(i, 1)),
+          0.18,
+        ),
         {
-          name: '均值 μ', type: 'scatter', symbol: 'rect', symbolSize: [44, 3], z: 5, silent: true,
-          itemStyle: { color: palette.text }, data: rows.map((_, i) => num(stats[i]?.avg)),
+          name: '均值 μ',
+          type: 'scatter',
+          symbol: 'rect',
+          symbolSize: [44, 3],
+          z: 5,
+          silent: true,
+          itemStyle: { color: palette.text },
+          data: rows.map((_, i) => num(stats[i]?.avg)),
         },
         {
-          name: '当前 PE', type: 'scatter', symbolSize: 13, z: 6, silent: true,
+          name: '当前 PE',
+          type: 'scatter',
+          symbolSize: 13,
+          z: 6,
+          silent: true,
           itemStyle: { color: palette.danger, borderColor: palette.text, borderWidth: 1 },
-          label: { show: true, position: 'right', color: palette.text, formatter: p => (typeof p.value === 'number' ? p.value.toFixed(1) : '') },
+          label: {
+            show: true,
+            position: 'right',
+            color: palette.text,
+            formatter: p => (typeof p.value === 'number' ? p.value.toFixed(1) : ''),
+          },
           data: rows.map(r => num(r.pe)),
         },
       ],

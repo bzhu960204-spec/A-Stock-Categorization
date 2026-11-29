@@ -6,6 +6,12 @@ import com.stockcard.repository.QeRadarAlertRepository;
 import com.stockcard.repository.QeRadarStateRepository;
 import com.stockcard.service.common.MarketDates;
 import com.stockcard.service.liquidity.LiquiditySyncFinishedEvent;
+import java.time.Clock;
+import java.time.LocalDate;
+import java.time.LocalDateTime;
+import java.util.List;
+import java.util.Map;
+import java.util.Optional;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -18,13 +24,6 @@ import org.springframework.transaction.annotation.Transactional;
 import org.springframework.transaction.support.TransactionOperations;
 import org.springframework.transaction.support.TransactionTemplate;
 import org.springframework.web.server.ResponseStatusException;
-
-import java.time.Clock;
-import java.time.LocalDate;
-import java.time.LocalDateTime;
-import java.util.List;
-import java.util.Map;
-import java.util.Optional;
 
 /** In-app notifications: a change of the ladder stage or of the upgrade likelihood after a sync (qe-radar §5.5). */
 @Service
@@ -46,18 +45,27 @@ public class QeRadarAlertService {
     private final Clock clock;
 
     @Autowired
-    public QeRadarAlertService(QeRadarService radar, QeRadarStateRepository stateRepo, QeRadarAlertRepository alertRepo,
-                               PlatformTransactionManager txManager, Clock clock) {
+    public QeRadarAlertService(
+            QeRadarService radar,
+            QeRadarStateRepository stateRepo,
+            QeRadarAlertRepository alertRepo,
+            PlatformTransactionManager txManager,
+            Clock clock) {
         this(radar, stateRepo, alertRepo, new TransactionTemplate(txManager), clock);
     }
 
     /** Tests already run inside a transaction. */
-    QeRadarAlertService(QeRadarService radar, QeRadarStateRepository stateRepo, QeRadarAlertRepository alertRepo, Clock clock) {
+    QeRadarAlertService(
+            QeRadarService radar, QeRadarStateRepository stateRepo, QeRadarAlertRepository alertRepo, Clock clock) {
         this(radar, stateRepo, alertRepo, TransactionOperations.withoutTransaction(), clock);
     }
 
-    private QeRadarAlertService(QeRadarService radar, QeRadarStateRepository stateRepo, QeRadarAlertRepository alertRepo,
-                                TransactionOperations tx, Clock clock) {
+    private QeRadarAlertService(
+            QeRadarService radar,
+            QeRadarStateRepository stateRepo,
+            QeRadarAlertRepository alertRepo,
+            TransactionOperations tx,
+            Clock clock) {
         this.radar = radar;
         this.stateRepo = stateRepo;
         this.alertRepo = alertRepo;
@@ -69,7 +77,8 @@ public class QeRadarAlertService {
     @EventListener
     public void onSyncFinished(LiquiditySyncFinishedEvent event) {
         if (!event.allSucceeded()) {
-            // Missing inputs would read as "no signal" and flip the likelihood down, then back up on the next good sync.
+            // Missing inputs would read as "no signal" and flip the likelihood down, then back up on the next good
+            // sync.
             log.info("QE radar alert evaluation skipped: source(s) {} failed in this sync", event.failedSources());
             return;
         }
@@ -93,16 +102,24 @@ public class QeRadarAlertService {
     private void record(QeRadarService.Assessment a, LocalDate today) {
 
         String stage = String.valueOf(a.stage().level());
-        replaceState(STAGE, stage).filter(old -> !old.equals(stage)).ifPresent(old -> save("STAGE_CHANGE",
-                "放水阶段：" + stageLabel(old) + " → " + stageLabel(stage), String.join("\n", a.stage().triggers()), today));
+        replaceState(STAGE, stage)
+                .filter(old -> !old.equals(stage))
+                .ifPresent(old -> save(
+                        "STAGE_CHANGE",
+                        "放水阶段：" + stageLabel(old) + " → " + stageLabel(stage),
+                        String.join("\n", a.stage().triggers()),
+                        today));
 
         String likelihood = a.likelihood().level().name();
         // The debounce state keeps tracking while muted, so un-muting does not fire a stale change.
         Optional<String> likelihoodChange = confirmedLikelihoodChange(likelihood, today);
         if (likelihoodMuted()) return;
-        likelihoodChange.ifPresent(old -> save(LIKELIHOOD_CHANGE,
-                "升级可能性：" + LIKELIHOOD_NAMES.getOrDefault(old, old) + " → " + LIKELIHOOD_NAMES.getOrDefault(likelihood, likelihood),
-                String.join("\n", a.likelihood().reasons()), today));
+        likelihoodChange.ifPresent(old -> save(
+                LIKELIHOOD_CHANGE,
+                "升级可能性：" + LIKELIHOOD_NAMES.getOrDefault(old, old) + " → "
+                        + LIKELIHOOD_NAMES.getOrDefault(likelihood, likelihood),
+                String.join("\n", a.likelihood().reasons()),
+                today));
     }
 
     /**
@@ -122,7 +139,9 @@ public class QeRadarAlertService {
             return Optional.empty();
         }
         String[] parts = pending.map(p -> p.split("\\|", 2)).orElse(new String[0]);
-        if (parts.length == 2 && parts[0].equals(current) && LocalDate.parse(parts[1]).isBefore(today)) {
+        if (parts.length == 2
+                && parts[0].equals(current)
+                && LocalDate.parse(parts[1]).isBefore(today)) {
             stateRepo.deleteById(LIKELIHOOD_PENDING);
             replaceState(LIKELIHOOD, current);
             return confirmed;
@@ -156,7 +175,10 @@ public class QeRadarAlertService {
         QeRadarAlert alert = new QeRadarAlert();
         alert.setAlertType(type);
         alert.setTitle(title);
-        alert.setDetail(detail == null || detail.isBlank() ? null : detail.length() > MAX_DETAIL ? detail.substring(0, MAX_DETAIL) : detail);
+        alert.setDetail(
+                detail == null || detail.isBlank()
+                        ? null
+                        : detail.length() > MAX_DETAIL ? detail.substring(0, MAX_DETAIL) : detail);
         alert.setRefDate(refDate);
         alert.setAcknowledged(false);
         alert.setCreatedAt(LocalDateTime.now(clock));
@@ -167,7 +189,9 @@ public class QeRadarAlertService {
 
     public List<QeRadarAlert> list(boolean unreadOnly, int limit) {
         PageRequest page = PageRequest.of(0, Math.max(1, Math.min(limit, 200)));
-        return unreadOnly ? alertRepo.findByAcknowledgedFalseOrderByIdDesc(page) : alertRepo.findAllByOrderByIdDesc(page);
+        return unreadOnly
+                ? alertRepo.findByAcknowledgedFalseOrderByIdDesc(page)
+                : alertRepo.findAllByOrderByIdDesc(page);
     }
 
     public long unreadCount() {
@@ -176,7 +200,8 @@ public class QeRadarAlertService {
 
     @Transactional
     public void acknowledge(Long id) {
-        QeRadarAlert alert = alertRepo.findById(id).orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "提醒不存在"));
+        QeRadarAlert alert =
+                alertRepo.findById(id).orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "提醒不存在"));
         alert.setAcknowledged(true);
         alertRepo.save(alert);
     }
@@ -203,6 +228,9 @@ public class QeRadarAlertService {
     }
 
     private boolean likelihoodMuted() {
-        return stateRepo.findById(MUTE_LIKELIHOOD).map(s -> Boolean.parseBoolean(s.getStateValue())).orElse(false);
+        return stateRepo
+                .findById(MUTE_LIKELIHOOD)
+                .map(s -> Boolean.parseBoolean(s.getStateValue()))
+                .orElse(false);
     }
 }

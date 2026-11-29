@@ -1,14 +1,5 @@
 package com.stockcard.service.marketvaluation;
 
-import org.apache.poi.hssf.usermodel.HSSFWorkbook;
-import org.apache.poi.ss.usermodel.Cell;
-import org.apache.poi.ss.usermodel.CellType;
-import org.apache.poi.ss.usermodel.Row;
-import org.apache.poi.ss.usermodel.Sheet;
-import org.apache.poi.ss.usermodel.Workbook;
-import org.springframework.beans.factory.annotation.Value;
-import org.springframework.stereotype.Component;
-
 import java.io.ByteArrayInputStream;
 import java.io.IOException;
 import java.net.URI;
@@ -22,6 +13,14 @@ import java.util.Locale;
 import java.util.Map;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
+import org.apache.poi.hssf.usermodel.HSSFWorkbook;
+import org.apache.poi.ss.usermodel.Cell;
+import org.apache.poi.ss.usermodel.CellType;
+import org.apache.poi.ss.usermodel.Row;
+import org.apache.poi.ss.usermodel.Sheet;
+import org.apache.poi.ss.usermodel.Workbook;
+import org.springframework.beans.factory.annotation.Value;
+import org.springframework.stereotype.Component;
 
 /**
  * Robert Shiller's monthly S&P data ({@code ie_data.xls}), used as the backup for multpl's CAPE / PE / dividend yield / EPS tables.
@@ -30,14 +29,16 @@ import java.util.regex.Pattern;
 @Component
 public class ShillerClient implements MvSourceClient {
 
-    private static final Pattern XLS_LINK = Pattern.compile("href=\"([^\"]*ie_data\\.xls[^\"]*)\"", Pattern.CASE_INSENSITIVE);
+    private static final Pattern XLS_LINK =
+            Pattern.compile("href=\"([^\"]*ie_data\\.xls[^\"]*)\"", Pattern.CASE_INSENSITIVE);
     /** Fewer rows than this means the sheet layout changed (the file has ~1,850 monthly rows since 1871). */
     static final int MIN_ROWS = 1000;
 
     private final MvHttp http;
     private final String landingPage;
 
-    public ShillerClient(MvHttp http, @Value("${app.market-valuation.shiller-url:https://shillerdata.com/}") String landingPage) {
+    public ShillerClient(
+            MvHttp http, @Value("${app.market-valuation.shiller-url:https://shillerdata.com/}") String landingPage) {
         this.http = http;
         this.landingPage = landingPage;
     }
@@ -91,10 +92,12 @@ public class ShillerClient implements MvSourceClient {
                 Double c = number(row.getCell(cols.get("CAPE")));
                 if (c != null && c >= 3 && c <= 100) cape.add(new MvPoint(first, c, false));
                 if (p != null && p > 0 && e != null && e > 0 && p / e <= 200) pe.add(new MvPoint(first, p / e, false));
-                if (p != null && p > 0 && d != null && d > 0 && d / p * 100 <= 20) dy.add(new MvPoint(end.isAfter(today) ? today : end, d / p * 100, false));
+                if (p != null && p > 0 && d != null && d > 0 && d / p * 100 <= 20)
+                    dy.add(new MvPoint(end.isAfter(today) ? today : end, d / p * 100, false));
                 if (e != null && e > 0) eps.add(new MvPoint(end.isAfter(today) ? today : end, e, false));
             }
-            if (cape.size() < MIN_ROWS) throw new IllegalStateException("ie_data.xls 有效行数过少（" + cape.size() + "），表结构可能已变化");
+            if (cape.size() < MIN_ROWS)
+                throw new IllegalStateException("ie_data.xls 有效行数过少（" + cape.size() + "），表结构可能已变化");
             Map<String, List<MvPoint>> out = new LinkedHashMap<>();
             out.put("SH_CAPE", cape);
             out.put("SH_PE", pe);
@@ -119,7 +122,8 @@ public class ShillerClient implements MvSourceClient {
                 if (h.isEmpty()) continue;
                 cols.putIfAbsent(h, c);
             }
-            if (cols.containsKey("P") && cols.containsKey("D") && cols.containsKey("E") && cols.containsKey("CAPE")) return cols;
+            if (cols.containsKey("P") && cols.containsKey("D") && cols.containsKey("E") && cols.containsKey("CAPE"))
+                return cols;
             throw new IllegalStateException("ie_data.xls 表头缺少 P / D / E / CAPE 列");
         }
         throw new IllegalStateException("ie_data.xls 中未找到表头行");

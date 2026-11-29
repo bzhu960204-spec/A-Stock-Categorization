@@ -32,7 +32,11 @@ export function PhaseModal({ title, initial, onSave, onCancel, onDelete }: Reado
   const quarterSelect = (key: 'startQuarter' | 'endQuarter') => (
     <select value={form[key]} onChange={e => setField(key, e.target.value ? Number(e.target.value) : '')}>
       <option value="">不限</option>
-      {QUARTERS.map((q, i) => <option key={q} value={i + 1}>{q}</option>)}
+      {QUARTERS.map((q, i) => (
+        <option key={q} value={i + 1}>
+          {q}
+        </option>
+      ))}
     </select>
   );
 
@@ -41,12 +45,19 @@ export function PhaseModal({ title, initial, onSave, onCancel, onDelete }: Reado
       <div className={styles.modal} onClick={e => e.stopPropagation()}>
         <div className={styles.modalHeader}>
           <span>{title}</span>
-          <button className="cal-modal-close" onClick={onCancel}>✕</button>
+          <button className="cal-modal-close" onClick={onCancel}>
+            ✕
+          </button>
         </div>
         <form className={styles.modalForm} onSubmit={handleSubmit}>
           <label>
             <span>阶段名称 *</span>
-            <input value={form.title} onChange={e => setField('title', e.target.value)} placeholder="如：爆发增长期" required />
+            <input
+              value={form.title}
+              onChange={e => setField('title', e.target.value)}
+              placeholder="如：爆发增长期"
+              required
+            />
           </label>
 
           <label>
@@ -69,7 +80,13 @@ export function PhaseModal({ title, initial, onSave, onCancel, onDelete }: Reado
           <div className={styles.modalRow}>
             <label>
               <span>开始年份 *</span>
-              <input type="number" value={form.startYear} onChange={e => setField('startYear', Number(e.target.value))} placeholder="如 1990" required />
+              <input
+                type="number"
+                value={form.startYear}
+                onChange={e => setField('startYear', Number(e.target.value))}
+                placeholder="如 1990"
+                required
+              />
             </label>
             <label>
               <span>开始季度</span>
@@ -80,7 +97,13 @@ export function PhaseModal({ title, initial, onSave, onCancel, onDelete }: Reado
           <div className={styles.modalRow}>
             <label>
               <span>结束年份 *</span>
-              <input type="number" value={form.endYear} onChange={e => setField('endYear', Number(e.target.value))} placeholder="如 2030" required />
+              <input
+                type="number"
+                value={form.endYear}
+                onChange={e => setField('endYear', Number(e.target.value))}
+                placeholder="如 2030"
+                required
+              />
             </label>
             <label>
               <span>结束季度</span>
@@ -102,10 +125,21 @@ export function PhaseModal({ title, initial, onSave, onCancel, onDelete }: Reado
 
           <div className={styles.modalActions}>
             {onDelete && (
-              <button type="button" className="cal-btn cal-btn-danger" style={{ marginRight: 'auto' }} onClick={onDelete}>删除阶段</button>
+              <button
+                type="button"
+                className="cal-btn cal-btn-danger"
+                style={{ marginRight: 'auto' }}
+                onClick={onDelete}
+              >
+                删除阶段
+              </button>
             )}
-            <button type="button" className="cal-btn cal-btn-ghost" onClick={onCancel}>取消</button>
-            <button type="submit" className="cal-btn cal-btn-primary">保存</button>
+            <button type="button" className="cal-btn cal-btn-ghost" onClick={onCancel}>
+              取消
+            </button>
+            <button type="submit" className="cal-btn cal-btn-primary">
+              保存
+            </button>
           </div>
         </form>
       </div>

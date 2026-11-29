@@ -52,14 +52,21 @@ function profitRow(item: MvProfitItem): string {
 }
 
 function temperatureLines(d: MvDashboard, units: Map<string, string>): string[] {
-  const lines = ['', '## 估值温度分量', '| 分量 | 当前 | 数据日期 | 分位 | 样本起点 | 备注 |', '|---|---|---|---|---|---|'];
+  const lines = [
+    '',
+    '## 估值温度分量',
+    '| 分量 | 当前 | 数据日期 | 分位 | 样本起点 | 备注 |',
+    '|---|---|---|---|---|---|',
+  ];
   for (const c of d.temperature.components) {
     const value = formatMvValue(c.value, units.get(c.code) ?? '', c.key === 'ERP');
     const note = c.excluded
       ? joinNotes('不计入温度', c.excludedReason)
       : joinNotes(c.key === 'ERP' && '越低越贵，已取反', `n=${c.n}`);
     const percentile = c.excluded ? DASH : formatPercentile(c.percentile);
-    lines.push(`| ${c.name} | ${value} | ${c.date ?? DASH} | ${percentile} | ${c.sampleStart ?? DASH} | ${mdCell(note)} |`);
+    lines.push(
+      `| ${c.name} | ${value} | ${c.date ?? DASH} | ${percentile} | ${c.sampleStart ?? DASH} | ${mdCell(note)} |`,
+    );
   }
   return lines;
 }
@@ -71,18 +78,25 @@ function limitationLines(d: MvDashboard, markets: MvMarketRow[]): string[] {
     '- 巴菲特指标的日度值由 Z.1 季度市值按 Wilshire 5000 外推。',
   ];
   const fundamentalsDate = d.profitability.netMargin.date ?? d.profitability.roe.date;
-  lines.push(fundamentalsDate
-    ? `- 净利率与 ROE 基于 multpl 每股销售额 / 净资产，最新只到 ${fundamentalsDate.slice(0, 7)}。`
-    : '- 净利率与 ROE 基于 multpl 每股销售额 / 净资产，当前暂无数据。');
-  if (markets.some(m => m.scopeNote)) lines.push('- 中国 / 中国香港 / 日本为市场级口径（MSCI / ETF 代理），并非沪深 300 / 恒生 / 日经 225 本身。');
-  if (d.cards.some(c => c.stale) || Object.values(d.profitability).some(p => p.stale)) lines.push('- 标 ⚠️ 的数据已滞后，不是最新值。');
+  lines.push(
+    fundamentalsDate
+      ? `- 净利率与 ROE 基于 multpl 每股销售额 / 净资产，最新只到 ${fundamentalsDate.slice(0, 7)}。`
+      : '- 净利率与 ROE 基于 multpl 每股销售额 / 净资产，当前暂无数据。',
+  );
+  if (markets.some(m => m.scopeNote))
+    lines.push('- 中国 / 中国香港 / 日本为市场级口径（MSCI / ETF 代理），并非沪深 300 / 恒生 / 日经 225 本身。');
+  if (d.cards.some(c => c.stale) || Object.values(d.profitability).some(p => p.stale))
+    lines.push('- 标 ⚠️ 的数据已滞后，不是最新值。');
   if (!d.fredConfigured) lines.push('- 未配置 FRED Key：巴菲特指标、实际 ERP、利润 / GDP 等依赖 FRED 的指标缺失。');
   return lines;
 }
 
 /** The Markdown snapshot copied to the clipboard / downloaded for pasting into an AI chat. */
 export function buildAiSummary(
-  dashboard: MvDashboard, markets: MvMarketRow[], decomposition: MvDecompositionRow[], catalog: MvCatalogEntry[] = [],
+  dashboard: MvDashboard,
+  markets: MvMarketRow[],
+  decomposition: MvDecompositionRow[],
+  catalog: MvCatalogEntry[] = [],
 ): string {
   const byCode = new Map(catalog.map(c => [c.code, c]));
   const units = new Map<string, string>([
@@ -91,15 +105,18 @@ export function buildAiSummary(
   ]);
   const windowText = windowLabel(dashboard.window);
   const { temperature, quadrant } = dashboard;
-  const temp = temperature.value == null
-    ? `估值温度：样本不足，暂无法计算（分位窗口 ${windowText}）`
-    : temperature.conclusive
-      ? `估值温度：${Math.round(temperature.value)} / 100（${temperature.level ?? DASH}；分位窗口 ${windowText}）`
-      : `估值温度：仅 ${temperature.used}/${temperature.total} 个分量有效，参考值 ${Math.round(temperature.value)} / 100，不足以下结论（分位窗口 ${windowText}）`;
+  const temp =
+    temperature.value == null
+      ? `估值温度：样本不足，暂无法计算（分位窗口 ${windowText}）`
+      : temperature.conclusive
+        ? `估值温度：${Math.round(temperature.value)} / 100（${temperature.level ?? DASH}；分位窗口 ${windowText}）`
+        : `估值温度：仅 ${temperature.used}/${temperature.total} 个分量有效，参考值 ${Math.round(temperature.value)} / 100，不足以下结论（分位窗口 ${windowText}）`;
 
   const section = (title: string, group: MvCard['group']) => [
-    '', `## ${title}`,
-    `| 指标 | 当前 | 数据日期 | 1 个月前 | ${windowText}分位 | 备注 |`, '|---|---|---|---|---|---|',
+    '',
+    `## ${title}`,
+    `| 指标 | 当前 | 数据日期 | 1 个月前 | ${windowText}分位 | 备注 |`,
+    '|---|---|---|---|---|---|',
     ...dashboard.cards.filter(c => c.group === group).map(c => cardRow(c, byCode)),
   ];
 
@@ -114,10 +131,15 @@ export function buildAiSummary(
     ...section('绝对估值（标普 500）', 'ABSOLUTE'),
     ...section('相对估值', 'RELATIVE'),
     ...section('结构与情绪', 'STRUCTURE'),
-    '', '## 盈利能力',
-    '| 指标 | 当前 | 数据日期 | 上期 | 备注 |', '|---|---|---|---|---|',
-    ...[p.epsYoy, p.fsEpsGrowthQ, p.fsEpsGrowthNextYear, p.fsFwdEpsChg13w, p.netMargin, p.roe, p.profitGdp].map(profitRow),
-    '', '## 多市场 PE（相对 10 年均值）',
+    '',
+    '## 盈利能力',
+    '| 指标 | 当前 | 数据日期 | 上期 | 备注 |',
+    '|---|---|---|---|---|',
+    ...[p.epsYoy, p.fsEpsGrowthQ, p.fsEpsGrowthNextYear, p.fsFwdEpsChg13w, p.netMargin, p.roe, p.profitGdp].map(
+      profitRow,
+    ),
+    '',
+    '## 多市场 PE（相对 10 年均值）',
   ];
 
   if (markets.length === 0) {
@@ -127,7 +149,9 @@ export function buildAiSummary(
     for (const m of markets) {
       const w = m.windows['10Y'];
       const z = w?.z == null ? DASH : `${signOf(w.z, 2, true)}${Math.abs(w.z).toFixed(2)}`;
-      lines.push(`| ${m.name} | ${formatMvValue(m.pe, 'x')} | ${formatMvValue(w?.avg, 'x')} | ${z} | ${w?.label ?? DASH} | ${m.scopeNote ?? 'ETF 口径 TTM PE'} |`);
+      lines.push(
+        `| ${m.name} | ${formatMvValue(m.pe, 'x')} | ${formatMvValue(w?.avg, 'x')} | ${z} | ${w?.label ?? DASH} | ${m.scopeNote ?? 'ETF 口径 TTM PE'} |`,
+      );
     }
   }
 
@@ -138,13 +162,17 @@ export function buildAiSummary(
     lines.push('| 期限 | 总回报 | 盈利贡献 | 估值贡献 |', '|---|---|---|---|');
     for (const r of decomposition) {
       const t = r.ttm;
-      lines.push(`| ${r.horizon} | ${formatSignedPercent(t?.total)} | ${formatSignedPercent(t?.earnings)} | ${formatSignedPercent(t?.valuation)} |`);
+      lines.push(
+        `| ${r.horizon} | ${formatSignedPercent(t?.total)} | ${formatSignedPercent(t?.earnings)} | ${formatSignedPercent(t?.valuation)} |`,
+      );
     }
   }
 
   lines.push(
-    '', ...limitationLines(dashboard, markets),
-    '', '## 请你分析',
+    '',
+    ...limitationLines(dashboard, markets),
+    '',
+    '## 请你分析',
     '1. 从价值投资角度，当前美股整体估值处于什么位置？主要由哪些指标驱动？',
     '2. 盈利增长能否消化当前估值？需要关注哪些风险信号？',
     '3. 与中国、中国香港、日本市场相比，美股的相对吸引力如何？',

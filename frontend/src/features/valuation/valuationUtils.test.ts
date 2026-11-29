@@ -1,13 +1,35 @@
 import { describe, expect, it } from 'vitest';
 import type { ValuationSnapshot } from '../../api';
 import {
-  METRICS, applyFilterRules, avgGrossMargin, bestMetricValue, buildImportTemplate, emptyForm, filterValue, fmtNum,
-  formFromSnapshot, importItemToInput, latestByTicker, matchesRule, mergeImportIntoExisting, nextSort,
-  parseImportJson, searchSnapshots, sortSnapshots, NUMERIC_FIELDS, type FilterRule,
+  METRICS,
+  applyFilterRules,
+  avgGrossMargin,
+  bestMetricValue,
+  buildImportTemplate,
+  emptyForm,
+  filterValue,
+  fmtNum,
+  formFromSnapshot,
+  importItemToInput,
+  latestByTicker,
+  matchesRule,
+  mergeImportIntoExisting,
+  nextSort,
+  parseImportJson,
+  searchSnapshots,
+  sortSnapshots,
+  NUMERIC_FIELDS,
+  type FilterRule,
 } from './valuationUtils';
 
-const snap = (id: number, extra: Partial<ValuationSnapshot> = {}): ValuationSnapshot =>
-  ({ id, ticker: `T${id}`, companyName: `Co${id}`, snapshotDate: '2026-01-01', createdAt: '', ...extra });
+const snap = (id: number, extra: Partial<ValuationSnapshot> = {}): ValuationSnapshot => ({
+  id,
+  ticker: `T${id}`,
+  companyName: `Co${id}`,
+  snapshotDate: '2026-01-01',
+  createdAt: '',
+  ...extra,
+});
 
 const rule = (r: Partial<FilterRule>): FilterRule => ({ id: 1, key: 'pe', op: '<=', value: '', ...r });
 
@@ -108,14 +130,18 @@ describe('JSON import', () => {
   it('reports syntax and validation errors with the item index', () => {
     expect(parseImportJson('{', 'add')).toEqual({ error: 'JSON 格式错误，请检查语法' });
     expect(parseImportJson('[]', 'add')).toEqual({ error: '数组为空，请至少提供一条记录' });
-    expect(parseImportJson('[{"ticker":"A","companyName":"x","snapshotDate":"2026-01-01"},{"ticker":"B"}]', 'add'))
-      .toEqual({ error: '第 2 条：缺少 companyName 字段' });
-    expect(parseImportJson('{"ticker":"A","companyName":"x"}', 'add'))
-      .toEqual({ error: '第 1 条：新增模式下缺少 snapshotDate 字段（格式 YYYY-MM-DD）' });
+    expect(
+      parseImportJson('[{"ticker":"A","companyName":"x","snapshotDate":"2026-01-01"},{"ticker":"B"}]', 'add'),
+    ).toEqual({ error: '第 2 条：缺少 companyName 字段' });
+    expect(parseImportJson('{"ticker":"A","companyName":"x"}', 'add')).toEqual({
+      error: '第 1 条：新增模式下缺少 snapshotDate 字段（格式 YYYY-MM-DD）',
+    });
   });
 
   it('accepts a single object and does not require a date in update mode', () => {
-    expect(parseImportJson('{"ticker":"A","companyName":"x"}', 'update')).toEqual({ items: [{ ticker: 'A', companyName: 'x' }] });
+    expect(parseImportJson('{"ticker":"A","companyName":"x"}', 'update')).toEqual({
+      items: [{ ticker: 'A', companyName: 'x' }],
+    });
   });
 
   it('converts an item, upper-casing the ticker and defaulting the date', () => {
@@ -126,7 +152,11 @@ describe('JSON import', () => {
 
   it('update mode keeps existing values for fields that are null or missing', () => {
     const existing = snap(9, { ticker: 'AAPL', pe: 20, ps: 5, notes: 'old' });
-    const merged = mergeImportIntoExisting({ ticker: 'AAPL', companyName: 'Apple', pe: 25, ps: null, notes: '' }, existing, '2026-11-21');
+    const merged = mergeImportIntoExisting(
+      { ticker: 'AAPL', companyName: 'Apple', pe: 25, ps: null, notes: '' },
+      existing,
+      '2026-11-21',
+    );
     expect(merged).toMatchObject({ pe: 25, ps: 5, notes: 'old', snapshotDate: '2026-11-21' });
   });
 

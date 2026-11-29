@@ -1,16 +1,14 @@
 package com.stockcard.entity;
 
 import jakarta.persistence.*;
+import java.time.LocalDate;
+import java.time.LocalDateTime;
 import lombok.Data;
 import lombok.NoArgsConstructor;
 
-import java.time.LocalDate;
-import java.time.LocalDateTime;
-
 /** 美股财报日历中的一条记录（某公司某天发布财报）。 */
 @Entity
-@Table(name = "earnings_calendar_entries",
-        indexes = @Index(name = "idx_ece_date", columnList = "entryDate"))
+@Table(name = "earnings_calendar_entries", indexes = @Index(name = "idx_ece_date", columnList = "entryDate"))
 @Data
 @NoArgsConstructor
 public class EarningsCalendarEntry {

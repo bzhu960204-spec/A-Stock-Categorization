@@ -1,27 +1,5 @@
 package com.stockcard.service.liquidity.qe;
 
-import tools.jackson.databind.ObjectMapper;
-import com.stockcard.repository.FedTextEventRepository;
-import com.stockcard.repository.QeRadarAlertRepository;
-import com.stockcard.service.AppConfigService;
-import com.stockcard.service.liquidity.LiquidityCalcService;
-import com.stockcard.service.liquidity.LiquidityStatus;
-import com.stockcard.service.liquidity.LiquiditySyncFinishedEvent;
-import com.stockcard.service.liquidity.LiquiditySyncService;
-import com.stockcard.service.liquidity.LiquidityThresholdService;
-import com.stockcard.service.common.SeriesPoint;
-import com.stockcard.service.liquidity.ThresholdRule;
-import com.stockcard.service.liquidity.ThresholdRule.Direction;
-import org.junit.jupiter.api.Test;
-
-import java.time.Clock;
-import java.time.Instant;
-import java.time.LocalDate;
-import java.time.ZoneOffset;
-import java.util.HashMap;
-import java.util.List;
-import java.util.Map;
-
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.anySet;
@@ -29,6 +7,27 @@ import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.times;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
+
+import com.stockcard.repository.FedTextEventRepository;
+import com.stockcard.repository.QeRadarAlertRepository;
+import com.stockcard.service.AppConfigService;
+import com.stockcard.service.common.SeriesPoint;
+import com.stockcard.service.liquidity.LiquidityCalcService;
+import com.stockcard.service.liquidity.LiquidityStatus;
+import com.stockcard.service.liquidity.LiquiditySyncFinishedEvent;
+import com.stockcard.service.liquidity.LiquiditySyncService;
+import com.stockcard.service.liquidity.LiquidityThresholdService;
+import com.stockcard.service.liquidity.ThresholdRule;
+import com.stockcard.service.liquidity.ThresholdRule.Direction;
+import java.time.Clock;
+import java.time.Instant;
+import java.time.LocalDate;
+import java.time.ZoneOffset;
+import java.util.HashMap;
+import java.util.List;
+import java.util.Map;
+import org.junit.jupiter.api.Test;
+import tools.jackson.databind.ObjectMapper;
 
 class QeRadarServiceTest {
 
@@ -62,14 +61,20 @@ class QeRadarServiceTest {
         series.put("LIQ_RATIO", pts("2017-05-31", 5, "2019-05-29", 5)); // red on the thresholds above
         QeRadarService service = service();
 
-        assertThat(service.assessAt(LocalDate.of(2017, 6, 1)).likelihood().level()).isEqualTo(QeLikelihood.Level.LOW);
-        assertThat(service.assessAt(LocalDate.of(2019, 6, 1)).likelihood().level()).isEqualTo(QeLikelihood.Level.MEDIUM);
+        assertThat(service.assessAt(LocalDate.of(2017, 6, 1)).likelihood().level())
+                .isEqualTo(QeLikelihood.Level.LOW);
+        assertThat(service.assessAt(LocalDate.of(2019, 6, 1)).likelihood().level())
+                .isEqualTo(QeLikelihood.Level.MEDIUM);
     }
 
     @Test
     void currentReadingCombinesStageLikelihoodCardsAndTheStartOfTheStage() {
-        series.put("SOMA_13W", List.of(new SeriesPoint(LocalDate.of(2026, 11, 4), -3.0), new SeriesPoint(LocalDate.of(2026, 11, 11), -3.5),
-                new SeriesPoint(LocalDate.of(2026, 11, 18), -3.9)));
+        series.put(
+                "SOMA_13W",
+                List.of(
+                        new SeriesPoint(LocalDate.of(2026, 11, 4), -3.0),
+                        new SeriesPoint(LocalDate.of(2026, 11, 11), -3.5),
+                        new SeriesPoint(LocalDate.of(2026, 11, 18), -3.9)));
         series.put("SOFR_IORB", pts("2026-11-12", -1, "2026-11-19", 1));
         series.put("VIX", pts("2026-11-18", 27, "2026-11-19", 28.44));
 
@@ -79,13 +84,18 @@ class QeRadarServiceTest {
         assertThat(view.stage().name()).isEqualTo("中性");
         assertThat(view.stage().since()).isEqualTo(LocalDate.of(2026, 11, 4));
         assertThat(view.likelihood().level()).isEqualTo("MEDIUM");
-        assertThat(view.likelihood().reasons()).anyMatch(r -> r.contains("VIX") && r.contains("黄"))
+        assertThat(view.likelihood().reasons())
+                .anyMatch(r -> r.contains("VIX") && r.contains("黄"))
                 .anyMatch(r -> r.contains("红"));
         assertThat(view.nextSteps()).containsExactly("L2：加大短债购买（技术性补准备金）");
         assertThat(view.asOf()).isEqualTo(LocalDate.of(2026, 11, 18));
         assertThat(view.fredConfigured()).isTrue();
         assertThat(view.layers().pressure()).extracting(c -> c.code()).contains("VIX", "SOFR_IORB");
-        assertThat(view.layers().pressure().stream().filter(c -> c.code().equals("VIX")).findFirst().orElseThrow().status())
+        assertThat(view.layers().pressure().stream()
+                        .filter(c -> c.code().equals("VIX"))
+                        .findFirst()
+                        .orElseThrow()
+                        .status())
                 .isEqualTo(LiquidityStatus.YELLOW);
         assertThat(view.layers().intent()).extracting(c -> c.code()).endsWith("TEXT_SIGNAL");
         assertThat(view.layers().action()).extracting(c -> c.code()).contains("SOMA_13W", "SRF_AMT");
@@ -123,11 +133,20 @@ class QeRadarServiceTest {
     void changedThresholdsRecomputeTheRadarOnTheSameLoadedData() {
         series.put("VIX", pts("2026-11-18", 27, "2026-11-19", 28.44));
         QeRadarService service = service();
-        assertThat(service.current().layers().pressure().stream().filter(c -> c.code().equals("VIX")).findFirst().orElseThrow().status())
+        assertThat(service.current().layers().pressure().stream()
+                        .filter(c -> c.code().equals("VIX"))
+                        .findFirst()
+                        .orElseThrow()
+                        .status())
                 .isEqualTo(LiquidityStatus.YELLOW);
-        when(thresholds.effectiveRules()).thenReturn(Map.of("VIX", new ThresholdRule("VIX", Direction.HIGHER_IS_WORSE, 20, 28, true)));
+        when(thresholds.effectiveRules())
+                .thenReturn(Map.of("VIX", new ThresholdRule("VIX", Direction.HIGHER_IS_WORSE, 20, 28, true)));
 
-        assertThat(service.current().layers().pressure().stream().filter(c -> c.code().equals("VIX")).findFirst().orElseThrow().status())
+        assertThat(service.current().layers().pressure().stream()
+                        .filter(c -> c.code().equals("VIX"))
+                        .findFirst()
+                        .orElseThrow()
+                        .status())
                 .isEqualTo(LiquidityStatus.RED);
         verify(calc, times(1)).getSeries(anySet(), any(), any());
     }
@@ -155,15 +174,21 @@ class QeRadarServiceTest {
     void engineParamsListTheFixedStageParametersAndTheLikelihoodGroups() {
         QeRadarService.EngineParams params = service().engineParams();
 
-        assertThat(params.params()).extracting(QeRadarService.EngineParam::key).contains("QT_THRESHOLD_BN", "L3_LOOKBACK_DAYS", "SRF_MIN_DAYS");
-        assertThat(params.params()).filteredOn(p -> p.key().equals("QT_THRESHOLD_BN")).singleElement()
+        assertThat(params.params())
+                .extracting(QeRadarService.EngineParam::key)
+                .contains("QT_THRESHOLD_BN", "L3_LOOKBACK_DAYS", "SRF_MIN_DAYS");
+        assertThat(params.params())
+                .filteredOn(p -> p.key().equals("QT_THRESHOLD_BN"))
+                .singleElement()
                 .satisfies(p -> assertThat(p.value()).isEqualTo(QeStageEngine.QT_THRESHOLD_BN));
         assertThat(params.likelihoodGroups().get("金融压力")).containsExactly("STLFSI4", "NFCI", "VIX", "HY_OAS");
-        assertThat(params.likelihoodGroups().get("意图")).containsExactly("CUT_PRICING", "FFTR_HIGH", "RATE_CHANGE_6M", "TEXT_SIGNAL");
+        assertThat(params.likelihoodGroups().get("意图"))
+                .containsExactly("CUT_PRICING", "FFTR_HIGH", "RATE_CHANGE_6M", "TEXT_SIGNAL");
     }
 
     @Test
     void anUnknownReplayEpisodeIs404() {
-        org.assertj.core.api.Assertions.assertThatThrownBy(() -> service().replay("NOPE")).hasMessageContaining("404");
+        org.assertj.core.api.Assertions.assertThatThrownBy(() -> service().replay("NOPE"))
+                .hasMessageContaining("404");
     }
 }

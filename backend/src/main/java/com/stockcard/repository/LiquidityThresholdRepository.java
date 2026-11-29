@@ -5,5 +5,4 @@ import org.springframework.data.jpa.repository.JpaRepository;
 import org.springframework.stereotype.Repository;
 
 @Repository
-public interface LiquidityThresholdRepository extends JpaRepository<LiquidityThreshold, String> {
-}
+public interface LiquidityThresholdRepository extends JpaRepository<LiquidityThreshold, String> {}

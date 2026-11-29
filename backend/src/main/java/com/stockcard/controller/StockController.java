@@ -5,18 +5,17 @@ import com.stockcard.dto.StockDocumentRequest;
 import com.stockcard.dto.StockRequest;
 import com.stockcard.dto.StockSummary;
 import com.stockcard.entity.EarningsReport;
-import com.stockcard.entity.StockDocument;
 import com.stockcard.entity.Stock;
+import com.stockcard.entity.StockDocument;
 import com.stockcard.entity.StockTimeline;
 import com.stockcard.service.StockService;
 import jakarta.validation.Valid;
-import lombok.RequiredArgsConstructor;
-import org.springframework.http.ResponseEntity;
-import org.springframework.web.bind.annotation.*;
-
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
+import lombok.RequiredArgsConstructor;
+import org.springframework.http.ResponseEntity;
+import org.springframework.web.bind.annotation.*;
 
 @RestController
 @RequestMapping("/api/stocks")
@@ -33,7 +32,8 @@ public class StockController {
 
     @GetMapping("/{id}")
     public ResponseEntity<Stock> getStock(@PathVariable Long id) {
-        return stockService.findById(id)
+        return stockService
+                .findById(id)
                 .map(ResponseEntity::ok)
                 .orElseGet(() -> ResponseEntity.notFound().build());
     }
@@ -45,7 +45,8 @@ public class StockController {
 
     @PutMapping("/{id}")
     public ResponseEntity<Stock> updateStock(@PathVariable Long id, @Valid @RequestBody StockRequest stockDetails) {
-        return stockService.update(id, stockDetails.toEntity())
+        return stockService
+                .update(id, stockDetails.toEntity())
                 .map(ResponseEntity::ok)
                 .orElseGet(() -> ResponseEntity.notFound().build());
     }
@@ -66,46 +67,48 @@ public class StockController {
 
     @PatchMapping("/{id}/archive")
     public ResponseEntity<Stock> archiveStock(@PathVariable Long id) {
-        return stockService.setArchived(id, true)
+        return stockService
+                .setArchived(id, true)
                 .map(ResponseEntity::ok)
                 .orElseGet(() -> ResponseEntity.notFound().build());
     }
 
     @PatchMapping("/{id}/unarchive")
     public ResponseEntity<Stock> unarchiveStock(@PathVariable Long id) {
-        return stockService.setArchived(id, false)
+        return stockService
+                .setArchived(id, false)
                 .map(ResponseEntity::ok)
                 .orElseGet(() -> ResponseEntity.notFound().build());
     }
 
     @GetMapping("/{id}/documents")
     public ResponseEntity<List<StockDocument>> getStockDocuments(@PathVariable Long id) {
-        return stockService.listDocuments(id)
+        return stockService
+                .listDocuments(id)
                 .map(ResponseEntity::ok)
                 .orElseGet(() -> ResponseEntity.notFound().build());
     }
 
     @PostMapping("/{id}/documents")
-    public ResponseEntity<StockDocument> createStockDocument(@PathVariable Long id, @Valid @RequestBody StockDocumentRequest payload) {
-        return stockService.createDocument(id, payload.toEntity())
+    public ResponseEntity<StockDocument> createStockDocument(
+            @PathVariable Long id, @Valid @RequestBody StockDocumentRequest payload) {
+        return stockService
+                .createDocument(id, payload.toEntity())
                 .map(ResponseEntity::ok)
                 .orElseGet(() -> ResponseEntity.notFound().build());
     }
 
     @PutMapping("/{stockId}/documents/{docId}")
     public ResponseEntity<StockDocument> updateStockDocument(
-            @PathVariable Long stockId,
-            @PathVariable Long docId,
-            @Valid @RequestBody StockDocumentRequest payload) {
-        return stockService.updateDocument(stockId, docId, payload.toEntity())
+            @PathVariable Long stockId, @PathVariable Long docId, @Valid @RequestBody StockDocumentRequest payload) {
+        return stockService
+                .updateDocument(stockId, docId, payload.toEntity())
                 .map(ResponseEntity::ok)
                 .orElseGet(() -> ResponseEntity.notFound().build());
     }
 
     @DeleteMapping("/{stockId}/documents/{docId}")
-    public ResponseEntity<Void> deleteStockDocument(
-            @PathVariable Long stockId,
-            @PathVariable Long docId) {
+    public ResponseEntity<Void> deleteStockDocument(@PathVariable Long stockId, @PathVariable Long docId) {
         return stockService.deleteDocument(stockId, docId)
                 ? ResponseEntity.ok().build()
                 : ResponseEntity.notFound().build();
@@ -115,7 +118,8 @@ public class StockController {
 
     @GetMapping("/{id}/earnings")
     public ResponseEntity<List<EarningsReport>> getEarningsReports(@PathVariable Long id) {
-        return stockService.listEarnings(id)
+        return stockService
+                .listEarnings(id)
                 .map(ResponseEntity::ok)
                 .orElseGet(() -> ResponseEntity.notFound().build());
     }
@@ -123,7 +127,8 @@ public class StockController {
     @PostMapping("/{id}/earnings")
     public ResponseEntity<EarningsReport> createEarningsReport(
             @PathVariable Long id, @Valid @RequestBody EarningsReportRequest payload) {
-        return stockService.createEarnings(id, payload.toEntity())
+        return stockService
+                .createEarnings(id, payload.toEntity())
                 .map(ResponseEntity::ok)
                 .orElseGet(() -> ResponseEntity.notFound().build());
     }
@@ -133,15 +138,14 @@ public class StockController {
             @PathVariable Long stockId,
             @PathVariable Long reportId,
             @Valid @RequestBody EarningsReportRequest payload) {
-        return stockService.updateEarnings(stockId, reportId, payload.toEntity())
+        return stockService
+                .updateEarnings(stockId, reportId, payload.toEntity())
                 .map(ResponseEntity::ok)
                 .orElseGet(() -> ResponseEntity.notFound().build());
     }
 
     @DeleteMapping("/{stockId}/earnings/{reportId}")
-    public ResponseEntity<Void> deleteEarningsReport(
-            @PathVariable Long stockId,
-            @PathVariable Long reportId) {
+    public ResponseEntity<Void> deleteEarningsReport(@PathVariable Long stockId, @PathVariable Long reportId) {
         return stockService.deleteEarnings(stockId, reportId)
                 ? ResponseEntity.ok().build()
                 : ResponseEntity.notFound().build();
@@ -154,7 +158,8 @@ public class StockController {
         if (value == null || value < 0 || value > 5) {
             return ResponseEntity.badRequest().build();
         }
-        return stockService.updateResearchValue(id, value)
+        return stockService
+                .updateResearchValue(id, value)
                 .map(ResponseEntity::ok)
                 .orElseGet(() -> ResponseEntity.notFound().build());
     }
@@ -162,14 +167,16 @@ public class StockController {
     // 给股票设置分类
     @PutMapping("/{id}/categories")
     public ResponseEntity<Stock> setCategories(@PathVariable Long id, @RequestBody Set<Long> categoryIds) {
-        return stockService.setCategories(id, categoryIds)
+        return stockService
+                .setCategories(id, categoryIds)
                 .map(ResponseEntity::ok)
                 .orElseGet(() -> ResponseEntity.notFound().build());
     }
 
     @GetMapping("/{id}/timeline")
     public ResponseEntity<List<StockTimeline>> getStockTimeline(@PathVariable Long id) {
-        return stockService.getTimeline(id)
+        return stockService
+                .getTimeline(id)
                 .map(ResponseEntity::ok)
                 .orElseGet(() -> ResponseEntity.notFound().build());
     }
@@ -177,8 +184,7 @@ public class StockController {
     // 筛选：按分类过滤 (mode: union/intersection)
     @GetMapping("/filter")
     public List<StockSummary> filterByCategories(
-            @RequestParam Set<Long> categoryIds,
-            @RequestParam(defaultValue = "union") String mode) {
+            @RequestParam Set<Long> categoryIds, @RequestParam(defaultValue = "union") String mode) {
         return stockService.filter(categoryIds, mode);
     }
 

@@ -2,7 +2,13 @@ import { useCallback, useMemo } from 'react';
 import { keepPreviousData, useQuery, useQueryClient } from '@tanstack/react-query';
 import { getCategories, getStock, getStockTimeline, type StockSummary } from '../../api';
 import {
-  CATEGORIES_KEY, STOCKS_KEY, fetchStockList, stockDetailKey, stockListKey, toStockSummary, type StockListParams,
+  CATEGORIES_KEY,
+  STOCKS_KEY,
+  fetchStockList,
+  stockDetailKey,
+  stockListKey,
+  toStockSummary,
+  type StockListParams,
 } from './stockQueries';
 
 /**
@@ -30,23 +36,27 @@ const EMPTY: StockSummary[] = [];
 export function useStockCache() {
   const queryClient = useQueryClient();
 
-  const patchStock = useCallback((updated: StockSummary) => {
-    // Write endpoints return the full record; list caches keep summaries only.
-    const summary = toStockSummary(updated);
-    queryClient.setQueriesData<StockSummary[]>({ queryKey: STOCKS_KEY }, list =>
-      list?.map(s => (s.id === summary.id ? summary : s)));
-  }, [queryClient]);
-
-  const removeStock = useCallback((id: number) => {
-    queryClient.setQueriesData<StockSummary[]>({ queryKey: STOCKS_KEY }, list => list?.filter(s => s.id !== id));
-    // Other views (e.g. archive vs. active) need the stock to show up, so refetch them in the background.
-    void queryClient.invalidateQueries({ queryKey: STOCKS_KEY });
-  }, [queryClient]);
-
-  const refreshStocks = useCallback(
-    () => queryClient.invalidateQueries({ queryKey: STOCKS_KEY }),
+  const patchStock = useCallback(
+    (updated: StockSummary) => {
+      // Write endpoints return the full record; list caches keep summaries only.
+      const summary = toStockSummary(updated);
+      queryClient.setQueriesData<StockSummary[]>({ queryKey: STOCKS_KEY }, list =>
+        list?.map(s => (s.id === summary.id ? summary : s)),
+      );
+    },
     [queryClient],
   );
+
+  const removeStock = useCallback(
+    (id: number) => {
+      queryClient.setQueriesData<StockSummary[]>({ queryKey: STOCKS_KEY }, list => list?.filter(s => s.id !== id));
+      // Other views (e.g. archive vs. active) need the stock to show up, so refetch them in the background.
+      void queryClient.invalidateQueries({ queryKey: STOCKS_KEY });
+    },
+    [queryClient],
+  );
+
+  const refreshStocks = useCallback(() => queryClient.invalidateQueries({ queryKey: STOCKS_KEY }), [queryClient]);
 
   const refreshCategories = useCallback(
     () => queryClient.invalidateQueries({ queryKey: CATEGORIES_KEY }),

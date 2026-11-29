@@ -1,22 +1,12 @@
 package com.stockcard.service.liquidity.qe;
 
-import com.stockcard.service.common.MarketDates;
-import tools.jackson.core.JacksonException;
-import tools.jackson.databind.ObjectMapper;
 import com.stockcard.entity.FedTextEvent;
 import com.stockcard.entity.QeRadarAlert;
 import com.stockcard.entity.QeRadarState;
 import com.stockcard.repository.FedTextEventRepository;
 import com.stockcard.repository.QeRadarAlertRepository;
 import com.stockcard.repository.QeRadarStateRepository;
-import org.slf4j.Logger;
-import org.slf4j.LoggerFactory;
-import org.springframework.beans.factory.annotation.Autowired;
-import org.springframework.boot.context.event.ApplicationReadyEvent;
-import org.springframework.context.event.EventListener;
-import org.springframework.stereotype.Service;
-import org.springframework.transaction.annotation.Transactional;
-
+import com.stockcard.service.common.MarketDates;
 import java.time.Clock;
 import java.time.LocalDate;
 import java.time.LocalDateTime;
@@ -29,6 +19,15 @@ import java.util.Map;
 import java.util.Optional;
 import java.util.Set;
 import java.util.stream.Collectors;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.boot.context.event.ApplicationReadyEvent;
+import org.springframework.context.event.EventListener;
+import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
+import tools.jackson.core.JacksonException;
+import tools.jackson.databind.ObjectMapper;
 
 /** Stores new Fed press releases with their classification and raises text alerts (qe-radar §5.3, §5.5). */
 @Service
@@ -36,6 +35,7 @@ public class FedTextService {
 
     /** Only documents this recent can raise an alert; older ones are history. */
     private static final int ALERT_WINDOW_DAYS = 30;
+
     private static final int MAX_DETAIL = 2000;
     private static final String CLASSIFIER_VERSION_KEY = "fedtext_classifier_version";
     private static final Logger log = LoggerFactory.getLogger(FedTextService.class);
@@ -65,8 +65,13 @@ public class FedTextService {
     private final Clock clock;
 
     @Autowired
-    public FedTextService(FedTextClient client, FedTextEventRepository repo, QeRadarAlertRepository alertRepo,
-                          QeRadarStateRepository stateRepo, ObjectMapper mapper, Clock clock) {
+    public FedTextService(
+            FedTextClient client,
+            FedTextEventRepository repo,
+            QeRadarAlertRepository alertRepo,
+            QeRadarStateRepository stateRepo,
+            ObjectMapper mapper,
+            Clock clock) {
         this.client = client;
         this.repo = repo;
         this.alertRepo = alertRepo;
@@ -94,7 +99,12 @@ public class FedTextService {
             FedTextClassifier.Result result = FedTextClassifier.classify(row.getBody());
             String categories = String.join(",", result.categories());
             if (!categories.equals(row.getCategories())) {
-                log.info("Fed text {} ({}) re-classified: [{}] -> [{}]", row.getId(), row.getDocDate(), row.getCategories(), categories);
+                log.info(
+                        "Fed text {} ({}) re-classified: [{}] -> [{}]",
+                        row.getId(),
+                        row.getDocDate(),
+                        row.getCategories(),
+                        categories);
                 changed++;
             }
             row.setCategories(categories);
@@ -147,8 +157,10 @@ public class FedTextService {
         FedTextClassifier.DirectiveChanges changes = null;
         if (doc.docType() == FedDocType.IMPL_NOTE) {
             directive = FedTextClassifier.extractDirective(doc.body());
-            String previous = repo.findFirstByDocTypeAndDocDateBeforeOrderByDocDateDescIdDesc(FedDocType.IMPL_NOTE.name(), doc.docDate())
-                    .map(FedTextEvent::getDirective).orElse(null);
+            String previous = repo.findFirstByDocTypeAndDocDateBeforeOrderByDocDateDescIdDesc(
+                            FedDocType.IMPL_NOTE.name(), doc.docDate())
+                    .map(FedTextEvent::getDirective)
+                    .orElse(null);
             changes = FedTextClassifier.directiveChanges(previous, directive);
         }
 
@@ -167,17 +179,24 @@ public class FedTextService {
         row.setFetchedAt(LocalDateTime.now(clock));
         repo.save(row);
 
-        if (alertsEnabled && doc.docType() != FedDocType.MINUTES && !doc.docDate().isBefore(today.minusDays(ALERT_WINDOW_DAYS))) {
+        if (alertsEnabled
+                && doc.docType() != FedDocType.MINUTES
+                && !doc.docDate().isBefore(today.minusDays(ALERT_WINDOW_DAYS))) {
             boolean notable = result.categories().stream().anyMatch(FedTextClassifier.ALERT_CATEGORIES::contains);
             if (notable || changes != null) alertRepo.save(textAlert(doc, result, changes));
         }
     }
 
-    private QeRadarAlert textAlert(FedDocument doc, FedTextClassifier.Result result, FedTextClassifier.DirectiveChanges changes) {
-        String labels = result.categories().stream().map(c -> CATEGORY_LABELS.getOrDefault(c, c)).collect(Collectors.joining("、"));
+    private QeRadarAlert textAlert(
+            FedDocument doc, FedTextClassifier.Result result, FedTextClassifier.DirectiveChanges changes) {
+        String labels = result.categories().stream()
+                .map(c -> CATEGORY_LABELS.getOrDefault(c, c))
+                .collect(Collectors.joining("、"));
         StringBuilder detail = new StringBuilder();
         if (!labels.isEmpty()) detail.append("命中：").append(labels).append('\n');
-        result.hits().stream().filter(h -> FedTextClassifier.ALERT_CATEGORIES.contains(h.category())).limit(3)
+        result.hits().stream()
+                .filter(h -> FedTextClassifier.ALERT_CATEGORIES.contains(h.category()))
+                .limit(3)
                 .forEach(h -> detail.append("· ").append(h.sentence()).append('\n'));
         if (changes != null) {
             changes.added().forEach(s -> detail.append("+ 新增指令：").append(s).append('\n'));

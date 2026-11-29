@@ -27,8 +27,17 @@ interface IdeaReadModalProps {
 /** Shared read view for an idea; interactivity is opt-in via props so it can render
  *  read-only (archive center) or interactive (idea module read mode). */
 export function IdeaReadModal({
-  idea, attachments, comments, onClose, onRate, onEdit, headerExtra,
-  readOnly = false, onAddComment, onUpdateComment, onDeleteComment,
+  idea,
+  attachments,
+  comments,
+  onClose,
+  onRate,
+  onEdit,
+  headerExtra,
+  readOnly = false,
+  onAddComment,
+  onUpdateComment,
+  onDeleteComment,
 }: Readonly<IdeaReadModalProps>) {
   const [newComment, setNewComment] = useState('');
   const [submitting, setSubmitting] = useState(false);
@@ -111,8 +120,18 @@ export function IdeaReadModal({
                       autoFocus
                     />
                     <div className={styles.commentEditActions}>
-                      <button className="small-btn" onClick={() => submitEdit(comment.id)}>保存</button>
-                      <button className="small-btn" onClick={() => { setEditingId(null); setEditingContent(''); }}>取消</button>
+                      <button className="small-btn" onClick={() => submitEdit(comment.id)}>
+                        保存
+                      </button>
+                      <button
+                        className="small-btn"
+                        onClick={() => {
+                          setEditingId(null);
+                          setEditingContent('');
+                        }}
+                      >
+                        取消
+                      </button>
                     </div>
                   </div>
                 ) : (
@@ -129,15 +148,22 @@ export function IdeaReadModal({
                             <button
                               className={styles.commentActionBtn}
                               title="编辑"
-                              onClick={() => { setEditingId(comment.id); setEditingContent(comment.content); }}
-                            >✎</button>
+                              onClick={() => {
+                                setEditingId(comment.id);
+                                setEditingContent(comment.content);
+                              }}
+                            >
+                              ✎
+                            </button>
                           )}
                           {onDeleteComment && (
                             <button
                               className={`${styles.commentActionBtn} danger`}
                               title="删除"
                               onClick={() => onDeleteComment(comment.id)}
-                            >✕</button>
+                            >
+                              ✕
+                            </button>
                           )}
                         </div>
                       )}
@@ -180,12 +206,14 @@ export function IdeaReadModal({
       categoryTag={idea.categoryName ? <span className={docList.globalSectorTag}>{idea.categoryName}</span> : undefined}
       rating={idea.rating}
       onRate={onRate}
-      metaTags={<>
-        {idea.subCategory && <span className={docList.researchMetaTag}>{idea.subCategory}</span>}
-        {idea.createdAt && (
-          <span className={docList.researchMetaDate}>{new Date(idea.createdAt).toLocaleDateString('zh-CN')}</span>
-        )}
-      </>}
+      metaTags={
+        <>
+          {idea.subCategory && <span className={docList.researchMetaTag}>{idea.subCategory}</span>}
+          {idea.createdAt && (
+            <span className={docList.researchMetaDate}>{new Date(idea.createdAt).toLocaleDateString('zh-CN')}</span>
+          )}
+        </>
+      }
       content={idea.content || ''}
       onExportPdf={handleExportPdf}
       onEdit={onEdit}

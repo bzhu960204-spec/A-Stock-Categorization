@@ -1,5 +1,12 @@
 package com.stockcard.service.liquidity;
 
+import static org.assertj.core.api.Assertions.assertThat;
+import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.ArgumentMatchers.anyCollection;
+import static org.mockito.ArgumentMatchers.anyString;
+import static org.mockito.Mockito.mock;
+import static org.mockito.Mockito.when;
+
 import com.stockcard.entity.LiquidityObservation;
 import com.stockcard.repository.LiquidityManualSeriesRepository;
 import com.stockcard.repository.LiquidityObservationRepository;
@@ -7,9 +14,6 @@ import com.stockcard.service.AppConfigService;
 import com.stockcard.service.common.Freshness;
 import com.stockcard.service.liquidity.LiquidityDashboardService.Card;
 import com.stockcard.service.liquidity.LiquidityDashboardService.Dashboard;
-import org.junit.jupiter.api.BeforeEach;
-import org.junit.jupiter.api.Test;
-
 import java.time.Clock;
 import java.time.Instant;
 import java.time.LocalDate;
@@ -17,13 +21,8 @@ import java.time.ZoneOffset;
 import java.util.ArrayList;
 import java.util.Collection;
 import java.util.List;
-
-import static org.assertj.core.api.Assertions.assertThat;
-import static org.mockito.ArgumentMatchers.any;
-import static org.mockito.ArgumentMatchers.anyCollection;
-import static org.mockito.ArgumentMatchers.anyString;
-import static org.mockito.Mockito.mock;
-import static org.mockito.Mockito.when;
+import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.Test;
 
 /** The overview on top of the real derived-series maths, with the observations held in memory. */
 class LiquidityDashboardServiceTest {
@@ -44,13 +43,16 @@ class LiquidityDashboardServiceTest {
         when(obsRepo.findBySeriesCodeInAndObsDateBetweenOrderBySeriesCodeAscObsDateAsc(anyCollection(), any(), any()))
                 .thenAnswer(inv -> select(inv.getArgument(0), inv.getArgument(1), inv.getArgument(2)));
         when(obsRepo.findBySeriesCodeAndObsDateBetweenOrderByObsDateAsc(anyString(), any(), any()))
-                .thenAnswer(inv -> select(List.of((String) inv.getArgument(0)), inv.getArgument(1), inv.getArgument(2)));
+                .thenAnswer(
+                        inv -> select(List.of((String) inv.getArgument(0)), inv.getArgument(1), inv.getArgument(2)));
     }
 
     private List<LiquidityObservation> select(Collection<String> codes, LocalDate from, LocalDate to) {
-        return stored.stream().filter(o -> codes.contains(o.getSeriesCode()))
+        return stored.stream()
+                .filter(o -> codes.contains(o.getSeriesCode()))
                 .filter(o -> !o.getObsDate().isBefore(from) && !o.getObsDate().isAfter(to))
-                .sorted(java.util.Comparator.comparing(LiquidityObservation::getSeriesCode).thenComparing(LiquidityObservation::getObsDate))
+                .sorted(java.util.Comparator.comparing(LiquidityObservation::getSeriesCode)
+                        .thenComparing(LiquidityObservation::getObsDate))
                 .toList();
     }
 
@@ -140,18 +142,30 @@ class LiquidityDashboardServiceTest {
 
     @Test
     void freshnessFlagsAnOverdueRawSeries() {
-        when(obsRepo.maxObsDateByCode()).thenReturn(List.of(
-                new Object[]{"SOFR", LocalDate.of(2026, 11, 10)}, new Object[]{"FED_ASSETS", LocalDate.of(2026, 11, 18)}));
+        when(obsRepo.maxObsDateByCode())
+                .thenReturn(List.of(
+                        new Object[] {"SOFR", LocalDate.of(2026, 11, 10)},
+                        new Object[] {"FED_ASSETS", LocalDate.of(2026, 11, 18)}));
         LiquidityCalcService calc = new LiquidityCalcService(obsRepo, mock(LiquidityManualSeriesRepository.class));
 
-        List<Freshness.Row> rows = new LiquidityDashboardService(calc, thresholds, manual, sync, obsRepo, config, CLOCK).freshness();
+        List<Freshness.Row> rows =
+                new LiquidityDashboardService(calc, thresholds, manual, sync, obsRepo, config, CLOCK).freshness();
 
-        assertThat(rows).filteredOn(r -> r.code().equals("SOFR")).singleElement()
+        assertThat(rows)
+                .filteredOn(r -> r.code().equals("SOFR"))
+                .singleElement()
                 .satisfies(r -> assertThat(r.status()).isEqualTo(Freshness.Status.STALE));
-        assertThat(rows).filteredOn(r -> r.code().equals("FED_ASSETS")).singleElement()
+        assertThat(rows)
+                .filteredOn(r -> r.code().equals("FED_ASSETS"))
+                .singleElement()
                 .satisfies(r -> assertThat(r.status()).isEqualTo(Freshness.Status.OK));
-        assertThat(rows).filteredOn(r -> r.code().equals("TGA_WED")).singleElement()
+        assertThat(rows)
+                .filteredOn(r -> r.code().equals("TGA_WED"))
+                .singleElement()
                 .satisfies(r -> assertThat(r.status()).isEqualTo(Freshness.Status.NO_DATA));
-        assertThat(rows).noneMatch(r -> LiquiditySeries.find(r.code()).map(LiquiditySeries::isDerived).orElse(false));
+        assertThat(rows)
+                .noneMatch(r -> LiquiditySeries.find(r.code())
+                        .map(LiquiditySeries::isDerived)
+                        .orElse(false));
     }
 }

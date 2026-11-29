@@ -38,7 +38,11 @@
   box-shadow: none;
 }
 
-.header-left { display: flex; align-items: center; gap: 12px; }
+.header-left {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
 
 .app-title {
   font-family: 'JetBrains Mono', 'Courier New', monospace;
@@ -53,7 +57,11 @@
   background-clip: unset !important;
 }
 
-.header-right { display: flex; gap: 6px; align-items: center; }
+.header-right {
+  display: flex;
+  gap: 6px;
+  align-items: center;
+}
 
 .icon-btn {
   padding: 3px 12px;
@@ -71,7 +79,11 @@
   transition: all 0.12s;
 }
 
-.icon-btn:hover { background: var(--accent-dim); border-color: var(--accent); color: var(--accent); }
+.icon-btn:hover {
+  background: var(--accent-dim);
+  border-color: var(--accent);
+  color: var(--accent);
+}
 
 /* ===== Layout ===== */
 
@@ -85,7 +97,8 @@
 }
 
 .small-btn {
-  width: 20px; height: 20px;
+  width: 20px;
+  height: 20px;
   border: 1px solid var(--border-bright);
   border-radius: 2px;
   background: transparent;
@@ -100,7 +113,10 @@
   line-height: 1;
 }
 
-.small-btn:hover { background: var(--accent-dim); border-color: var(--accent); }
+.small-btn:hover {
+  background: var(--accent-dim);
+  border-color: var(--accent);
+}
 
 .chip-edit-btn {
   width: 24px;
@@ -112,7 +128,10 @@
   font-size: 0.8rem;
   cursor: pointer;
   opacity: 0;
-  transition: opacity 0.1s, color 0.1s, background 0.1s;
+  transition:
+    opacity 0.1s,
+    color 0.1s,
+    background 0.1s;
   flex-shrink: 0;
   display: flex;
   align-items: center;
@@ -142,7 +161,10 @@
   white-space: nowrap;
 }
 
-.confirm-btn:hover { background: var(--accent); color: #fff; }
+.confirm-btn:hover {
+  background: var(--accent);
+  color: #fff;
+}
 
 .star-rating-inline {
   display: inline-flex;
@@ -154,7 +176,9 @@
   font-size: 1rem;
   line-height: 1;
   color: var(--star-empty);
-  transition: color 0.15s, transform 0.1s;
+  transition:
+    color 0.15s,
+    transform 0.1s;
   user-select: none;
 }
 
@@ -208,7 +232,7 @@
   animation: slideUp 0.18s ease;
   backdrop-filter: none !important;
   -webkit-backdrop-filter: none !important;
-  box-shadow: 0 24px 64px rgba(0,0,0,0.6);
+  box-shadow: 0 24px 64px rgba(0, 0, 0, 0.6);
 }
 
 .glass-modal h2 {
@@ -241,7 +265,10 @@
   font-size: 0.72rem;
   font-weight: 600;
   cursor: pointer;
-  transition: background 0.12s, color 0.12s, border-color 0.12s;
+  transition:
+    background 0.12s,
+    color 0.12s,
+    border-color 0.12s;
 }
 
 .doc-category-pill.active,
@@ -290,7 +317,8 @@
   margin-top: 16px;
 }
 
-.cancel-btn, .confirm-btn {
+.cancel-btn,
+.confirm-btn {
   padding: 6px 18px;
   border-radius: 2px;
   font-family: 'JetBrains Mono', monospace;
@@ -308,7 +336,10 @@
   color: var(--text-secondary);
 }
 
-.cancel-btn:hover { color: var(--text-primary); background: var(--hover-bg); }
+.cancel-btn:hover {
+  color: var(--text-primary);
+  background: var(--hover-bg);
+}
 
 .confirm-btn {
   border: 1px solid var(--accent);
@@ -316,12 +347,17 @@
   color: var(--accent);
 }
 
-.confirm-btn:hover { background: var(--accent); color: #000; }
+.confirm-btn:hover {
+  background: var(--accent);
+  color: #000;
+}
 
 /* Responsive */
 
 @media (max-width: 768px) {
-  .main-layout { flex-direction: column; }
+  .main-layout {
+    flex-direction: column;
+  }
 }
 
 /* Doc / report modal header and body (docs components + stock document center) */
@@ -416,7 +452,10 @@
   font-size: 0.8rem;
   cursor: pointer;
   font-family: inherit;
-  transition: background 0.12s, border-color 0.12s, color 0.12s;
+  transition:
+    background 0.12s,
+    border-color 0.12s,
+    color 0.12s;
   white-space: nowrap;
 }
 
@@ -426,7 +465,10 @@
   color: #fff;
 }
 
-.cal-btn-primary:hover { background: var(--accent-hover); border-color: var(--accent-hover); }
+.cal-btn-primary:hover {
+  background: var(--accent-hover);
+  border-color: var(--accent-hover);
+}
 
 .cal-btn-ghost {
   background: transparent;
@@ -434,7 +476,11 @@
   color: var(--text-secondary);
 }
 
-.cal-btn-ghost:hover { border-color: var(--border-bright); background: var(--hover-bg); color: var(--text-primary); }
+.cal-btn-ghost:hover {
+  border-color: var(--border-bright);
+  background: var(--hover-bg);
+  color: var(--text-primary);
+}
 
 .cal-btn-danger {
   background: var(--danger);
@@ -442,9 +488,14 @@
   color: #fff;
 }
 
-.cal-btn-danger:hover { opacity: 0.88; }
+.cal-btn-danger:hover {
+  opacity: 0.88;
+}
 
-.cal-btn-sm { padding: 3px 10px; font-size: 0.74rem; }
+.cal-btn-sm {
+  padding: 3px 10px;
+  font-size: 0.74rem;
+}
 
 .cal-modal-close {
   background: transparent;
@@ -457,7 +508,9 @@
   transition: color 0.12s;
 }
 
-.cal-modal-close:hover { color: var(--text-primary); }
+.cal-modal-close:hover {
+  color: var(--text-primary);
+}
 
 /* Error banner in forms (calendar JSON import, tech cycle phase form) */
 

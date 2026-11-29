@@ -1,11 +1,10 @@
 package com.stockcard.repository;
 
 import com.stockcard.entity.FetchLogBase;
-import org.springframework.data.jpa.repository.JpaRepository;
-import org.springframework.data.repository.NoRepositoryBean;
-
 import java.util.List;
 import java.util.Optional;
+import org.springframework.data.jpa.repository.JpaRepository;
+import org.springframework.data.repository.NoRepositoryBean;
 
 /** What the shared sync framework needs from either monitor's fetch-log table. */
 @NoRepositoryBean

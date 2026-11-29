@@ -1,10 +1,5 @@
 package com.stockcard.service.common;
 
-import org.springframework.jdbc.core.BatchPreparedStatementSetter;
-import org.springframework.jdbc.core.JdbcTemplate;
-import org.springframework.transaction.PlatformTransactionManager;
-import org.springframework.transaction.support.TransactionTemplate;
-
 import java.sql.Date;
 import java.sql.PreparedStatement;
 import java.sql.SQLException;
@@ -16,6 +11,10 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
 import java.util.function.Function;
+import org.springframework.jdbc.core.BatchPreparedStatementSetter;
+import org.springframework.jdbc.core.JdbcTemplate;
+import org.springframework.transaction.PlatformTransactionManager;
+import org.springframework.transaction.support.TransactionTemplate;
 
 /**
  * Upserts a source's observations (V-B1's "ObservationWriter"). A FULL back-fill is tens of thousands of rows, so they are written in
@@ -35,14 +34,17 @@ public class ObservationWriter {
     private final Clock clock;
 
     /** {@code table} is a constant from code; it must have (series_code, obs_date, obs_value, source, fetched_at[, estimate]). */
-    public ObservationWriter(JdbcTemplate jdbc, PlatformTransactionManager txManager, String table, boolean withEstimate, Clock clock) {
+    public ObservationWriter(
+            JdbcTemplate jdbc, PlatformTransactionManager txManager, String table, boolean withEstimate, Clock clock) {
         this.jdbc = jdbc;
         this.tx = new TransactionTemplate(txManager);
         this.withEstimate = withEstimate;
         this.clock = clock;
         this.sql = withEstimate
-                ? "MERGE INTO " + table + " (series_code, obs_date, obs_value, source, estimate, fetched_at) KEY (series_code, obs_date) VALUES (?, ?, ?, ?, ?, ?)"
-                : "MERGE INTO " + table + " (series_code, obs_date, obs_value, source, fetched_at) KEY (series_code, obs_date) VALUES (?, ?, ?, ?, ?)";
+                ? "MERGE INTO " + table
+                        + " (series_code, obs_date, obs_value, source, estimate, fetched_at) KEY (series_code, obs_date) VALUES (?, ?, ?, ?, ?, ?)"
+                : "MERGE INTO " + table
+                        + " (series_code, obs_date, obs_value, source, fetched_at) KEY (series_code, obs_date) VALUES (?, ?, ?, ?, ?)";
     }
 
     /** Writes every point of every series (dropping undated or non-finite ones); returns the number of rows written. */
@@ -53,9 +55,10 @@ public class ObservationWriter {
             for (P p : points) {
                 Obs o = toObs.apply(p);
                 if (o.date() == null || !Double.isFinite(o.value())) continue;
-                rows.add(withEstimate
-                        ? new Object[]{code, Date.valueOf(o.date()), o.value(), source, o.estimate(), now}
-                        : new Object[]{code, Date.valueOf(o.date()), o.value(), source, now});
+                rows.add(
+                        withEstimate
+                                ? new Object[] {code, Date.valueOf(o.date()), o.value(), source, o.estimate(), now}
+                                : new Object[] {code, Date.valueOf(o.date()), o.value(), source, now});
             }
         });
         for (int i = 0; i < rows.size(); i += CHUNK) {

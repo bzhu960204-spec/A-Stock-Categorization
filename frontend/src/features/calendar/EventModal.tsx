@@ -15,8 +15,8 @@ export function EventModal({ title, initial, onSave, onCancel }: Readonly<EventM
   const confirmDiscard = useConfirmDiscard(onCancel);
   const [form, setForm] = useState<EventFormData>(initial);
 
-  const set = (key: keyof EventFormData) =>
-    (e: ChangeEvent<HTMLInputElement | HTMLTextAreaElement | HTMLSelectElement>) =>
+  const set =
+    (key: keyof EventFormData) => (e: ChangeEvent<HTMLInputElement | HTMLTextAreaElement | HTMLSelectElement>) =>
       setForm(f => ({ ...f, [key]: e.target.value }));
 
   const handleSubmit = (e: FormEvent) => {
@@ -30,7 +30,9 @@ export function EventModal({ title, initial, onSave, onCancel }: Readonly<EventM
       <div className={styles.modal} onClick={e => e.stopPropagation()}>
         <div className={styles.modalHeader}>
           <span>{title}</span>
-          <button className="cal-modal-close" onClick={onCancel}>✕</button>
+          <button className="cal-modal-close" onClick={onCancel}>
+            ✕
+          </button>
         </div>
         <form className={styles.modalForm} onSubmit={handleSubmit}>
           <label>
@@ -48,7 +50,10 @@ export function EventModal({ title, initial, onSave, onCancel }: Readonly<EventM
             </label>
             <label>
               <span>重要程度</span>
-              <select value={form.importance} onChange={e => setForm(f => ({ ...f, importance: e.target.value as Importance }))}>
+              <select
+                value={form.importance}
+                onChange={e => setForm(f => ({ ...f, importance: e.target.value as Importance }))}
+              >
                 <option value="HIGH">重要</option>
                 <option value="MEDIUM">一般</option>
                 <option value="LOW">参考</option>
@@ -60,8 +65,12 @@ export function EventModal({ title, initial, onSave, onCancel }: Readonly<EventM
             <textarea value={form.description} onChange={set('description')} placeholder="可选：详细说明" rows={4} />
           </label>
           <div className={styles.modalActions}>
-            <button type="button" className="cal-btn cal-btn-ghost" onClick={onCancel}>取消</button>
-            <button type="submit" className="cal-btn cal-btn-primary">保存</button>
+            <button type="button" className="cal-btn cal-btn-ghost" onClick={onCancel}>
+              取消
+            </button>
+            <button type="submit" className="cal-btn cal-btn-primary">
+              保存
+            </button>
           </div>
         </form>
       </div>

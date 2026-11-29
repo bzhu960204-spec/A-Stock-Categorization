@@ -7,9 +7,18 @@ const catalog = new Map<string, CustomCatalogEntry>([
   ['TGA', { code: 'TGA', name: 'TGA', unit: 'bn' }],
 ]);
 const data: Record<string, [string, number][]> = {
-  SOFR_P99: [['2026-11-18', 4], ['2026-11-19', 5]],
-  SOFR99_IORB: [['2026-11-18', -2], ['2026-11-19', 8]],
-  TGA: [['2026-11-18', 800], ['2026-11-19', 900]],
+  SOFR_P99: [
+    ['2026-11-18', 4],
+    ['2026-11-19', 5],
+  ],
+  SOFR99_IORB: [
+    ['2026-11-18', -2],
+    ['2026-11-19', 8],
+  ],
+  TGA: [
+    ['2026-11-18', 800],
+    ['2026-11-19', 900],
+  ],
 };
 
 describe('buildCustomChart', () => {
@@ -21,23 +30,48 @@ describe('buildCustomChart', () => {
 
   it('puts any number of units on one axis in z-score mode', () => {
     const chart = buildCustomChart(['SOFR_P99', 'SOFR99_IORB', 'TGA'], data, catalog, 'z')!;
-    expect(chart.series.map(s => [s.unit, s.axis])).toEqual([['σ', 0], ['σ', 0], ['σ', 0]]);
+    expect(chart.series.map(s => [s.unit, s.axis])).toEqual([
+      ['σ', 0],
+      ['σ', 0],
+      ['σ', 0],
+    ]);
     expect(chart.skipped).toEqual([]);
   });
 
   it('skips series whose first value is not positive in % change mode', () => {
     const chart = buildCustomChart(['SOFR_P99', 'SOFR99_IORB', 'TGA'], data, catalog, 'pct')!;
     expect(chart.series.map(s => s.key)).toEqual(['SOFR_P99', 'TGA']);
-    expect(chart.series[0].points).toEqual([['2026-11-18', 0], ['2026-11-19', 25]]);
+    expect(chart.series[0].points).toEqual([
+      ['2026-11-18', 0],
+      ['2026-11-19', 25],
+    ]);
     expect(chart.skipped).toEqual(['SOFR99_IORB']);
   });
 });
 
 describe('transforms', () => {
   it('z-scores with the sample standard deviation and gives up on a flat series', () => {
-    expect(zScore([['a', 1], ['b', 3]])).toEqual([['a', -0.707], ['b', 0.707]]);
-    expect(zScore([['a', 2], ['b', 2]])).toBeNull();
-    expect(pctFromStart([['a', 0], ['b', 1]])).toBeNull();
+    expect(
+      zScore([
+        ['a', 1],
+        ['b', 3],
+      ]),
+    ).toEqual([
+      ['a', -0.707],
+      ['b', 0.707],
+    ]);
+    expect(
+      zScore([
+        ['a', 2],
+        ['b', 2],
+      ]),
+    ).toBeNull();
+    expect(
+      pctFromStart([
+        ['a', 0],
+        ['b', 1],
+      ]),
+    ).toBeNull();
   });
 
   it('only flags a unit that would become the third one', () => {

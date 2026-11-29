@@ -21,8 +21,18 @@ interface DocRowProps {
 
 /** Shared list-row card used by the research / idea / trade document modules. */
 export default function DocRow({
-  tags, title, preview, rating, onRate, date, actions,
-  onClick, draggable, dragging, onDragStart, onDragEnd,
+  tags,
+  title,
+  preview,
+  rating,
+  onRate,
+  date,
+  actions,
+  onClick,
+  draggable,
+  dragging,
+  onDragStart,
+  onDragEnd,
 }: Readonly<DocRowProps>) {
   return (
     <div
@@ -37,9 +47,7 @@ export default function DocRow({
           {tags}
           <span className={docList.rowTitle}>{title}</span>
         </div>
-        {preview != null && preview !== '' && (
-          <span className={docList.rowPreview}>{preview}</span>
-        )}
+        {preview != null && preview !== '' && <span className={docList.rowPreview}>{preview}</span>}
       </div>
       <div className={docList.rowRight}>
         <div className={docList.rowStars} onClick={onRate ? e => e.stopPropagation() : undefined}>

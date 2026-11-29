@@ -16,11 +16,24 @@ public record Freshness(int lagDays, Integer maxLagDays, boolean stale) {
     }
 
     /** One row of the settings page's freshness table: a stored series, its newest date and whether that is overdue. */
-    public record Row(String code, String name, String source, String frequency, LocalDate latestDate, Integer lagDays,
-                      Integer maxLagDays, Status status) {
+    public record Row(
+            String code,
+            String name,
+            String source,
+            String frequency,
+            LocalDate latestDate,
+            Integer lagDays,
+            Integer maxLagDays,
+            Status status) {
 
-        public static Row of(String code, String name, String source, String frequency, LocalDate latest, LocalDate today,
-                             Integer maxLagDays) {
+        public static Row of(
+                String code,
+                String name,
+                String source,
+                String frequency,
+                LocalDate latest,
+                LocalDate today,
+                Integer maxLagDays) {
             if (latest == null) return new Row(code, name, source, frequency, null, null, maxLagDays, Status.NO_DATA);
             Freshness f = Freshness.of(latest, today, maxLagDays);
             Status status = maxLagDays == null ? Status.IRREGULAR : f.stale() ? Status.STALE : Status.OK;
@@ -28,5 +41,10 @@ public record Freshness(int lagDays, Integer maxLagDays, boolean stale) {
         }
     }
 
-    public enum Status { OK, STALE, NO_DATA, IRREGULAR }
+    public enum Status {
+        OK,
+        STALE,
+        NO_DATA,
+        IRREGULAR
+    }
 }

@@ -28,7 +28,9 @@ describe('replaceDataImages', () => {
     );
     expect(upload).toHaveBeenCalledTimes(1);
     expect(failed).toBe(0);
-    expect(html).toBe('<p>a</p><img src="/api/images/7" width="200"><img src="/api/images/7"><img src="/api/images/1">');
+    expect(html).toBe(
+      '<p>a</p><img src="/api/images/7" width="200"><img src="/api/images/7"><img src="/api/images/1">',
+    );
   });
 
   it('keeps the data URL and reports failures when an upload fails', async () => {

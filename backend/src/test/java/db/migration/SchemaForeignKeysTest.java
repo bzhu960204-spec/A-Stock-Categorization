@@ -1,7 +1,6 @@
 package db.migration;
 
-import org.flywaydb.core.Flyway;
-import org.junit.jupiter.api.Test;
+import static org.assertj.core.api.Assertions.assertThat;
 
 import java.sql.Connection;
 import java.sql.DriverManager;
@@ -10,8 +9,8 @@ import java.sql.Statement;
 import java.util.Map;
 import java.util.Set;
 import java.util.TreeSet;
-
-import static org.assertj.core.api.Assertions.assertThat;
+import org.flywaydb.core.Flyway;
+import org.junit.jupiter.api.Test;
 
 /**
  * Guard for D4: a column that points at another row ({@code *_ID}) must be a foreign key, so deleting the parent
@@ -30,11 +29,16 @@ class SchemaForeignKeysTest {
 
     @Test
     void everyRowReferenceIsAForeignKey() throws Exception {
-        Flyway.configure().dataSource(URL, "sa", "").locations("classpath:db/migration").load().migrate();
+        Flyway.configure()
+                .dataSource(URL, "sa", "")
+                .locations("classpath:db/migration")
+                .load()
+                .migrate();
 
         Set<String> references = new TreeSet<>();
         Set<String> foreignKeys = new TreeSet<>();
-        try (Connection c = DriverManager.getConnection(URL, "sa", ""); Statement st = c.createStatement()) {
+        try (Connection c = DriverManager.getConnection(URL, "sa", "");
+                Statement st = c.createStatement()) {
             try (ResultSet rs = st.executeQuery("SELECT TABLE_NAME, COLUMN_NAME FROM INFORMATION_SCHEMA.COLUMNS "
                     + "WHERE TABLE_SCHEMA = 'PUBLIC' AND COLUMN_NAME LIKE '%\\_ID' ESCAPE '\\' "
                     + "AND TABLE_NAME <> 'flyway_schema_history'")) {
@@ -53,8 +57,11 @@ class SchemaForeignKeysTest {
         missing.removeAll(foreignKeys);
         missing.removeAll(NO_FOREIGN_KEY.keySet());
         assertThat(missing)
-                .as("add a foreign key (usually ON DELETE CASCADE) in a new migration, or list the column in NO_FOREIGN_KEY")
+                .as(
+                        "add a foreign key (usually ON DELETE CASCADE) in a new migration, or list the column in NO_FOREIGN_KEY")
                 .isEmpty();
-        assertThat(foreignKeys).as("allow-listed columns must really lack a foreign key").doesNotContainAnyElementsOf(NO_FOREIGN_KEY.keySet());
+        assertThat(foreignKeys)
+                .as("allow-listed columns must really lack a foreign key")
+                .doesNotContainAnyElementsOf(NO_FOREIGN_KEY.keySet());
     }
 }

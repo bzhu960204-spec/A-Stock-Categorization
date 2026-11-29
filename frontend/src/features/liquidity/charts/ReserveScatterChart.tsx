@@ -67,14 +67,22 @@ export function ReserveScatterChart({ points, height = 460 }: Props) {
         },
       },
       xAxis: {
-        type: 'value', scale: true, name: '(准备金 + RRP) / 银行总资产 (%)', nameLocation: 'middle', nameGap: 26,
+        type: 'value',
+        scale: true,
+        name: '(准备金 + RRP) / 银行总资产 (%)',
+        nameLocation: 'middle',
+        nameGap: 26,
         axisLabel: { formatter: '{value}%' },
         splitLine: { show: false },
       },
       yAxis: {
-        type: 'value', name: 'TGCR − IORB (bp)', nameTextStyle: { align: 'left' }, axisLabel: { formatter: '{value}' },
+        type: 'value',
+        name: 'TGCR − IORB (bp)',
+        nameTextStyle: { align: 'left' },
+        axisLabel: { formatter: '{value}' },
         // Same visible range as the Goldman chart; a few 2018-2019 spikes above it are clipped.
-        min: Y_MIN, max: Y_MAX,
+        min: Y_MIN,
+        max: Y_MAX,
       },
       series: [
         ...SCATTER_ERAS.map((era, i) => ({
@@ -86,21 +94,27 @@ export function ReserveScatterChart({ points, height = 460 }: Props) {
           data: byEra(era.id),
           markLine: i === 0 ? { silent: true, symbol: 'none', animation: false, data: guideLines } : undefined,
         })),
-        ...(latest ? [{
-          name: '最新一周',
-          type: 'scatter' as const,
-          symbolSize: 18,
-          itemStyle: { color: palette.danger, borderColor: palette.text, borderWidth: 1 },
-          data: [{ value: [latest.ratio, latest.tgcrIorb, latest.weekEnd] }],
-          label: { show: true, formatter: latest.weekEnd, position: 'top' as const, color: palette.text },
-          markLine: previous
-            ? {
-                silent: true, animation: false, symbol: ['none', 'arrow'],
-                lineStyle: { color: palette.danger, width: 2 },
-                data: [arrow(previous, latest)],
-              }
-            : undefined,
-        }] : []),
+        ...(latest
+          ? [
+              {
+                name: '最新一周',
+                type: 'scatter' as const,
+                symbolSize: 18,
+                itemStyle: { color: palette.danger, borderColor: palette.text, borderWidth: 1 },
+                data: [{ value: [latest.ratio, latest.tgcrIorb, latest.weekEnd] }],
+                label: { show: true, formatter: latest.weekEnd, position: 'top' as const, color: palette.text },
+                markLine: previous
+                  ? {
+                      silent: true,
+                      animation: false,
+                      symbol: ['none', 'arrow'],
+                      lineStyle: { color: palette.danger, width: 2 },
+                      data: [arrow(previous, latest)],
+                    }
+                  : undefined,
+              },
+            ]
+          : []),
       ],
     };
   }, [points, palette]);

@@ -19,19 +19,15 @@ describe('tagMarkdownCards', () => {
   });
 
   it('handles a card at the very start or end of the answer', () => {
-    expect(sourceOf(tagMarkdownCards(`${IMG}<p>After text</p>`, '## Card\n\nAfter text'))).toBe(
-      '## Card',
-    );
-    expect(sourceOf(tagMarkdownCards(`<p>Before text</p>${IMG}`, 'Before text\n\n## Card'))).toBe(
-      '## Card',
-    );
+    expect(sourceOf(tagMarkdownCards(`${IMG}<p>After text</p>`, '## Card\n\nAfter text'))).toBe('## Card');
+    expect(sourceOf(tagMarkdownCards(`<p>Before text</p>${IMG}`, 'Before text\n\n## Card'))).toBe('## Card');
   });
 
   it('tags multiple cards in order', () => {
     const html = `<p>First:</p>${IMG}<p>Second:</p>${IMG}<p>End.</p>`;
     const plain = 'First:\n\nA card\n\nSecond:\n\nB card\n\nEnd.';
     const out = new DOMParser().parseFromString(tagMarkdownCards(html, plain), 'text/html');
-    const sources = Array.from(out.querySelectorAll('img')).map((img) =>
+    const sources = Array.from(out.querySelectorAll('img')).map(img =>
       decodeURIComponent(img.getAttribute('data-markdown-source') ?? ''),
     );
     expect(sources).toEqual(['A card', 'B card']);

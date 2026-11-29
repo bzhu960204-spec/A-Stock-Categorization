@@ -1,7 +1,5 @@
 package com.stockcard.service.marketvaluation;
 
-import org.springframework.stereotype.Component;
-
 import java.net.URI;
 import java.time.LocalDate;
 import java.time.format.DateTimeFormatter;
@@ -15,6 +13,7 @@ import java.util.Map;
 import java.util.Set;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
+import org.springframework.stereotype.Component;
 
 /** worldperatio.com: current PE and rolling 1/5/10/20-year mean and standard deviation per market (design §3.1.3, §4.3). */
 @Component
@@ -25,9 +24,10 @@ public class WorldPeClient implements MvSourceClient {
     private static final Pattern SCRIPT = Pattern.compile("(?is)<script.*?</script>");
     private static final Pattern STYLE = Pattern.compile("(?is)<style.*?</style>");
     private static final Pattern TAG = Pattern.compile("<[^>]*>");
-    private static final Pattern CURRENT = Pattern.compile("P/E\\) Ratio for (.+?) is ([0-9.]+) , calculated on (\\d{1,2} [A-Za-z]+ \\d{4})");
-    private static final Pattern WINDOW = Pattern.compile(
-            "(\\d+)Y Average: ([0-9.]+)\\W*1 Std Dev range: \\[([0-9.]+) , ([0-9.]+)\\]");
+    private static final Pattern CURRENT =
+            Pattern.compile("P/E\\) Ratio for (.+?) is ([0-9.]+) , calculated on (\\d{1,2} [A-Za-z]+ \\d{4})");
+    private static final Pattern WINDOW =
+            Pattern.compile("(\\d+)Y Average: ([0-9.]+)\\W*1 Std Dev range: \\[([0-9.]+) , ([0-9.]+)\\]");
     private static final double MIN_PE = 1;
     private static final double MAX_PE = 200;
 
@@ -102,8 +102,15 @@ public class WorldPeClient implements MvSourceClient {
 
     private static String toText(String html) {
         String s = STYLE.matcher(SCRIPT.matcher(html).replaceAll(" ")).replaceAll(" ");
-        s = TAG.matcher(s).replaceAll(" ").replace("&#038;", "&").replace("&amp;", "&")
-                .replace("&middot;", "·").replace("&#183;", "·").replace("&#xB7;", "·").replace("&#xb7;", "·").replace('\u00A0', ' ');
+        s = TAG.matcher(s)
+                .replaceAll(" ")
+                .replace("&#038;", "&")
+                .replace("&amp;", "&")
+                .replace("&middot;", "·")
+                .replace("&#183;", "·")
+                .replace("&#xB7;", "·")
+                .replace("&#xb7;", "·")
+                .replace('\u00A0', ' ');
         return s.replaceAll("\\s+", " ").trim();
     }
 }

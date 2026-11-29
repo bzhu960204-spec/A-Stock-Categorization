@@ -1,11 +1,10 @@
 package com.stockcard.entity;
 
 import jakarta.persistence.*;
-import lombok.Data;
-import lombok.NoArgsConstructor;
-
 import java.time.LocalDate;
 import java.time.LocalDateTime;
+import lombok.Data;
+import lombok.NoArgsConstructor;
 
 /** One observation of one series. Writes go through a batched MERGE (LiquiditySyncService); this entity is for reads. */
 @Entity

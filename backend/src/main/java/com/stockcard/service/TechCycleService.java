@@ -4,12 +4,11 @@ import com.stockcard.entity.TechCycle;
 import com.stockcard.entity.TechCyclePhase;
 import com.stockcard.repository.TechCyclePhaseRepository;
 import com.stockcard.repository.TechCycleRepository;
+import java.util.List;
+import java.util.Optional;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
-
-import java.util.List;
-import java.util.Optional;
 
 @Service
 @RequiredArgsConstructor
@@ -57,7 +56,8 @@ public class TechCycleService {
     }
 
     public Optional<TechCyclePhase> updatePhase(Long cycleId, Long phaseId, TechCyclePhase details) {
-        return techCyclePhaseRepository.findById(phaseId)
+        return techCyclePhaseRepository
+                .findById(phaseId)
                 .filter(p -> p.getTechCycleId().equals(cycleId))
                 .map(p -> {
                     p.setTitle(details.getTitle());
@@ -74,7 +74,8 @@ public class TechCycleService {
 
     /** Deletes the phase only if it belongs to the given cycle; false = not found. */
     public boolean deletePhase(Long cycleId, Long phaseId) {
-        return techCyclePhaseRepository.findById(phaseId)
+        return techCyclePhaseRepository
+                .findById(phaseId)
                 .filter(p -> p.getTechCycleId().equals(cycleId))
                 .map(p -> {
                     techCyclePhaseRepository.delete(p);

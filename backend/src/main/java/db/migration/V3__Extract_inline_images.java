@@ -1,17 +1,16 @@
 package db.migration;
 
 import com.stockcard.util.InlineImages;
-import org.flywaydb.core.api.migration.BaseJavaMigration;
-import org.flywaydb.core.api.migration.Context;
-import org.slf4j.Logger;
-import org.slf4j.LoggerFactory;
-
 import java.sql.Connection;
 import java.sql.PreparedStatement;
 import java.sql.ResultSet;
 import java.sql.Statement;
 import java.util.ArrayList;
 import java.util.List;
+import org.flywaydb.core.api.migration.BaseJavaMigration;
+import org.flywaydb.core.api.migration.Context;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 
 /**
  * One-off migration (F8): editors used to embed pasted images as base64 data URLs inside the
@@ -24,25 +23,25 @@ public class V3__Extract_inline_images extends BaseJavaMigration {
 
     /** table, text column — every rich-text column that can hold pasted images. */
     static final String[][] COLUMNS = {
-            {"stock_documents", "content"},
-            {"earnings_reports", "content"},
-            {"earnings_notes", "content"},
-            {"ideas", "content"},
-            {"idea_comments", "content"},
-            {"trades", "content"},
-            {"sector_reports", "content"},
-            {"industry_chains", "content"},
-            {"market_events", "description"},
-            {"tech_cycle_phases", "notes"},
-            {"stocks", "business"},
-            {"stocks", "competitors"},
-            {"stocks", "customers"},
-            {"stocks", "founder_ceo_holding"},
-            {"stocks", "future"},
-            {"stocks", "industry_position"},
-            {"stocks", "strengths"},
-            {"stocks", "strengths_weaknesses"},
-            {"stocks", "structural_weaknesses"},
+        {"stock_documents", "content"},
+        {"earnings_reports", "content"},
+        {"earnings_notes", "content"},
+        {"ideas", "content"},
+        {"idea_comments", "content"},
+        {"trades", "content"},
+        {"sector_reports", "content"},
+        {"industry_chains", "content"},
+        {"market_events", "description"},
+        {"tech_cycle_phases", "notes"},
+        {"stocks", "business"},
+        {"stocks", "competitors"},
+        {"stocks", "customers"},
+        {"stocks", "founder_ceo_holding"},
+        {"stocks", "future"},
+        {"stocks", "industry_position"},
+        {"stocks", "strengths"},
+        {"stocks", "strengths_weaknesses"},
+        {"stocks", "structural_weaknesses"},
     };
 
     @Override
@@ -66,17 +65,21 @@ public class V3__Extract_inline_images extends BaseJavaMigration {
                 rows += migrateColumn(conn, images, tc[0], tc[1]);
             }
             if (rows > 0) {
-                log.info("Moved {} inline image(s) out of {} row field(s) into stock_images", images.extractedCount(), rows);
+                log.info(
+                        "Moved {} inline image(s) out of {} row field(s) into stock_images",
+                        images.extractedCount(),
+                        rows);
             }
         }
     }
 
-    private static int migrateColumn(Connection conn, InlineImages images, String table, String column) throws Exception {
+    private static int migrateColumn(Connection conn, InlineImages images, String table, String column)
+            throws Exception {
         record Change(long id, String text) {}
         List<Change> changes = new ArrayList<>();
         try (PreparedStatement select = conn.prepareStatement(
-                "SELECT id, " + column + " FROM " + table + " WHERE " + column + " LIKE '%data:image/%'");
-             ResultSet rs = select.executeQuery()) {
+                        "SELECT id, " + column + " FROM " + table + " WHERE " + column + " LIKE '%data:image/%'");
+                ResultSet rs = select.executeQuery()) {
             while (rs.next()) {
                 String original = rs.getString(2);
                 String replaced = images.replaceAll(original);
@@ -84,8 +87,8 @@ public class V3__Extract_inline_images extends BaseJavaMigration {
             }
         }
         if (changes.isEmpty()) return 0;
-        try (PreparedStatement update = conn.prepareStatement(
-                "UPDATE " + table + " SET " + column + " = ? WHERE id = ?")) {
+        try (PreparedStatement update =
+                conn.prepareStatement("UPDATE " + table + " SET " + column + " = ? WHERE id = ?")) {
             for (Change c : changes) {
                 update.setString(1, c.text());
                 update.setLong(2, c.id());

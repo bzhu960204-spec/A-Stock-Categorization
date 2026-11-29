@@ -1,21 +1,21 @@
 package com.stockcard.service.net;
 
+import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatThrownBy;
+
 import com.stockcard.repository.AppSettingRepository;
+import java.net.InetSocketAddress;
+import java.net.Proxy;
+import java.util.List;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.data.jpa.test.autoconfigure.DataJpaTest;
 
-import java.net.InetSocketAddress;
-import java.net.Proxy;
-import java.util.List;
-
-import static org.assertj.core.api.Assertions.assertThat;
-import static org.assertj.core.api.Assertions.assertThatThrownBy;
-
 @DataJpaTest
 class ProxySettingsServiceTest {
 
-    @Autowired AppSettingRepository settingRepo;
+    @Autowired
+    AppSettingRepository settingRepo;
 
     private static int port(Proxy p) {
         return ((InetSocketAddress) p.address()).getPort();
@@ -37,8 +37,10 @@ class ProxySettingsServiceTest {
 
         service.save(false, "127.0.0.1:7890", List.of("YAHOO"));
         assertThat(service.proxyFor("query1.finance.yahoo.com")).isEqualTo(Proxy.NO_PROXY); // switched off, routes kept
-        assertThat(service.settings().targets()).filteredOn(ProxySettingsService.TargetView::viaProxy)
-                .extracting(ProxySettingsService.TargetView::id).containsExactly("YAHOO");
+        assertThat(service.settings().targets())
+                .filteredOn(ProxySettingsService.TargetView::viaProxy)
+                .extracting(ProxySettingsService.TargetView::id)
+                .containsExactly("YAHOO");
     }
 
     @Test
@@ -56,8 +58,10 @@ class ProxySettingsServiceTest {
 
         assertThatThrownBy(() -> service.save(true, "", List.of())).hasMessageContaining("代理地址");
         assertThatThrownBy(() -> service.save(true, "127.0.0.1", List.of())).hasMessageContaining("host:port");
-        assertThatThrownBy(() -> service.save(true, "127.0.0.1:70000", List.of())).hasMessageContaining("端口");
-        assertThatThrownBy(() -> service.save(true, "127.0.0.1:7890", List.of("NOPE"))).hasMessageContaining("NOPE");
+        assertThatThrownBy(() -> service.save(true, "127.0.0.1:70000", List.of()))
+                .hasMessageContaining("端口");
+        assertThatThrownBy(() -> service.save(true, "127.0.0.1:7890", List.of("NOPE")))
+                .hasMessageContaining("NOPE");
     }
 
     @Test

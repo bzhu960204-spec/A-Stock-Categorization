@@ -1,21 +1,5 @@
 package com.stockcard.service.liquidity.qe;
 
-import tools.jackson.databind.ObjectMapper;
-import com.stockcard.entity.FedTextEvent;
-import com.stockcard.entity.QeRadarAlert;
-import com.stockcard.repository.FedTextEventRepository;
-import com.stockcard.repository.QeRadarAlertRepository;
-import com.stockcard.repository.QeRadarStateRepository;
-import org.junit.jupiter.api.Test;
-import org.springframework.beans.factory.annotation.Autowired;
-import org.springframework.boot.data.jpa.test.autoconfigure.DataJpaTest;
-
-import java.time.Clock;
-import java.time.Instant;
-import java.time.LocalDate;
-import java.time.ZoneOffset;
-import java.util.List;
-
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.mockito.ArgumentMatchers.anyBoolean;
@@ -24,16 +8,37 @@ import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
+import com.stockcard.entity.FedTextEvent;
+import com.stockcard.entity.QeRadarAlert;
+import com.stockcard.repository.FedTextEventRepository;
+import com.stockcard.repository.QeRadarAlertRepository;
+import com.stockcard.repository.QeRadarStateRepository;
+import java.time.Clock;
+import java.time.Instant;
+import java.time.LocalDate;
+import java.time.ZoneOffset;
+import java.util.List;
+import org.junit.jupiter.api.Test;
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.boot.data.jpa.test.autoconfigure.DataJpaTest;
+import tools.jackson.databind.ObjectMapper;
+
 @DataJpaTest
 class FedTextServiceTest {
 
     private static final Clock CLOCK = Clock.fixed(Instant.parse("2026-11-22T10:00:00Z"), ZoneOffset.UTC);
     private static final String PREFIX = FedTextClient.ALLOWED_PREFIX + "monetary";
-    private static final String QUIET = "The Committee decided to maintain the target range for the federal funds rate.";
+    private static final String QUIET =
+            "The Committee decided to maintain the target range for the federal funds rate.";
 
-    @Autowired FedTextEventRepository repo;
-    @Autowired QeRadarAlertRepository alertRepo;
-    @Autowired QeRadarStateRepository stateRepo;
+    @Autowired
+    FedTextEventRepository repo;
+
+    @Autowired
+    QeRadarAlertRepository alertRepo;
+
+    @Autowired
+    QeRadarStateRepository stateRepo;
 
     private final FedTextClient client = mock(FedTextClient.class);
 
@@ -58,7 +63,10 @@ class FedTextServiceTest {
         returning(first, doc("20261028a1", "2026-10-28", FedDocType.IMPL_NOTE, FedFixtures.body("20261028a1")));
         assertThat(service().sync(false)).isEqualTo(1); // the first one is already stored
 
-        FedTextEvent note = repo.findAll().stream().filter(e -> e.getDocType().equals("IMPL_NOTE")).findFirst().orElseThrow();
+        FedTextEvent note = repo.findAll().stream()
+                .filter(e -> e.getDocType().equals("IMPL_NOTE"))
+                .findFirst()
+                .orElseThrow();
         assertThat(note.getCategories()).isEqualTo("RMP");
         assertThat(note.getStance()).isEqualTo(2.0);
         assertThat(note.getDirective()).contains("Treasury bills");
@@ -84,9 +92,9 @@ class FedTextServiceTest {
 
         String rmp = FedFixtures.body("20261028a1");
         returning(
-                doc("20260301a", "2026-03-01", FedDocType.STATEMENT, rmp),     // 266 days old
-                doc("20261118a", "2026-11-18", FedDocType.MINUTES, rmp),       // minutes never alert
-                doc("20261028a1", "2026-10-28", FedDocType.IMPL_NOTE, rmp));   // 25 days old
+                doc("20260301a", "2026-03-01", FedDocType.STATEMENT, rmp), // 266 days old
+                doc("20261118a", "2026-11-18", FedDocType.MINUTES, rmp), // minutes never alert
+                doc("20261028a1", "2026-10-28", FedDocType.IMPL_NOTE, rmp)); // 25 days old
         service().sync(false);
 
         List<QeRadarAlert> alerts = alertRepo.findAll();
@@ -95,7 +103,12 @@ class FedTextServiceTest {
         assertThat(alerts.get(0).getRefDate()).isEqualTo(LocalDate.of(2026, 10, 28));
         assertThat(alerts.get(0).getTitle()).contains("购买短债");
         assertThat(alerts.get(0).isAcknowledged()).isFalse();
-        assertThat(repo.findAll().stream().filter(e -> e.getDocType().equals("MINUTES")).findFirst().orElseThrow().getStance()).isZero();
+        assertThat(repo.findAll().stream()
+                        .filter(e -> e.getDocType().equals("MINUTES"))
+                        .findFirst()
+                        .orElseThrow()
+                        .getStance())
+                .isZero();
     }
 
     @Test
@@ -106,10 +119,17 @@ class FedTextServiceTest {
         returning(doc("20261028a1", "2026-10-28", FedDocType.IMPL_NOTE, FedFixtures.body("20261028a1")));
         service().sync(false);
 
-        FedTextEvent latest = repo.findAll().stream().filter(e -> e.getDocDate().equals(LocalDate.of(2026, 10, 28))).findFirst().orElseThrow();
+        FedTextEvent latest = repo.findAll().stream()
+                .filter(e -> e.getDocDate().equals(LocalDate.of(2026, 10, 28)))
+                .findFirst()
+                .orElseThrow();
         assertThat(latest.getDirectiveChanges()).contains("\"added\"").contains("When appropriate");
-        assertThat(repo.findAll().stream().filter(e -> e.getDocDate().equals(LocalDate.of(2025, 12, 10))).findFirst().orElseThrow()
-                .getDirectiveChanges()).isNull();
+        assertThat(repo.findAll().stream()
+                        .filter(e -> e.getDocDate().equals(LocalDate.of(2025, 12, 10)))
+                        .findFirst()
+                        .orElseThrow()
+                        .getDirectiveChanges())
+                .isNull();
         assertThat(alertRepo.findAll()).hasSize(1);
     }
 
@@ -128,7 +148,10 @@ class FedTextServiceTest {
         FedTextEvent after = repo.findById(row.getId()).orElseThrow();
         assertThat(after.getCategories()).isEmpty();
         assertThat(after.getStance()).isZero();
-        assertThat(stateRepo.findById("fedtext_classifier_version").orElseThrow().getStateValue())
+        assertThat(stateRepo
+                        .findById("fedtext_classifier_version")
+                        .orElseThrow()
+                        .getStateValue())
                 .isEqualTo(String.valueOf(FedTextClassifier.VERSION));
         assertThat(alertRepo.count()).isZero();
 
@@ -140,8 +163,12 @@ class FedTextServiceTest {
 
     @Test
     void documentsOutsideThePressReleaseWhitelistAreDropped() {
-        returning(new FedDocument("https://evil.example/newsevents/pressreleases/monetary20260101a.htm", LocalDate.of(2026, 1, 1),
-                "x", FedDocType.OTHER, QUIET));
+        returning(new FedDocument(
+                "https://evil.example/newsevents/pressreleases/monetary20260101a.htm",
+                LocalDate.of(2026, 1, 1),
+                "x",
+                FedDocType.OTHER,
+                QUIET));
 
         assertThat(service().sync(false)).isZero();
         assertThat(repo.count()).isZero();
@@ -149,9 +176,12 @@ class FedTextServiceTest {
 
     @Test
     void aPageWithoutExtractableTextIsReportedByUrlAfterTheOthersAreStored() {
-        returning(doc("20260101a", "2026-01-01", FedDocType.STATEMENT, QUIET), doc("20260201a", "2026-02-01", FedDocType.OTHER, " "));
+        returning(
+                doc("20260101a", "2026-01-01", FedDocType.STATEMENT, QUIET),
+                doc("20260201a", "2026-02-01", FedDocType.OTHER, " "));
 
-        assertThatThrownBy(() -> service().sync(false)).isInstanceOf(IllegalStateException.class)
+        assertThatThrownBy(() -> service().sync(false))
+                .isInstanceOf(IllegalStateException.class)
                 .hasMessageContaining(PREFIX + "20260201a.htm");
         assertThat(repo.findAllUrls()).containsExactly(PREFIX + "20260101a.htm");
     }

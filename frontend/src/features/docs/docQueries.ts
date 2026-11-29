@@ -70,15 +70,21 @@ export function subCategoryOptions(items: readonly DocItem[]): string[] {
 }
 
 export function filterDocs<T extends DocItem>(items: readonly T[], subCategory: string, minRating: number): T[] {
-  return items.filter(item =>
-    (subCategory === ALL_SUB_CATEGORIES || (item.subCategory || '') === subCategory)
-    && (minRating <= 0 || item.rating >= minRating));
+  return items.filter(
+    item =>
+      (subCategory === ALL_SUB_CATEGORIES || (item.subCategory || '') === subCategory) &&
+      (minRating <= 0 || item.rating >= minRating),
+  );
 }
 
 /** Plain-text preview of a rich-text body for list rows. */
 export function docPreview(html: string | null | undefined): string {
   if (!html) return '';
-  return html.replace(/<[^>]*>/g, ' ').replace(/\s+/g, ' ').trim().slice(0, 120);
+  return html
+    .replace(/<[^>]*>/g, ' ')
+    .replace(/\s+/g, ' ')
+    .trim()
+    .slice(0, 120);
 }
 
 /** Free-text folder name → existing category id, creating the folder when it doesn't exist yet. */

@@ -65,7 +65,14 @@ const NO_MARK_LINES: ChartMarkLine[] = [];
 const NO_EVENTS: ChartEvent[] = [];
 const VISUAL_MAP_BOUND = 1000;
 
-export function TimeSeriesChart({ series, markLines = NO_MARK_LINES, events = NO_EVENTS, height = 300, label, endLabels = false }: Props) {
+export function TimeSeriesChart({
+  series,
+  markLines = NO_MARK_LINES,
+  events = NO_EVENTS,
+  height = 300,
+  label,
+  endLabels = false,
+}: Props) {
   const palette = useChartPalette();
 
   const option = useMemo<ECOption>(() => {
@@ -92,11 +99,13 @@ export function TimeSeriesChart({ series, markLines = NO_MARK_LINES, events = NO
           }
           return { yAxis: m.value, label, lineStyle };
         }),
-        ...(s === eventHost ? events.map(e => ({
-          xAxis: e.date,
-          label: { formatter: e.title, position: 'insideEndTop' as const, color: palette.textMuted, rotate: 90 },
-          lineStyle: { color: palette.textMuted, type: 'dotted' as const, width: 1 },
-        })) : []),
+        ...(s === eventHost
+          ? events.map(e => ({
+              xAxis: e.date,
+              label: { formatter: e.title, position: 'insideEndTop' as const, color: palette.textMuted, rotate: 90 },
+              lineStyle: { color: palette.textMuted, type: 'dotted' as const, width: 1 },
+            }))
+          : []),
       ];
       const common = {
         id: s.key,
@@ -119,17 +128,24 @@ export function TimeSeriesChart({ series, markLines = NO_MARK_LINES, events = NO
         itemStyle: s.redAboveZero ? undefined : { color },
         areaStyle: s.area ? { color, opacity: 0.18 } : undefined,
         // A mark point rather than `endLabel`: ECharts' endLabel clips stacked areas (the σ band) to the labelled line.
-        markPoint: endLabels && !s.helper && !s.stack && s.points.length > 0
-          ? {
-              silent: true,
-              symbol: 'circle',
-              symbolSize: 5,
-              animation: false,
-              itemStyle: { color },
-              label: { show: true, position: 'right', color, fontSize: 11, formatter: () => formatValue(s.points[s.points.length - 1][1], s.unit) },
-              data: [{ name: 'last', coord: s.points[s.points.length - 1] }],
-            }
-          : undefined,
+        markPoint:
+          endLabels && !s.helper && !s.stack && s.points.length > 0
+            ? {
+                silent: true,
+                symbol: 'circle',
+                symbolSize: 5,
+                animation: false,
+                itemStyle: { color },
+                label: {
+                  show: true,
+                  position: 'right',
+                  color,
+                  fontSize: 11,
+                  formatter: () => formatValue(s.points[s.points.length - 1][1], s.unit),
+                },
+                data: [{ name: 'last', coord: s.points[s.points.length - 1] }],
+              }
+            : undefined,
       };
     });
 
@@ -162,24 +178,31 @@ export function TimeSeriesChart({ series, markLines = NO_MARK_LINES, events = NO
           const items = (Array.isArray(raw) ? raw : [raw]) as unknown as TooltipItem[];
           const shown = items.filter(i => unitByName.has(i.seriesName));
           if (shown.length === 0) return '';
-          const rows = shown.map(i => `${i.marker}${escapeHtml(i.seriesName)}: <b>${formatValue(i.value[1], unitByName.get(i.seriesName) ?? '')}</b>`);
+          const rows = shown.map(
+            i =>
+              `${i.marker}${escapeHtml(i.seriesName)}: <b>${formatValue(i.value[1], unitByName.get(i.seriesName) ?? '')}</b>`,
+          );
           return `${shown[0].value[0]}<br/>${rows.join('<br/>')}`;
         },
       },
       xAxis: { type: 'time' },
       yAxis,
       dataZoom: [{ type: 'inside' }, { type: 'slider', height: 18, bottom: 10 }],
-      visualMap: redIndex >= 0
-        ? {
-            show: false, type: 'piecewise', seriesIndex: redIndex, dimension: 1,
-            // Both pieces need finite bounds: ECharts builds the colour gradient from finite piece edges only
-            // and throws when every edge is infinite.
-            pieces: [
-              { gt: -VISUAL_MAP_BOUND, lte: 0, color: colorOf(series[redIndex]) },
-              { gt: 0, lte: VISUAL_MAP_BOUND, color: palette.danger },
-            ],
-          }
-        : undefined,
+      visualMap:
+        redIndex >= 0
+          ? {
+              show: false,
+              type: 'piecewise',
+              seriesIndex: redIndex,
+              dimension: 1,
+              // Both pieces need finite bounds: ECharts builds the colour gradient from finite piece edges only
+              // and throws when every edge is infinite.
+              pieces: [
+                { gt: -VISUAL_MAP_BOUND, lte: 0, color: colorOf(series[redIndex]) },
+                { gt: 0, lte: VISUAL_MAP_BOUND, color: palette.danger },
+              ],
+            }
+          : undefined,
       series: seriesOptions,
     };
   }, [series, markLines, events, palette, endLabels]);

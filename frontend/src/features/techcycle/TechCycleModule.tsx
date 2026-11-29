@@ -2,7 +2,13 @@ import { useState } from 'react';
 import { getErrorMessage, type TechCycle, type TechCyclePhase } from '../../api';
 import { useConfirm, useToast } from '../../shared/ui/feedback/useFeedback';
 import {
-  CYCLE_PALETTE, DEFAULT_CYCLE_COLOR, PHASE_COLORS, PHASE_TYPES, emptyPhaseForm, phaseToForm, toPayload,
+  CYCLE_PALETTE,
+  DEFAULT_CYCLE_COLOR,
+  PHASE_COLORS,
+  PHASE_TYPES,
+  emptyPhaseForm,
+  phaseToForm,
+  toPayload,
   type PhaseFormData,
 } from './techCycleUtils';
 import { usePhases, useTechCycleApi, useTechCycles } from './techCycleQueries';
@@ -44,29 +50,31 @@ export default function TechCycleModule({ onGoHome }: TechCycleModuleProps) {
 
   const saveCycle = async (form: CycleFormData) => {
     if (!cycleEditor) return;
-    const ok = cycleEditor.kind === 'new'
-      ? await attempt(() => api.createCycle(form), '保存失败，请重试。')
-      : await attempt(() => api.updateCycle(cycleEditor.item.id, form), '保存失败，请重试。');
+    const ok =
+      cycleEditor.kind === 'new'
+        ? await attempt(() => api.createCycle(form), '保存失败，请重试。')
+        : await attempt(() => api.updateCycle(cycleEditor.item.id, form), '保存失败，请重试。');
     if (ok) setCycleEditor(null);
   };
 
   const deleteCycle = async (id: number) => {
     setConfirmDeleteId(null);
-    if (await attempt(() => api.deleteCycle(id), '删除失败，请重试。') && selectedId === id) setSelectedId(null);
+    if ((await attempt(() => api.deleteCycle(id), '删除失败，请重试。')) && selectedId === id) setSelectedId(null);
   };
 
   const savePhase = async (form: PhaseFormData) => {
     if (!phaseEditor || selectedId === null) return;
     const payload = toPayload(form);
-    const ok = phaseEditor.kind === 'new'
-      ? await attempt(() => api.createPhase(selectedId, payload), '保存失败，请重试。')
-      : await attempt(() => api.updatePhase(selectedId, phaseEditor.item.id, payload), '保存失败，请重试。');
+    const ok =
+      phaseEditor.kind === 'new'
+        ? await attempt(() => api.createPhase(selectedId, payload), '保存失败，请重试。')
+        : await attempt(() => api.updatePhase(selectedId, phaseEditor.item.id, payload), '保存失败，请重试。');
     if (ok) setPhaseEditor(null);
   };
 
   const deletePhase = async (phase: TechCyclePhase) => {
     if (selectedId === null) return;
-    if (!await confirm({ message: `确定删除阶段「${phase.title}」？`, confirmText: '删除', danger: true })) return;
+    if (!(await confirm({ message: `确定删除阶段「${phase.title}」？`, confirmText: '删除', danger: true }))) return;
     if (await attempt(() => api.deletePhase(selectedId, phase.id), '删除失败，请重试。')) setPhaseEditor(null);
   };
 
@@ -74,12 +82,16 @@ export default function TechCycleModule({ onGoHome }: TechCycleModuleProps) {
     <div className={styles.root}>
       <header className="glass-header">
         <div className="header-left">
-          <button className="icon-btn" onClick={onGoHome}>← 返回</button>
+          <button className="icon-btn" onClick={onGoHome}>
+            ← 返回
+          </button>
           <h1 className="app-title">技术周期</h1>
         </div>
         <div className="header-right">
           {selectedCycle && (
-            <button className="cal-btn cal-btn-primary" onClick={() => setPhaseEditor({ kind: 'new' })}>＋ 添加阶段</button>
+            <button className="cal-btn cal-btn-primary" onClick={() => setPhaseEditor({ kind: 'new' })}>
+              ＋ 添加阶段
+            </button>
           )}
         </div>
       </header>
@@ -88,7 +100,9 @@ export default function TechCycleModule({ onGoHome }: TechCycleModuleProps) {
         <div className={styles.sidebar}>
           <div className={styles.sidebarHeader}>
             <span className={styles.sidebarTitle}>技术 / 板块</span>
-            <button className="cal-btn cal-btn-ghost cal-btn-sm" onClick={() => setCycleEditor({ kind: 'new' })}>＋</button>
+            <button className="cal-btn cal-btn-ghost cal-btn-sm" onClick={() => setCycleEditor({ kind: 'new' })}>
+              ＋
+            </button>
           </div>
 
           {cycles.length === 0 ? (
@@ -107,14 +121,33 @@ export default function TechCycleModule({ onGoHome }: TechCycleModuleProps) {
                     {c.description && <div className={styles.cycleDesc}>{c.description}</div>}
                   </div>
                   <div className={styles.cycleActions} onClick={e => e.stopPropagation()}>
-                    <button className={styles.iconBtn} onClick={() => setCycleEditor({ kind: 'edit', item: c })} title="编辑">✎</button>
+                    <button
+                      className={styles.iconBtn}
+                      onClick={() => setCycleEditor({ kind: 'edit', item: c })}
+                      title="编辑"
+                    >
+                      ✎
+                    </button>
                     {confirmDeleteId === c.id ? (
                       <>
-                        <button className={`${styles.iconBtn} ${styles.iconBtnDanger}`} onClick={() => deleteCycle(c.id)}>✓</button>
-                        <button className={styles.iconBtn} onClick={() => setConfirmDeleteId(null)}>✕</button>
+                        <button
+                          className={`${styles.iconBtn} ${styles.iconBtnDanger}`}
+                          onClick={() => deleteCycle(c.id)}
+                        >
+                          ✓
+                        </button>
+                        <button className={styles.iconBtn} onClick={() => setConfirmDeleteId(null)}>
+                          ✕
+                        </button>
                       </>
                     ) : (
-                      <button className={`${styles.iconBtn} ${styles.iconBtnMuted}`} onClick={() => setConfirmDeleteId(c.id)} title="删除">✕</button>
+                      <button
+                        className={`${styles.iconBtn} ${styles.iconBtnMuted}`}
+                        onClick={() => setConfirmDeleteId(c.id)}
+                        title="删除"
+                      >
+                        ✕
+                      </button>
                     )}
                   </div>
                 </div>
@@ -166,13 +199,15 @@ export default function TechCycleModule({ onGoHome }: TechCycleModuleProps) {
       {cycleEditor && (
         <CycleModal
           title={cycleEditor.kind === 'new' ? '添加技术 / 板块' : '编辑技术 / 板块'}
-          initial={cycleEditor.kind === 'new'
-            ? { name: '', description: '', color: CYCLE_PALETTE[cycles.length % CYCLE_PALETTE.length] }
-            : {
-              name: cycleEditor.item.name,
-              description: cycleEditor.item.description ?? '',
-              color: cycleEditor.item.color ?? CYCLE_PALETTE[0],
-            }}
+          initial={
+            cycleEditor.kind === 'new'
+              ? { name: '', description: '', color: CYCLE_PALETTE[cycles.length % CYCLE_PALETTE.length] }
+              : {
+                  name: cycleEditor.item.name,
+                  description: cycleEditor.item.description ?? '',
+                  color: cycleEditor.item.color ?? CYCLE_PALETTE[0],
+                }
+          }
           onSave={saveCycle}
           onCancel={() => setCycleEditor(null)}
         />

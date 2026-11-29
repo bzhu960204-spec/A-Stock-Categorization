@@ -8,9 +8,7 @@ import { SettingsDrawer } from '../../shared/ui/macro/SettingsDrawer';
 import { useToast } from '../../shared/ui/feedback/useFeedback';
 import { CUSTOM_PANEL_ID } from '../../shared/charts/customSeries';
 import { liqSourceName } from './liquidityUtils';
-import {
-  LIQUIDITY_KEY, useLiquidityDashboard, useLiquiditySyncStatus,
-} from './liquidityQueries';
+import { LIQUIDITY_KEY, useLiquidityDashboard, useLiquiditySyncStatus } from './liquidityQueries';
 import { OverviewTab } from './tabs/OverviewTab';
 import { QeRadarTab } from './tabs/QeRadarTab';
 import { RADAR_VIEWS, type RadarView } from './qeRadar/qeRadarUtils';
@@ -53,7 +51,11 @@ export default function LiquidityModule({ onGoHome }: Props) {
   const dashboard = useLiquidityDashboard();
   const syncStatus = useLiquiditySyncStatus();
   const running = syncStatus.data?.running ?? false;
-  const { markStarted } = useSyncWatcher({ run: syncStatus.data?.run, dataKey: LIQUIDITY_KEY, sourceName: liqSourceName });
+  const { markStarted } = useSyncWatcher({
+    run: syncStatus.data?.run,
+    dataKey: LIQUIDITY_KEY,
+    sourceName: liqSourceName,
+  });
 
   async function startSync(mode: SyncMode, source?: SyncSource) {
     try {
@@ -86,28 +88,48 @@ export default function LiquidityModule({ onGoHome }: Props) {
 
   return (
     <div className="app-container">
-      <MacroHeader title="美元流动性监测" titleEn="LIQUIDITY MONITOR" onGoHome={onGoHome}
-                   onOpenSettings={() => setSettingsOpen(true)} running={running} progress={syncStatus.data?.current}
-                   sourceName={liqSourceName} asOf={dashboard.data?.asOf} onReload={reload}
-                   onSync={() => void startSync('INCREMENTAL')} />
+      <MacroHeader
+        title="美元流动性监测"
+        titleEn="LIQUIDITY MONITOR"
+        onGoHome={onGoHome}
+        onOpenSettings={() => setSettingsOpen(true)}
+        running={running}
+        progress={syncStatus.data?.current}
+        sourceName={liqSourceName}
+        asOf={dashboard.data?.asOf}
+        onReload={reload}
+        onSync={() => void startSync('INCREMENTAL')}
+      />
 
       <MacroTabBar tabs={TABS} active={tab} onSelect={selectTab} />
 
       <div className={styles.body}>
         {tab === 'overview' && (
-          <OverviewTab dashboard={dashboard.data} loading={dashboard.isLoading}
-                       error={dashboard.isError ? getErrorMessage(dashboard.error, '总览加载失败') : null}
-                       onRetry={() => void dashboard.refetch()}
-                       onOpenTrend={openTrend} onOpenQe={() => selectTab('qe')}
-                       onRetrySource={source => void startSync('INCREMENTAL', source)} syncRunning={running} />
+          <OverviewTab
+            dashboard={dashboard.data}
+            loading={dashboard.isLoading}
+            error={dashboard.isError ? getErrorMessage(dashboard.error, '总览加载失败') : null}
+            onRetry={() => void dashboard.refetch()}
+            onOpenTrend={openTrend}
+            onOpenQe={() => selectTab('qe')}
+            onRetrySource={source => void startSync('INCREMENTAL', source)}
+            syncRunning={running}
+          />
         )}
         {tab === 'qe' && (
-          <QeRadarTab view={radarView} onViewChange={v => update({ view: v === 'radar' ? null : v })} onOpenTrend={openTrend} />
+          <QeRadarTab
+            view={radarView}
+            onViewChange={v => update({ view: v === 'radar' ? null : v })}
+            onOpenTrend={openTrend}
+          />
         )}
         {tab === 'trends' && (
-          <TrendsTab focusPanel={focusPanel} customCodes={customCodes}
-                     onFocusPanel={id => update({ tab: 'trends', panel: id }, { replace: true })}
-                     onCustomChange={codes => update({ custom: codes.join(',') }, { replace: true })} />
+          <TrendsTab
+            focusPanel={focusPanel}
+            customCodes={customCodes}
+            onFocusPanel={id => update({ tab: 'trends', panel: id }, { replace: true })}
+            onCustomChange={codes => update({ custom: codes.join(',') }, { replace: true })}
+          />
         )}
         {tab === 'weekly' && <WeeklyTab />}
 

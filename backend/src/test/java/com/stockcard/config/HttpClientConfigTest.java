@@ -1,16 +1,13 @@
 package com.stockcard.config;
 
-import com.stockcard.service.net.ProxySettingsService;
-import org.junit.jupiter.api.AfterEach;
-import org.junit.jupiter.api.Test;
-import org.springframework.boot.autoconfigure.AutoConfigurations;
-import org.springframework.boot.http.client.autoconfigure.HttpClientAutoConfiguration;
-import org.springframework.boot.restclient.autoconfigure.RestClientAutoConfiguration;
-import org.springframework.boot.convert.ApplicationConversionService;
-import org.springframework.boot.test.context.runner.ApplicationContextRunner;
-import org.springframework.web.client.ResourceAccessException;
-import org.springframework.web.client.RestClient;
+import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatThrownBy;
+import static org.junit.jupiter.api.Assertions.assertTimeoutPreemptively;
+import static org.mockito.ArgumentMatchers.anyString;
+import static org.mockito.Mockito.mock;
+import static org.mockito.Mockito.when;
 
+import com.stockcard.service.net.ProxySettingsService;
 import java.io.BufferedReader;
 import java.io.IOException;
 import java.io.InputStreamReader;
@@ -26,13 +23,15 @@ import java.time.Duration;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.concurrent.CopyOnWriteArrayList;
-
-import static org.assertj.core.api.Assertions.assertThat;
-import static org.assertj.core.api.Assertions.assertThatThrownBy;
-import static org.junit.jupiter.api.Assertions.assertTimeoutPreemptively;
-import static org.mockito.ArgumentMatchers.anyString;
-import static org.mockito.Mockito.mock;
-import static org.mockito.Mockito.when;
+import org.junit.jupiter.api.AfterEach;
+import org.junit.jupiter.api.Test;
+import org.springframework.boot.autoconfigure.AutoConfigurations;
+import org.springframework.boot.convert.ApplicationConversionService;
+import org.springframework.boot.http.client.autoconfigure.HttpClientAutoConfiguration;
+import org.springframework.boot.restclient.autoconfigure.RestClientAutoConfiguration;
+import org.springframework.boot.test.context.runner.ApplicationContextRunner;
+import org.springframework.web.client.ResourceAccessException;
+import org.springframework.web.client.RestClient;
 
 /**
  * Guards the external HTTP clients against framework upgrades: Spring Boot may switch the default request factory or apply its own
@@ -47,8 +46,10 @@ class HttpClientConfigTest {
 
     private final ApplicationContextRunner runner = new ApplicationContextRunner()
             // SpringApplication registers this in the real app; needed to bind "300ms" to the Duration parameters.
-            .withInitializer(ctx -> ctx.getBeanFactory().setConversionService(ApplicationConversionService.getSharedInstance()))
-            .withConfiguration(AutoConfigurations.of(HttpClientAutoConfiguration.class, RestClientAutoConfiguration.class))
+            .withInitializer(
+                    ctx -> ctx.getBeanFactory().setConversionService(ApplicationConversionService.getSharedInstance()))
+            .withConfiguration(
+                    AutoConfigurations.of(HttpClientAutoConfiguration.class, RestClientAutoConfiguration.class))
             .withUserConfiguration(HttpClientConfig.class)
             .withBean(ProxySettingsService.class, () -> proxies)
             .withPropertyValues(
@@ -82,7 +83,9 @@ class HttpClientConfigTest {
                             .as(bean)
                             .isInstanceOf(ResourceAccessException.class)
                             .hasRootCauseInstanceOf(SocketTimeoutException.class);
-                    assertThat(Duration.ofNanos(System.nanoTime() - start)).as(bean).isLessThan(Duration.ofSeconds(5));
+                    assertThat(Duration.ofNanos(System.nanoTime() - start))
+                            .as(bean)
+                            .isLessThan(Duration.ofSeconds(5));
                 });
             }
         });
@@ -95,28 +98,38 @@ class HttpClientConfigTest {
         daemon(() -> {
             while (!proxyServer.isClosed()) {
                 try (Socket s = proxyServer.accept()) {
-                    BufferedReader in = new BufferedReader(new InputStreamReader(s.getInputStream(), StandardCharsets.ISO_8859_1));
+                    BufferedReader in =
+                            new BufferedReader(new InputStreamReader(s.getInputStream(), StandardCharsets.ISO_8859_1));
                     StringBuilder head = new StringBuilder();
-                    for (String line = in.readLine(); line != null && !line.isEmpty(); line = in.readLine()) head.append(line).append('\n');
+                    for (String line = in.readLine(); line != null && !line.isEmpty(); line = in.readLine())
+                        head.append(line).append('\n');
                     received.add(head.toString());
                     OutputStream out = s.getOutputStream();
-                    out.write("HTTP/1.1 200 OK\r\nContent-Type: text/plain\r\nContent-Length: 2\r\nConnection: close\r\n\r\nok"
-                            .getBytes(StandardCharsets.ISO_8859_1));
+                    out.write(
+                            "HTTP/1.1 200 OK\r\nContent-Type: text/plain\r\nContent-Length: 2\r\nConnection: close\r\n\r\nok"
+                                    .getBytes(StandardCharsets.ISO_8859_1));
                     out.flush();
                 }
             }
         });
-        Proxy proxy = new Proxy(Proxy.Type.HTTP, new InetSocketAddress(InetAddress.getLoopbackAddress(), proxyServer.getLocalPort()));
+        Proxy proxy = new Proxy(
+                Proxy.Type.HTTP, new InetSocketAddress(InetAddress.getLoopbackAddress(), proxyServer.getLocalPort()));
         when(proxies.proxyFor("upstream.invalid")).thenReturn(proxy);
 
         runner.run(ctx -> {
             for (String bean : BEANS) {
-                assertThat(ctx.getBean(bean, RestClient.class).get().uri("http://upstream.invalid/data?x=1").retrieve().body(String.class))
-                        .as(bean).isEqualTo("ok");
+                assertThat(ctx.getBean(bean, RestClient.class)
+                                .get()
+                                .uri("http://upstream.invalid/data?x=1")
+                                .retrieve()
+                                .body(String.class))
+                        .as(bean)
+                        .isEqualTo("ok");
             }
         });
 
-        assertThat(received).hasSize(BEANS.length)
+        assertThat(received)
+                .hasSize(BEANS.length)
                 .allSatisfy(head -> assertThat(head).startsWith("GET http://upstream.invalid/data?x=1 HTTP/1.1\n"));
         assertThat(received.get(1)).contains("User-Agent: stock-card/1.0\n");
         assertThat(received.get(2)).containsPattern("User-Agent: Mozilla/5\\.0 .* stock-card/1\\.0\n");
@@ -128,7 +141,9 @@ class HttpClientConfigTest {
         return s;
     }
 
-    private interface IoTask { void run() throws IOException; }
+    private interface IoTask {
+        void run() throws IOException;
+    }
 
     private static void daemon(IoTask task) {
         Thread t = new Thread(() -> {

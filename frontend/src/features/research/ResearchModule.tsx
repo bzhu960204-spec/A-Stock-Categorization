@@ -13,8 +13,14 @@ import { getErrorMessage, type Sector, type SectorReport } from '../../api';
 import { useConfirm, useToast } from '../../shared/ui/feedback/useFeedback';
 import { useEditableModal } from '../docs/useDocModal';
 import {
-  ALL_REPORT_CATEGORIES, REPORT_FORM, filterReports, reportCategoryOptions,
-  useArchivedReports, useResearchApi, useSectorReports, useSectors,
+  ALL_REPORT_CATEGORIES,
+  REPORT_FORM,
+  filterReports,
+  reportCategoryOptions,
+  useArchivedReports,
+  useResearchApi,
+  useSectorReports,
+  useSectors,
 } from './researchQueries';
 import { ReportMetaFields } from './ReportMetaFields';
 import docList from '../docs/DocList.module.css';
@@ -26,7 +32,13 @@ interface ResearchModuleProps {
 }
 
 const preview = (html: string) =>
-  (html ? html.replace(/<[^>]*>/g, ' ').replace(/\s+/g, ' ').trim().slice(0, 140) : '（无内容）');
+  html
+    ? html
+        .replace(/<[^>]*>/g, ' ')
+        .replace(/\s+/g, ' ')
+        .trim()
+        .slice(0, 140)
+    : '（无内容）';
 
 const createdDate = (r: SectorReport) => new Date(r.createdAt).toLocaleDateString('zh-CN');
 
@@ -61,7 +73,7 @@ export default function ResearchModule({ onGoHome, forceArchived = false }: Rese
   const modal = useEditableModal(REPORT_FORM);
   const docEditorRef = useRef<DocEditorHandle>(null);
 
-  const selectedSector = sectorId === null ? null : sectors.find(s => s.id === sectorId) ?? null;
+  const selectedSector = sectorId === null ? null : (sectors.find(s => s.id === sectorId) ?? null);
   const categories = useMemo(() => reportCategoryOptions(reports), [reports]);
   // A category that no longer exists (e.g. its last report was deleted) falls back to "全部".
   const activeCategory = categories.includes(category) ? category : ALL_REPORT_CATEGORIES;
@@ -114,26 +126,43 @@ export default function ResearchModule({ onGoHome, forceArchived = false }: Rese
   };
 
   const removeSector = async (sector: Sector) => {
-    if (!await confirm({ message: `确定删除行业「${sector.name}」？此操作不可恢复。`, confirmText: '删除', danger: true })) return;
+    if (
+      !(await confirm({
+        message: `确定删除行业「${sector.name}」？此操作不可恢复。`,
+        confirmText: '删除',
+        danger: true,
+      }))
+    )
+      return;
     try {
       await api.deleteSector(sector);
     } catch (err) {
       const status = (err as { response?: { status?: number } })?.response?.status;
-      toast.error(status === 409
-        ? `无法删除「${sector.name}」，该行业下还有研报，请先删除所有研报后再删除行业。`
-        : getErrorMessage(err, '删除失败，请重试。'));
+      toast.error(
+        status === 409
+          ? `无法删除「${sector.name}」，该行业下还有研报，请先删除所有研报后再删除行业。`
+          : getErrorMessage(err, '删除失败，请重试。'),
+      );
       return;
     }
     if (sectorId === sector.id) setSectorId(null);
   };
 
   const archiveSector = async (sector: Sector) => {
-    if (!await confirm({ message: `归档整个行业「${sector.name}」？该行业及其下所有研报都会被归档隐藏。`, confirmText: '归档' })) return;
-    if (await attempt(() => api.archiveSector(sector), '归档失败，请重试。') && sectorId === sector.id) setSectorId(null);
+    if (
+      !(await confirm({
+        message: `归档整个行业「${sector.name}」？该行业及其下所有研报都会被归档隐藏。`,
+        confirmText: '归档',
+      }))
+    )
+      return;
+    if ((await attempt(() => api.archiveSector(sector), '归档失败，请重试。')) && sectorId === sector.id)
+      setSectorId(null);
   };
 
   const unarchiveSector = async (sector: Sector) => {
-    if (await attempt(() => api.unarchiveSector(sector), '恢复失败，请重试。') && sectorId === sector.id) setSectorId(null);
+    if ((await attempt(() => api.unarchiveSector(sector), '恢复失败，请重试。')) && sectorId === sector.id)
+      setSectorId(null);
   };
 
   // ── Reports ──────────────────────────────────────────────────────────────
@@ -149,8 +178,10 @@ export default function ResearchModule({ onGoHome, forceArchived = false }: Rese
 
   const deleteReport = async (report: SectorReport, permanent: boolean, e?: MouseEvent) => {
     e?.stopPropagation();
-    const message = permanent ? `彻底删除研报「${report.title}」？此操作不可恢复。` : `确定删除研报「${report.title}」？`;
-    if (!await confirm({ message, confirmText: permanent ? '彻底删除' : '删除', danger: true })) return;
+    const message = permanent
+      ? `彻底删除研报「${report.title}」？此操作不可恢复。`
+      : `确定删除研报「${report.title}」？`;
+    if (!(await confirm({ message, confirmText: permanent ? '彻底删除' : '删除', danger: true }))) return;
     if (await attempt(() => api.deleteReport(report), '删除失败，请重试。')) closeIfShowing(report);
   };
 
@@ -172,10 +203,11 @@ export default function ResearchModule({ onGoHome, forceArchived = false }: Rese
 
   const saveReport = () => modal.save(form => api.saveReport(form, modal.item, sectorId), '请填写报告标题');
 
-  const openNew = () => modal.openNew({
-    category: activeCategory !== ALL_REPORT_CATEGORIES ? activeCategory : '',
-    sectorId,
-  });
+  const openNew = () =>
+    modal.openNew({
+      category: activeCategory !== ALL_REPORT_CATEGORIES ? activeCategory : '',
+      sectorId,
+    });
 
   const { form, item: current } = modal;
 
@@ -183,7 +215,9 @@ export default function ResearchModule({ onGoHome, forceArchived = false }: Rese
     <div className="app-container">
       <header className="glass-header">
         <div className="header-left">
-          <button className="icon-btn" onClick={onGoHome} title="返回主页">⌂</button>
+          <button className="icon-btn" onClick={onGoHome} title="返回主页">
+            ⌂
+          </button>
           <h1 className="app-title">Sector Research</h1>
         </div>
         <div className="header-right">
@@ -236,10 +270,21 @@ export default function ResearchModule({ onGoHome, forceArchived = false }: Rese
                         date={createdDate(report)}
                         actions={
                           <div className={docList.rowActions} onClick={e => e.stopPropagation()}>
-                            <button className="chip-edit-btn" title="恢复（取消归档）"
-                              onClick={e => unarchiveReport(report, e)}>♻️</button>
-                            <button className="chip-edit-btn" title="彻底删除" style={{ color: 'var(--danger)' }}
-                              onClick={e => deleteReport(report, true, e)}>✕</button>
+                            <button
+                              className="chip-edit-btn"
+                              title="恢复（取消归档）"
+                              onClick={e => unarchiveReport(report, e)}
+                            >
+                              ♻️
+                            </button>
+                            <button
+                              className="chip-edit-btn"
+                              title="彻底删除"
+                              style={{ color: 'var(--danger)' }}
+                              onClick={e => deleteReport(report, true, e)}
+                            >
+                              ✕
+                            </button>
                           </div>
                         }
                       />
@@ -254,14 +299,18 @@ export default function ResearchModule({ onGoHome, forceArchived = false }: Rese
                   count={`${shown.length}/${reports.length} 篇`}
                 >
                   {selectedSector && (
-                    <button className={docList.newBtn} onClick={openNew}>+ 新增研报</button>
+                    <button className={docList.newBtn} onClick={openNew}>
+                      + 新增研报
+                    </button>
                   )}
                 </DocListToolbar>
 
                 <DocFilterBar
                   search={search}
                   onSearchChange={setSearch}
-                  searchPlaceholder={selectedSector ? '搜索本行业标题 / 来源 / 日期…' : '搜索全部研报标题 / 来源 / 日期…'}
+                  searchPlaceholder={
+                    selectedSector ? '搜索本行业标题 / 来源 / 日期…' : '搜索全部研报标题 / 来源 / 日期…'
+                  }
                   starFilter={starFilter}
                   onStarFilterChange={setStarFilter}
                   showClear={false}
@@ -287,12 +336,19 @@ export default function ResearchModule({ onGoHome, forceArchived = false }: Rese
                         key={report.id}
                         draggable
                         dragging={dragReport?.id === report.id}
-                        onDragStart={e => { setDragReport(report); e.dataTransfer.effectAllowed = 'move'; }}
+                        onDragStart={e => {
+                          setDragReport(report);
+                          e.dataTransfer.effectAllowed = 'move';
+                        }}
                         onDragEnd={() => setDragReport(null)}
                         onClick={() => modal.openRead(report)}
-                        tags={!selectedSector
-                          ? <span className={docList.globalSectorTag}>{report.sectorName}</span>
-                          : (report.category ? <span className={docList.globalSectorTag}>{report.category}</span> : undefined)}
+                        tags={
+                          !selectedSector ? (
+                            <span className={docList.globalSectorTag}>{report.sectorName}</span>
+                          ) : report.category ? (
+                            <span className={docList.globalSectorTag}>{report.category}</span>
+                          ) : undefined
+                        }
                         title={report.title}
                         preview={preview(report.content)}
                         rating={report.rating ?? 0}
@@ -300,10 +356,20 @@ export default function ResearchModule({ onGoHome, forceArchived = false }: Rese
                         date={createdDate(report)}
                         actions={
                           <div className={docList.rowActions} onClick={e => e.stopPropagation()}>
-                            <button className="chip-edit-btn" title="编辑" onClick={() => modal.editItem(report)}>✎</button>
-                            <button className="chip-edit-btn" title="归档" onClick={e => archiveReport(report, e)}>📥</button>
-                            <button className="chip-edit-btn" title="删除" style={{ color: 'var(--danger)' }}
-                              onClick={e => deleteReport(report, false, e)}>✕</button>
+                            <button className="chip-edit-btn" title="编辑" onClick={() => modal.editItem(report)}>
+                              ✎
+                            </button>
+                            <button className="chip-edit-btn" title="归档" onClick={e => archiveReport(report, e)}>
+                              📥
+                            </button>
+                            <button
+                              className="chip-edit-btn"
+                              title="删除"
+                              style={{ color: 'var(--danger)' }}
+                              onClick={e => deleteReport(report, false, e)}
+                            >
+                              ✕
+                            </button>
                           </div>
                         }
                       />
@@ -321,22 +387,28 @@ export default function ResearchModule({ onGoHome, forceArchived = false }: Rese
           title={current.title}
           rating={current.rating}
           onRate={n => rateReport(current, n)}
-          metaTags={<>
-            {current.sectorName && <span className={docList.researchMetaTag}>{current.sectorName}</span>}
-            {current.source && <span className={docList.researchMetaTag}>{current.source}</span>}
-            {current.reportDate && <span className={docList.researchMetaTag}>{current.reportDate}</span>}
-            {current.category && <span className={docList.researchMetaTag}>{current.category}</span>}
-            {current.createdAt && <span className={docList.researchMetaDate}>{createdDate(current)}</span>}
-          </>}
+          metaTags={
+            <>
+              {current.sectorName && <span className={docList.researchMetaTag}>{current.sectorName}</span>}
+              {current.source && <span className={docList.researchMetaTag}>{current.source}</span>}
+              {current.reportDate && <span className={docList.researchMetaTag}>{current.reportDate}</span>}
+              {current.category && <span className={docList.researchMetaTag}>{current.category}</span>}
+              {current.createdAt && <span className={docList.researchMetaDate}>{createdDate(current)}</span>}
+            </>
+          }
           content={current.content}
           onExportPdf={() => exportPdf(current)}
           onEdit={() => modal.editItem(current)}
           onClose={modal.close}
           headerExtra={
             current.archived ? (
-              <button className="icon-btn" onClick={() => unarchiveReport(current)} title="恢复">♻️ 恢复</button>
+              <button className="icon-btn" onClick={() => unarchiveReport(current)} title="恢复">
+                ♻️ 恢复
+              </button>
             ) : (
-              <button className="icon-btn" onClick={() => archiveReport(current)} title="归档">📥 归档</button>
+              <button className="icon-btn" onClick={() => archiveReport(current)} title="归档">
+                📥 归档
+              </button>
             )
           }
         />

@@ -1,7 +1,5 @@
 package com.stockcard.service.net;
 
-import org.springframework.stereotype.Service;
-
 import java.io.IOException;
 import java.net.HttpURLConnection;
 import java.net.Proxy;
@@ -12,12 +10,17 @@ import java.util.concurrent.ExecutionException;
 import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
 import java.util.concurrent.Future;
+import org.springframework.stereotype.Service;
 
 /** Tries every data source directly and through a proxy, so the user can see which ones need the proxy. */
 @Service
 public class ProxyProbeService {
 
-    public enum Recommendation { DIRECT, PROXY, UNREACHABLE }
+    public enum Recommendation {
+        DIRECT,
+        PROXY,
+        UNREACHABLE
+    }
 
     /** {@code status} is the HTTP code (0 when no response); {@code error} a short reason when there was none. */
     public record Attempt(boolean ok, int status, String error, long millis) {}
@@ -79,7 +82,8 @@ public class ProxyProbeService {
             conn.setConnectTimeout(CONNECT_TIMEOUT_MS);
             conn.setReadTimeout(READ_TIMEOUT_MS);
             conn.setInstanceFollowRedirects(false);
-            conn.setRequestProperty("User-Agent", target.probeUserAgent() != null ? target.probeUserAgent() : USER_AGENT);
+            conn.setRequestProperty(
+                    "User-Agent", target.probeUserAgent() != null ? target.probeUserAgent() : USER_AGENT);
             conn.setRequestProperty("Accept", "*/*");
             int status = conn.getResponseCode();
             return new Attempt(reachable(status), status, reachable(status) ? null : "HTTP " + status, elapsed(start));

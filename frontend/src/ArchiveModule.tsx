@@ -9,8 +9,20 @@ interface ArchiveModuleProps {
 
 const KINDS: Array<{ id: ArchiveKind; icon: string; label: string; labelEn: string; description: string }> = [
   { id: 'stocks', icon: '📈', label: '个股', labelEn: 'STOCK INFO', description: '查看、恢复或彻底删除已归档的个股' },
-  { id: 'reports', icon: '📋', label: '研报', labelEn: 'SECTOR RESEARCH', description: '查看、恢复或彻底删除已归档的行业研报' },
-  { id: 'ideas', icon: '💡', label: '赚钱 Idea', labelEn: 'IDEA VAULT', description: '查看、恢复或彻底删除已归档的赚钱 Idea' },
+  {
+    id: 'reports',
+    icon: '📋',
+    label: '研报',
+    labelEn: 'SECTOR RESEARCH',
+    description: '查看、恢复或彻底删除已归档的行业研报',
+  },
+  {
+    id: 'ideas',
+    icon: '💡',
+    label: '赚钱 Idea',
+    labelEn: 'IDEA VAULT',
+    description: '查看、恢复或彻底删除已归档的赚钱 Idea',
+  },
 ];
 
 export default function ArchiveModule({ onGoHome, onSelect }: ArchiveModuleProps) {
@@ -18,7 +30,9 @@ export default function ArchiveModule({ onGoHome, onSelect }: ArchiveModuleProps
     <div className="app-container">
       <header className="glass-header">
         <div className="header-left">
-          <button className="icon-btn" onClick={onGoHome} title="返回主页">⌂</button>
+          <button className="icon-btn" onClick={onGoHome} title="返回主页">
+            ⌂
+          </button>
           <h1 className="app-title">Archive Center</h1>
         </div>
         <div className="header-right">
@@ -36,11 +50,7 @@ export default function ArchiveModule({ onGoHome, onSelect }: ArchiveModuleProps
             </div>
             <div className={styles.navRows}>
               {KINDS.map(k => (
-                <button
-                  key={k.id}
-                  className={styles.navRow}
-                  onClick={() => onSelect(k.id)}
-                >
+                <button key={k.id} className={styles.navRow} onClick={() => onSelect(k.id)}>
                   <span className={styles.navIcon}>{k.icon}</span>
                   <span className={styles.navLabel}>{k.label}</span>
                   <span className={styles.navLabelEn}>{k.labelEn}</span>

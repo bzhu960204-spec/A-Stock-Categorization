@@ -1,7 +1,13 @@
 import { useMemo, useState } from 'react';
 import { getErrorMessage } from '../../api';
 import {
-  MONTHS_CN, filterBySector, monthSectors, nearestUpcomingDate, normalizeCalendar, shiftMonth, toDateStr,
+  MONTHS_CN,
+  filterBySector,
+  monthSectors,
+  nearestUpcomingDate,
+  normalizeCalendar,
+  shiftMonth,
+  toDateStr,
 } from './earningsUtils';
 import { useEarningsCalendar, useEarningsRefresh } from './earningsQueries';
 import { EarningsGrid } from './EarningsGrid';
@@ -39,8 +45,9 @@ export default function EarningsCalendarModule({ onGoHome }: EarningsCalendarMod
   const sectorOptions = useMemo(() => monthSectors(data.calendar, year, month), [data.calendar, year, month]);
   const selectedEntries = selectedDate ? filterBySector(data.calendar[selectedDate] || [], sectors) : [];
 
-  const error = refresh.error
-    || (calendarQuery.error && !calendarQuery.refreshing ? getErrorMessage(calendarQuery.error, '加载失败') : '');
+  const error =
+    refresh.error ||
+    (calendarQuery.error && !calendarQuery.refreshing ? getErrorMessage(calendarQuery.error, '加载失败') : '');
 
   const reload = () => {
     refresh.clearError();
@@ -68,12 +75,24 @@ export default function EarningsCalendarModule({ onGoHome }: EarningsCalendarMod
     <div className={styles.root}>
       <header className="glass-header">
         <div className="header-left">
-          <button className="icon-btn" onClick={onGoHome}>← 返回</button>
+          <button className="icon-btn" onClick={onGoHome}>
+            ← 返回
+          </button>
           <h1 className="app-title">财报日历</h1>
         </div>
         <div className="header-right">
-          <button className="cal-btn cal-btn-ghost" onClick={reload} disabled={calendarQuery.refreshing || refresh.fetching}>↻ 刷新</button>
-          <button className="cal-btn cal-btn-primary" onClick={() => refresh.start(year, month)} disabled={refresh.fetching}>
+          <button
+            className="cal-btn cal-btn-ghost"
+            onClick={reload}
+            disabled={calendarQuery.refreshing || refresh.fetching}
+          >
+            ↻ 刷新
+          </button>
+          <button
+            className="cal-btn cal-btn-primary"
+            onClick={() => refresh.start(year, month)}
+            disabled={refresh.fetching}
+          >
             {refresh.fetching ? '拉取中…' : '⬇ 拉取本月数据'}
           </button>
         </div>
@@ -97,26 +116,46 @@ export default function EarningsCalendarModule({ onGoHome }: EarningsCalendarMod
               </div>
             )}
 
-            {error && <div className={styles.error}>{error}<button onClick={reload}>重试</button></div>}
+            {error && (
+              <div className={styles.error}>
+                {error}
+                <button onClick={reload}>重试</button>
+              </div>
+            )}
 
             <div className={styles.monthNav}>
               <button onClick={() => goTo(shiftMonth(year, month, -1))}>‹ 上月</button>
-              <span className={styles.monthLabel}>{year}年 {MONTHS_CN[month]}</span>
+              <span className={styles.monthLabel}>
+                {year}年 {MONTHS_CN[month]}
+              </span>
               <button onClick={() => goTo(shiftMonth(year, month, 1))}>下月 ›</button>
               <button onClick={() => goTo({ year: now.getFullYear(), month: now.getMonth() })}>今天</button>
             </div>
             <div className={styles.monthStatus}>
-              {fetchedAt
-                ? <span className={styles.fetched}>✓ 已拉取 · 更新于 {new Date(fetchedAt).toLocaleString('zh-CN')}</span>
-                : <span className={styles.notFetched}>⚠ 本月尚未拉取数据，点击「拉取本月数据」获取</span>}
+              {fetchedAt ? (
+                <span className={styles.fetched}>✓ 已拉取 · 更新于 {new Date(fetchedAt).toLocaleString('zh-CN')}</span>
+              ) : (
+                <span className={styles.notFetched}>⚠ 本月尚未拉取数据，点击「拉取本月数据」获取</span>
+              )}
             </div>
 
             {sectorOptions.length > 0 && (
               <div className={styles.sectorFilter}>
                 <span className={styles.sectorLabel}>板块:</span>
-                <span className={`${styles.sectorPill}${sectors.size === 0 ? ' active' : ''}`} onClick={() => setSectors(new Set())}>全部</span>
+                <span
+                  className={`${styles.sectorPill}${sectors.size === 0 ? ' active' : ''}`}
+                  onClick={() => setSectors(new Set())}
+                >
+                  全部
+                </span>
                 {sectorOptions.map(s => (
-                  <span key={s} className={`${styles.sectorPill}${sectors.has(s) ? ' active' : ''}`} onClick={() => toggleSector(s)}>{s}</span>
+                  <span
+                    key={s}
+                    className={`${styles.sectorPill}${sectors.has(s) ? ' active' : ''}`}
+                    onClick={() => toggleSector(s)}
+                  >
+                    {s}
+                  </span>
                 ))}
               </div>
             )}

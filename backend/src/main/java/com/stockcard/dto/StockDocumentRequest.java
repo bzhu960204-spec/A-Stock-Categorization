@@ -7,8 +7,7 @@ import jakarta.validation.constraints.Size;
 public record StockDocumentRequest(
         @NotBlank @Size(max = 200) String title,
         @NotBlank String content,
-        @Size(max = 100) String category
-) {
+        @Size(max = 100) String category) {
     public StockDocument toEntity() {
         StockDocument d = new StockDocument();
         d.setTitle(title);

@@ -72,54 +72,65 @@ export function useEarningsRefresh() {
   const sourceRef = useRef<EventSource | null>(null);
   const timerRef = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
 
-  useEffect(() => () => {
-    sourceRef.current?.close();
-    clearTimeout(timerRef.current);
-  }, []);
+  useEffect(
+    () => () => {
+      sourceRef.current?.close();
+      clearTimeout(timerRef.current);
+    },
+    [],
+  );
 
-  const start = useCallback((year: number, month0: number) => {
-    if (sourceRef.current) return;
-    const month = month0 + 1;
-    setFetching(true);
-    setError('');
-    setProgress({ active: true, pct: 0, text: '正在连接…', sub: '' });
-    const source = new EventSource(earningsRefreshStreamUrl(year, month));
-    sourceRef.current = source;
-    const finish = () => {
-      source.close();
-      sourceRef.current = null;
-    };
+  const start = useCallback(
+    (year: number, month0: number) => {
+      if (sourceRef.current) return;
+      const month = month0 + 1;
+      setFetching(true);
+      setError('');
+      setProgress({ active: true, pct: 0, text: '正在连接…', sub: '' });
+      const source = new EventSource(earningsRefreshStreamUrl(year, month));
+      sourceRef.current = source;
+      const finish = () => {
+        source.close();
+        sourceRef.current = null;
+      };
 
-    source.onmessage = event => {
-      const msg = JSON.parse(event.data);
-      if (msg.status === 'start') {
-        setProgress({ active: true, pct: 0, text: `正在拉取 ${year}年${month}月 财报数据…`, sub: `共 ${msg.total} 个交易日` });
-      } else if (msg.status === 'progress') {
-        const found = msg.found > 0 ? `，找到 ${msg.found} 家大盘股` : '';
-        setProgress({
-          active: true,
-          pct: Math.round((msg.processed / msg.total) * 100),
-          text: `已处理 ${msg.processed} / ${msg.total} 个交易日`,
-          sub: `当前日期: ${msg.date}${found}`,
-        });
-      } else if (msg.status === 'done') {
+      source.onmessage = event => {
+        const msg = JSON.parse(event.data);
+        if (msg.status === 'start') {
+          setProgress({
+            active: true,
+            pct: 0,
+            text: `正在拉取 ${year}年${month}月 财报数据…`,
+            sub: `共 ${msg.total} 个交易日`,
+          });
+        } else if (msg.status === 'progress') {
+          const found = msg.found > 0 ? `，找到 ${msg.found} 家大盘股` : '';
+          setProgress({
+            active: true,
+            pct: Math.round((msg.processed / msg.total) * 100),
+            text: `已处理 ${msg.processed} / ${msg.total} 个交易日`,
+            sub: `当前日期: ${msg.date}${found}`,
+          });
+        } else if (msg.status === 'done') {
+          finish();
+          queryClient.setQueryData(CALENDAR_KEY, normalizeCalendar(msg.result));
+          setProgress({ active: true, pct: 100, text: `✓ 拉取完成，共 ${msg.totalFound} 家大盘股财报`, sub: '' });
+          timerRef.current = setTimeout(() => {
+            setProgress(IDLE);
+            setFetching(false);
+          }, DONE_LINGER_MS);
+        }
+      };
+
+      source.onerror = () => {
         finish();
-        queryClient.setQueryData(CALENDAR_KEY, normalizeCalendar(msg.result));
-        setProgress({ active: true, pct: 100, text: `✓ 拉取完成，共 ${msg.totalFound} 家大盘股财报`, sub: '' });
-        timerRef.current = setTimeout(() => {
-          setProgress(IDLE);
-          setFetching(false);
-        }, DONE_LINGER_MS);
-      }
-    };
-
-    source.onerror = () => {
-      finish();
-      setProgress(IDLE);
-      setFetching(false);
-      setError('拉取失败，请重试');
-    };
-  }, [queryClient]);
+        setProgress(IDLE);
+        setFetching(false);
+        setError('拉取失败，请重试');
+      };
+    },
+    [queryClient],
+  );
 
   return { progress, fetching, error, clearError: () => setError(''), start };
 }

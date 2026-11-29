@@ -2,14 +2,13 @@ package com.stockcard.service.marketvaluation;
 
 import com.stockcard.service.common.MarketDates;
 import com.stockcard.service.common.SeriesPoint;
-import org.springframework.stereotype.Service;
-
 import java.time.Clock;
 import java.time.LocalDate;
 import java.util.ArrayList;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
+import org.springframework.stereotype.Service;
 
 /** The multi-market PE table (design §3.2.5, §5.7 /markets) and the PB-ROE scatter (§5.7 /scatter/pb-roe). */
 @Service
@@ -17,8 +16,14 @@ public class MvMarketService {
 
     public record WindowStat(Double avg, Double sd, Double z, String label) {}
 
-    public record MarketRow(String market, String name, String scopeNote, LocalDate date, Double pe,
-                            Map<String, WindowStat> windows, List<Object[]> history) {}
+    public record MarketRow(
+            String market,
+            String name,
+            String scopeNote,
+            LocalDate date,
+            Double pe,
+            Map<String, WindowStat> windows,
+            List<Object[]> history) {}
 
     public record ScatterPoint(LocalDate date, double roe, double pb, String era) {}
 
@@ -50,14 +55,31 @@ public class MvMarketService {
             SeriesPoint last = MvCalcService.last(pe);
             Map<String, WindowStat> windows = new LinkedHashMap<>();
             for (int years : MvMarket.YEARS) {
-                SeriesPoint avg = last == null ? null : MvCalcService.asOf(session.get(m.avgCode(years), FROM), last.date());
-                SeriesPoint sd = last == null ? null : MvCalcService.asOf(session.get(m.sdCode(years), FROM), last.date());
-                Double z = last != null && avg != null && sd != null && sd.value() > 0 ? (last.value() - avg.value()) / sd.value() : null;
-                windows.put(years + "Y", new WindowStat(avg == null ? null : avg.value(), sd == null ? null : sd.value(), z, z == null ? null : label(z)));
+                SeriesPoint avg =
+                        last == null ? null : MvCalcService.asOf(session.get(m.avgCode(years), FROM), last.date());
+                SeriesPoint sd =
+                        last == null ? null : MvCalcService.asOf(session.get(m.sdCode(years), FROM), last.date());
+                Double z = last != null && avg != null && sd != null && sd.value() > 0
+                        ? (last.value() - avg.value()) / sd.value()
+                        : null;
+                windows.put(
+                        years + "Y",
+                        new WindowStat(
+                                avg == null ? null : avg.value(),
+                                sd == null ? null : sd.value(),
+                                z,
+                                z == null ? null : label(z)));
             }
             List<Object[]> history = new ArrayList<>(pe.size());
-            for (SeriesPoint p : pe) history.add(new Object[]{p.date().toString(), p.value()});
-            rows.add(new MarketRow(m.name(), m.label(), m.scopeNote(), last == null ? null : last.date(), last == null ? null : last.value(), windows, history));
+            for (SeriesPoint p : pe) history.add(new Object[] {p.date().toString(), p.value()});
+            rows.add(new MarketRow(
+                    m.name(),
+                    m.label(),
+                    m.scopeNote(),
+                    last == null ? null : last.date(),
+                    last == null ? null : last.value(),
+                    windows,
+                    history));
         }
         return rows;
     }
@@ -81,8 +103,10 @@ public class MvMarketService {
             if (p != null) out.add(new ScatterPoint(r.date(), r.value(), p, era(r.date())));
         }
         SeriesPoint latestRoe = MvCalcService.last(roe);
-        SeriesPoint latestPb = MvCalcService.last(session.get("SPX_PB_D", MarketDates.today(clock).minusDays(400)));
-        if (latestRoe != null && latestPb != null) out.add(new ScatterPoint(latestPb.date(), latestRoe.value(), latestPb.value(), "LATEST"));
+        SeriesPoint latestPb = MvCalcService.last(
+                session.get("SPX_PB_D", MarketDates.today(clock).minusDays(400)));
+        if (latestRoe != null && latestPb != null)
+            out.add(new ScatterPoint(latestPb.date(), latestRoe.value(), latestPb.value(), "LATEST"));
         return out;
     }
 }

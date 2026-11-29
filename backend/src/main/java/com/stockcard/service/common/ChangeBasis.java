@@ -1,6 +1,5 @@
 package com.stockcard.service.common;
 
-
 import java.time.LocalDate;
 import java.time.temporal.ChronoUnit;
 import java.util.ArrayList;
@@ -11,11 +10,17 @@ import java.util.List;
  * that was actually used.
  */
 public enum ChangeBasis {
-    WEEK, MONTH, QUARTER;
+    WEEK,
+    MONTH,
+    QUARTER;
 
     /** Native observation cadence of a series, shared by both monitors' frequency enums (matched by name). */
     public enum Cadence {
-        DAILY, WEEKLY, MONTHLY, QUARTERLY, EVENT;
+        DAILY,
+        WEEKLY,
+        MONTHLY,
+        QUARTERLY,
+        EVENT;
 
         public static Cadence of(Enum<?> frequency) {
             return frequency == null ? null : valueOf(frequency.name());
@@ -26,7 +31,8 @@ public enum ChangeBasis {
             if (points.size() < 2) return DAILY;
             List<Long> gaps = new ArrayList<>();
             for (int i = Math.max(1, points.size() - 6); i < points.size(); i++) {
-                gaps.add(ChronoUnit.DAYS.between(points.get(i - 1).date(), points.get(i).date()));
+                gaps.add(ChronoUnit.DAYS.between(
+                        points.get(i - 1).date(), points.get(i).date()));
             }
             gaps.sort(Long::compare);
             long median = gaps.get(gaps.size() / 2);

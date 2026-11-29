@@ -1,15 +1,7 @@
 package com.stockcard.controller;
 
-import com.stockcard.service.AppConfigService;
-import org.junit.jupiter.api.Test;
-import org.springframework.beans.factory.annotation.Autowired;
-import org.springframework.boot.webmvc.test.autoconfigure.WebMvcTest;
-import org.springframework.test.context.bean.override.mockito.MockitoBean;
-import org.springframework.http.MediaType;
-import org.springframework.test.web.servlet.MockMvc;
-
-import static org.hamcrest.Matchers.not;
 import static org.hamcrest.Matchers.containsString;
+import static org.hamcrest.Matchers.not;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
@@ -20,14 +12,25 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
+import com.stockcard.service.AppConfigService;
+import org.junit.jupiter.api.Test;
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.boot.webmvc.test.autoconfigure.WebMvcTest;
+import org.springframework.http.MediaType;
+import org.springframework.test.context.bean.override.mockito.MockitoBean;
+import org.springframework.test.web.servlet.MockMvc;
+
 @WebMvcTest(ConfigController.class)
 class ConfigControllerTest {
 
     private static final String SECRET = "abcd1234-super-secret";
     private static final String FRED_SECRET = "wxyz5678-fred-secret";
 
-    @Autowired MockMvc mvc;
-    @MockitoBean AppConfigService appConfigService;
+    @Autowired
+    MockMvc mvc;
+
+    @MockitoBean
+    AppConfigService appConfigService;
 
     @Test
     void getNeverReturnsThePlainTextKey() throws Exception {
@@ -50,7 +53,8 @@ class ConfigControllerTest {
 
     @Test
     void putSavesProvidedKey() throws Exception {
-        mvc.perform(put("/api/config").contentType(MediaType.APPLICATION_JSON)
+        mvc.perform(put("/api/config")
+                        .contentType(MediaType.APPLICATION_JSON)
                         .content("{\"twelvedataApiKey\":\"new-key\",\"fredApiKey\":\"fred-key\"}"))
                 .andExpect(status().isOk());
 
@@ -60,8 +64,7 @@ class ConfigControllerTest {
 
     @Test
     void putLeavesKeysThatAreNotInTheBodyUntouched() throws Exception {
-        mvc.perform(put("/api/config").contentType(MediaType.APPLICATION_JSON)
-                        .content("{\"fredApiKey\":\"fred-key\"}"))
+        mvc.perform(put("/api/config").contentType(MediaType.APPLICATION_JSON).content("{\"fredApiKey\":\"fred-key\"}"))
                 .andExpect(status().isOk());
 
         verify(appConfigService).saveFredApiKey("fred-key");

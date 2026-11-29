@@ -1,10 +1,9 @@
 package com.stockcard.controller;
 
 import com.stockcard.service.AppConfigService;
+import java.util.Map;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
-
-import java.util.Map;
 
 @RestController
 @RequestMapping("/api/config")
@@ -24,11 +23,11 @@ public class ConfigController {
         return ResponseEntity.ok(Map.of(
                 "twelvedataApiKeyConfigured", !tdKey.isBlank(),
                 "twelvedataApiKeyMasked", AppConfigService.mask(tdKey),
-                "twelvedataApiKeySource", appConfigService.twelveDataApiKeySource().name(),
+                "twelvedataApiKeySource",
+                        appConfigService.twelveDataApiKeySource().name(),
                 "fredApiKeyConfigured", !fredKey.isBlank(),
                 "fredApiKeyMasked", AppConfigService.mask(fredKey),
-                "fredApiKeySource", appConfigService.fredApiKeySource().name()
-        ));
+                "fredApiKeySource", appConfigService.fredApiKeySource().name()));
     }
 
     /** PUT /api/config — saves config to DB; an empty key clears the saved value (falls back to the environment). */

@@ -1,26 +1,5 @@
 package com.stockcard.controller;
 
-import com.stockcard.entity.IndustryChain;
-import com.stockcard.entity.MarketEvent;
-import com.stockcard.entity.Sector;
-import com.stockcard.entity.TechCycle;
-import com.stockcard.entity.TechCyclePhase;
-import com.stockcard.service.IndustryChainService;
-import com.stockcard.service.MarketEventService;
-import com.stockcard.service.ResearchService;
-import com.stockcard.service.TechCycleService;
-import org.junit.jupiter.api.Test;
-import org.mockito.ArgumentCaptor;
-import org.springframework.beans.factory.annotation.Autowired;
-import org.springframework.boot.webmvc.test.autoconfigure.WebMvcTest;
-import org.springframework.test.context.bean.override.mockito.MockitoBean;
-import org.springframework.http.MediaType;
-import org.springframework.test.web.servlet.MockMvc;
-import org.springframework.test.web.servlet.ResultActions;
-
-import java.time.LocalDate;
-import java.util.Optional;
-
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.hamcrest.Matchers.containsString;
 import static org.mockito.ArgumentMatchers.any;
@@ -37,17 +16,53 @@ import static org.springframework.test.web.servlet.request.MockMvcRequestBuilder
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
+import com.stockcard.entity.IndustryChain;
+import com.stockcard.entity.MarketEvent;
+import com.stockcard.entity.Sector;
+import com.stockcard.entity.TechCycle;
+import com.stockcard.entity.TechCyclePhase;
+import com.stockcard.service.IndustryChainService;
+import com.stockcard.service.MarketEventService;
+import com.stockcard.service.ResearchService;
+import com.stockcard.service.TechCycleService;
+import java.time.LocalDate;
+import java.util.Optional;
+import org.junit.jupiter.api.Test;
+import org.mockito.ArgumentCaptor;
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.boot.webmvc.test.autoconfigure.WebMvcTest;
+import org.springframework.http.MediaType;
+import org.springframework.test.context.bean.override.mockito.MockitoBean;
+import org.springframework.test.web.servlet.MockMvc;
+import org.springframework.test.web.servlet.ResultActions;
+
 /** Request DTO validation for the research, market-event, tech-cycle and industry-chain write endpoints. */
-@WebMvcTest({ResearchController.class, MarketEventController.class, TechCycleController.class, IndustryChainController.class})
+@WebMvcTest({
+    ResearchController.class,
+    MarketEventController.class,
+    TechCycleController.class,
+    IndustryChainController.class
+})
 class WriteRequestValidationTest {
 
-    @Autowired MockMvc mvc;
-    @MockitoBean ResearchService researchService;
-    @MockitoBean MarketEventService marketEventService;
-    @MockitoBean TechCycleService techCycleService;
-    @MockitoBean IndustryChainService industryChainService;
+    @Autowired
+    MockMvc mvc;
 
-    private ResultActions send(org.springframework.test.web.servlet.request.MockHttpServletRequestBuilder req, String json) throws Exception {
+    @MockitoBean
+    ResearchService researchService;
+
+    @MockitoBean
+    MarketEventService marketEventService;
+
+    @MockitoBean
+    TechCycleService techCycleService;
+
+    @MockitoBean
+    IndustryChainService industryChainService;
+
+    private ResultActions send(
+            org.springframework.test.web.servlet.request.MockHttpServletRequestBuilder req, String json)
+            throws Exception {
         return mvc.perform(req.contentType(MediaType.APPLICATION_JSON).content(json));
     }
 
@@ -57,8 +72,9 @@ class WriteRequestValidationTest {
     void marketEventIgnoresClientIdAndTrimsTitle() throws Exception {
         when(marketEventService.create(any(MarketEvent.class))).thenAnswer(inv -> inv.getArgument(0));
 
-        send(post("/api/market-events"),
-                "{\"id\":5,\"createdAt\":\"2020-01-01T00:00:00\",\"title\":\" FOMC \",\"eventDate\":\"2026-06-18\",\"importance\":\"HIGH\"}")
+        send(
+                        post("/api/market-events"),
+                        "{\"id\":5,\"createdAt\":\"2020-01-01T00:00:00\",\"title\":\" FOMC \",\"eventDate\":\"2026-06-18\",\"importance\":\"HIGH\"}")
                 .andExpect(status().isOk());
 
         ArgumentCaptor<MarketEvent> captor = ArgumentCaptor.forClass(MarketEvent.class);
@@ -88,7 +104,8 @@ class WriteRequestValidationTest {
     void techCycleIgnoresClientIdAndRejectsBlankName() throws Exception {
         when(techCycleService.createCycle(any(TechCycle.class))).thenAnswer(inv -> inv.getArgument(0));
 
-        send(post("/api/tech-cycles"), "{\"id\":3,\"name\":\" AI \",\"color\":\"#6366f1\"}").andExpect(status().isOk());
+        send(post("/api/tech-cycles"), "{\"id\":3,\"name\":\" AI \",\"color\":\"#6366f1\"}")
+                .andExpect(status().isOk());
         ArgumentCaptor<TechCycle> captor = ArgumentCaptor.forClass(TechCycle.class);
         verify(techCycleService).createCycle(captor.capture());
         assertThat(captor.getValue().getId()).isNull();
@@ -101,12 +118,14 @@ class WriteRequestValidationTest {
     @Test
     void phaseEndingBeforeItStartsIsRejected() throws Exception {
         // Same year: Q3 → Q1 is backwards even though the years match.
-        send(post("/api/tech-cycles/1/phases"),
-                "{\"title\":\"p\",\"startYear\":2026,\"startQuarter\":3,\"endYear\":2026,\"endQuarter\":1}")
+        send(
+                        post("/api/tech-cycles/1/phases"),
+                        "{\"title\":\"p\",\"startYear\":2026,\"startQuarter\":3,\"endYear\":2026,\"endQuarter\":1}")
                 .andExpect(status().isBadRequest())
                 .andExpect(jsonPath("$.message", containsString("结束时间不能早于开始时间")));
-        send(post("/api/tech-cycles/1/phases"),
-                "{\"title\":\"p\",\"phaseType\":\"HYPE\",\"startYear\":2026,\"endYear\":2027,\"endQuarter\":5}")
+        send(
+                        post("/api/tech-cycles/1/phases"),
+                        "{\"title\":\"p\",\"phaseType\":\"HYPE\",\"startYear\":2026,\"endYear\":2027,\"endQuarter\":5}")
                 .andExpect(status().isBadRequest())
                 .andExpect(jsonPath("$.message", containsString("phaseType")))
                 .andExpect(jsonPath("$.message", containsString("endQuarter")));
@@ -148,7 +167,8 @@ class WriteRequestValidationTest {
 
     @Test
     void industryChainPassesTrimmedFieldsWithoutClientIds() throws Exception {
-        when(industryChainService.create(eq(1L), any(IndustryChain.class))).thenAnswer(inv -> Optional.of(inv.getArgument(1)));
+        when(industryChainService.create(eq(1L), any(IndustryChain.class)))
+                .thenAnswer(inv -> Optional.of(inv.getArgument(1)));
 
         send(post("/api/stocks/1/industry-chains"), "{\"id\":4,\"stockId\":99,\"title\":\" t \",\"content\":\" c \"}")
                 .andExpect(status().isOk());
@@ -189,12 +209,13 @@ class WriteRequestValidationTest {
 
     @Test
     void reportFieldsAreValidated() throws Exception {
-        send(post("/api/research/sectors/1/reports"), "{\"title\":\"t\",\"category\":\"" + "c".repeat(101) + "\",\"rating\":6}")
+        send(
+                        post("/api/research/sectors/1/reports"),
+                        "{\"title\":\"t\",\"category\":\"" + "c".repeat(101) + "\",\"rating\":6}")
                 .andExpect(status().isBadRequest())
                 .andExpect(jsonPath("$.message", containsString("category")))
                 .andExpect(jsonPath("$.message", containsString("rating")));
-        send(put("/api/research/sectors/1/reports/2"), "{\"title\":\"\"}")
-                .andExpect(status().isBadRequest());
+        send(put("/api/research/sectors/1/reports/2"), "{\"title\":\"\"}").andExpect(status().isBadRequest());
         send(patch("/api/research/sectors/1/reports/2/rating"), "{\"rating\":-1}")
                 .andExpect(status().isBadRequest());
         send(patch("/api/research/sectors/1/reports/2/move"), "{}")
@@ -202,6 +223,7 @@ class WriteRequestValidationTest {
                 .andExpect(jsonPath("$.message", containsString("targetSectorId")));
 
         verify(researchService, never()).createReport(anyLong(), any(), any(), any(), any(), any(), any());
-        verify(researchService, never()).updateReport(anyLong(), anyLong(), any(), any(), any(), any(), any(), any(), any());
+        verify(researchService, never())
+                .updateReport(anyLong(), anyLong(), any(), any(), any(), any(), any(), any(), any());
     }
 }

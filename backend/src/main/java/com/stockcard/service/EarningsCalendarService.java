@@ -1,18 +1,10 @@
 package com.stockcard.service;
 
-import org.slf4j.Logger;
-import org.slf4j.LoggerFactory;
-
-import tools.jackson.databind.JsonNode;
-import tools.jackson.databind.ObjectMapper;
 import com.stockcard.entity.EarningsCalendarEntry;
 import com.stockcard.entity.EarningsMonthFetch;
 import com.stockcard.repository.EarningsCalendarEntryRepository;
 import com.stockcard.repository.EarningsMonthFetchRepository;
 import com.stockcard.service.net.ProxySettingsService;
-import lombok.RequiredArgsConstructor;
-import org.springframework.stereotype.Service;
-
 import java.io.IOException;
 import java.net.Proxy;
 import java.net.ProxySelector;
@@ -28,7 +20,12 @@ import java.time.YearMonth;
 import java.time.format.DateTimeFormatter;
 import java.util.*;
 import java.util.function.Consumer;
-
+import lombok.RequiredArgsConstructor;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
+import org.springframework.stereotype.Service;
+import tools.jackson.databind.JsonNode;
+import tools.jackson.databind.ObjectMapper;
 
 /**
  * 美股财报日历服务：从 Nasdaq 官方 API 按月拉取财报，过滤大盘股，
@@ -64,7 +61,7 @@ public class EarningsCalendarService {
 
     // ── 筛选阈值 ──────────────────────────────────────────────────────────────
     private static final long MIN_MARKET_CAP = 20_000_000_000L; // 200 亿美元
-    private static final int MIN_ESTIMATES = 3;                  // 至少 3 个分析师覆盖
+    private static final int MIN_ESTIMATES = 3; // 至少 3 个分析师覆盖
 
     private static final DateTimeFormatter ISO = DateTimeFormatter.ISO_LOCAL_DATE;
 
@@ -177,7 +174,8 @@ public class EarningsCalendarService {
             e.setReported(!epsActual.isBlank());
             result.add(e);
         }
-        result.sort(Comparator.comparingLong(EarningsCalendarEntry::getMarketCapRaw).reversed());
+        result.sort(
+                Comparator.comparingLong(EarningsCalendarEntry::getMarketCapRaw).reversed());
         return result;
     }
 
@@ -187,8 +185,10 @@ public class EarningsCalendarService {
             try {
                 HttpRequest req = HttpRequest.newBuilder(URI.create(url))
                         .timeout(Duration.ofSeconds(15))
-                        .header("User-Agent", "Mozilla/5.0 (Windows NT 10.0; Win64; x64) "
-                                + "AppleWebKit/537.36 (KHTML, like Gecko) Chrome/125.0.0.0 Safari/537.36")
+                        .header(
+                                "User-Agent",
+                                "Mozilla/5.0 (Windows NT 10.0; Win64; x64) "
+                                        + "AppleWebKit/537.36 (KHTML, like Gecko) Chrome/125.0.0.0 Safari/537.36")
                         .header("Accept", "application/json, text/plain, */*")
                         .header("Accept-Language", "en-US,en;q=0.9")
                         .GET()
@@ -238,11 +238,13 @@ public class EarningsCalendarService {
         // calendar: 按日期分组（保持日期升序）
         Map<String, List<EarningsCalendarEntry>> calendar = new TreeMap<>();
         for (EarningsCalendarEntry e : all) {
-            calendar.computeIfAbsent(e.getEntryDate().format(ISO), k -> new ArrayList<>()).add(e);
+            calendar.computeIfAbsent(e.getEntryDate().format(ISO), k -> new ArrayList<>())
+                    .add(e);
         }
         for (List<EarningsCalendarEntry> list : calendar.values()) {
             list.sort(Comparator.comparingLong(
-                    (EarningsCalendarEntry e) -> e.getMarketCapRaw() == null ? 0L : e.getMarketCapRaw()).reversed());
+                            (EarningsCalendarEntry e) -> e.getMarketCapRaw() == null ? 0L : e.getMarketCapRaw())
+                    .reversed());
         }
 
         // monthsFetched
@@ -259,8 +261,7 @@ public class EarningsCalendarService {
             LocalDate d = e.getEntryDate();
             if (!d.isBefore(today) && !d.isAfter(cutoff)) watchlist.add(e);
         }
-        watchlist.sort(Comparator
-                .comparing(EarningsCalendarEntry::getEntryDate)
+        watchlist.sort(Comparator.comparing(EarningsCalendarEntry::getEntryDate)
                 .thenComparing(e -> -(e.getMarketCapRaw() == null ? 0L : e.getMarketCapRaw())));
 
         Map<String, Object> resp = new HashMap<>();
@@ -312,9 +313,12 @@ public class EarningsCalendarService {
     /** 映射 Nasdaq time 字段为中文 */
     private static String mapTiming(String timeStr) {
         switch (timeStr) {
-            case "time-pre-market": return "盘前";
-            case "time-after-hours": return "盘后";
-            default: return "未公布";
+            case "time-pre-market":
+                return "盘前";
+            case "time-after-hours":
+                return "盘后";
+            default:
+                return "未公布";
         }
     }
 
@@ -327,23 +331,118 @@ public class EarningsCalendarService {
     private static Map<String, String> buildSectorStatic() {
         Map<String, String> m = new HashMap<>();
         String[][] groups = {
-            {"Technology", "AAPL", "MSFT", "GOOGL", "GOOG", "META", "NVDA", "AVGO", "AMD", "INTC",
-                "CRM", "ADBE", "ORCL", "CSCO", "QCOM", "TXN", "AMAT", "LRCX", "MU", "INTU", "NOW",
-                "SNPS", "CDNS", "KLAC", "ADI", "MCHP", "FTNT", "PANW", "CRWD", "NET", "PLTR", "WDAY",
-                "SNOW", "DDOG", "ZS", "DELL", "HPE", "HPQ", "SMCI", "ARM", "MRVL", "ON", "MPWR",
-                "CRDO", "UBER"},
-            {"Financial", "JPM", "BAC", "GS", "MS", "WFC", "C", "BLK", "SCHW", "AXP", "V", "MA",
-                "COF", "COIN"},
-            {"Healthcare", "JNJ", "UNH", "LLY", "PFE", "MRK", "ABBV", "TMO", "ABT", "DHR", "AMGN",
-                "GILD", "VRTX", "ISRG", "SYK", "REGN", "BMY", "MDT", "ELV", "CI", "HCA", "DXCM"},
-            {"Energy", "XOM", "CVX", "COP", "SLB", "EOG", "OXY", "PSX", "VLO", "DVN", "BKR", "HAL",
-                "FANG"},
-            {"Consumer Staples", "PG", "KO", "PEP", "COST", "WMT", "PM", "MO", "CL", "MDLZ", "KDP",
-                "STZ", "KHC"},
-            {"Consumer Discretionary", "AMZN", "TSLA", "HD", "MCD", "NKE", "LOW", "TJX", "BKNG",
-                "SBUX", "CMG", "LULU", "ROST", "DG", "DLTR", "ULTA", "YUM", "ABNB"},
-            {"Industrials", "BA", "CAT", "GE", "HON", "UPS", "RTX", "DE", "UNP", "FDX", "LIN",
-                "EMR", "GD", "NOC", "ITW", "WM"},
+            {
+                "Technology",
+                "AAPL",
+                "MSFT",
+                "GOOGL",
+                "GOOG",
+                "META",
+                "NVDA",
+                "AVGO",
+                "AMD",
+                "INTC",
+                "CRM",
+                "ADBE",
+                "ORCL",
+                "CSCO",
+                "QCOM",
+                "TXN",
+                "AMAT",
+                "LRCX",
+                "MU",
+                "INTU",
+                "NOW",
+                "SNPS",
+                "CDNS",
+                "KLAC",
+                "ADI",
+                "MCHP",
+                "FTNT",
+                "PANW",
+                "CRWD",
+                "NET",
+                "PLTR",
+                "WDAY",
+                "SNOW",
+                "DDOG",
+                "ZS",
+                "DELL",
+                "HPE",
+                "HPQ",
+                "SMCI",
+                "ARM",
+                "MRVL",
+                "ON",
+                "MPWR",
+                "CRDO",
+                "UBER"
+            },
+            {"Financial", "JPM", "BAC", "GS", "MS", "WFC", "C", "BLK", "SCHW", "AXP", "V", "MA", "COF", "COIN"},
+            {
+                "Healthcare",
+                "JNJ",
+                "UNH",
+                "LLY",
+                "PFE",
+                "MRK",
+                "ABBV",
+                "TMO",
+                "ABT",
+                "DHR",
+                "AMGN",
+                "GILD",
+                "VRTX",
+                "ISRG",
+                "SYK",
+                "REGN",
+                "BMY",
+                "MDT",
+                "ELV",
+                "CI",
+                "HCA",
+                "DXCM"
+            },
+            {"Energy", "XOM", "CVX", "COP", "SLB", "EOG", "OXY", "PSX", "VLO", "DVN", "BKR", "HAL", "FANG"},
+            {"Consumer Staples", "PG", "KO", "PEP", "COST", "WMT", "PM", "MO", "CL", "MDLZ", "KDP", "STZ", "KHC"},
+            {
+                "Consumer Discretionary",
+                "AMZN",
+                "TSLA",
+                "HD",
+                "MCD",
+                "NKE",
+                "LOW",
+                "TJX",
+                "BKNG",
+                "SBUX",
+                "CMG",
+                "LULU",
+                "ROST",
+                "DG",
+                "DLTR",
+                "ULTA",
+                "YUM",
+                "ABNB"
+            },
+            {
+                "Industrials",
+                "BA",
+                "CAT",
+                "GE",
+                "HON",
+                "UPS",
+                "RTX",
+                "DE",
+                "UNP",
+                "FDX",
+                "LIN",
+                "EMR",
+                "GD",
+                "NOC",
+                "ITW",
+                "WM"
+            },
             {"Utilities", "NEE", "DUK", "SO", "D", "AEP", "SRE", "EXC", "XEL", "PCG"},
             {"Communication Services", "T", "TMUS", "VZ", "CMCSA", "DIS", "NFLX"},
         };
@@ -355,26 +454,19 @@ public class EarningsCalendarService {
     }
 
     private static final Set<String> SP500_FALLBACK = new HashSet<>(Arrays.asList(
-        "AAPL", "MSFT", "AMZN", "NVDA", "GOOGL", "GOOG", "META", "BRK-B", "TSLA",
-        "UNH", "XOM", "JNJ", "JPM", "V", "PG", "MA", "AVGO", "HD", "LLY", "MRK",
-        "CVX", "ABBV", "COST", "PEP", "KO", "ADBE", "WMT", "MCD", "CSCO", "CRM",
-        "BAC", "PFE", "TMO", "ACN", "NFLX", "AMD", "ABT", "DHR", "LIN", "ORCL",
-        "CMCSA", "TXN", "DIS", "NKE", "PM", "NEE", "WFC", "UPS", "RTX", "HON",
-        "QCOM", "UNP", "LOW", "INTU", "SPGI", "IBM", "BA", "BMY", "GE", "CAT",
-        "AMGN", "ELV", "AMAT", "GS", "DE", "ISRG", "MDT", "MS", "BLK", "ADP",
-        "GILD", "VRTX", "SYK", "ADI", "REGN", "MMC", "SCHW", "CI", "T", "CB",
-        "LRCX", "ZTS", "MO", "BKNG", "MDLZ", "PGR", "AXP", "TMUS", "SO", "DUK",
-        "CL", "EOG", "CME", "TGT", "SLB", "SNPS", "ITW", "CDNS", "NOC", "BDX",
-        "MMM", "COP", "FDX", "USB", "WM", "TJX", "MU", "PNC", "CSX", "KLAC",
-        "APD", "ORLY", "ICE", "SHW", "NSC", "MCO", "EMR", "AIG", "GD", "F",
-        "GM", "PSA", "MAR", "HUM", "MCHP", "FTNT", "ROP", "MET", "KMB", "D",
-        "AEP", "CTAS", "SRE", "OXY", "PANW", "DXCM", "CCI", "A", "AZO", "KDP",
-        "TRV", "AFL", "ALL", "SPG", "O", "MSCI", "HLT", "PCAR", "NUE", "CARR",
-        "TEL", "MNST", "GIS", "WELL", "PSX", "WMB", "VLO", "PCG", "CTVA", "CMG",
-        "HCA", "DVN", "EW", "BIIB", "ROST", "DG", "DLTR", "YUM", "KHC", "FAST",
-        "STZ", "PPG", "HSY", "IDXX", "ED", "PAYX", "AWK", "IQV", "MTD", "ON",
-        "CPRT", "VRSK", "ODFL", "BKR", "GEHC", "FANG", "MPWR", "CSGP", "CDW",
-        "EXC", "XEL", "ACGL", "HPQ", "DOW", "CTSH", "ULTA", "GWW", "HAL", "LULU",
-        "HPE", "CRWD", "DECK", "SMCI", "WDAY", "ABNB", "COIN", "PLTR", "UBER"
-    ));
+            "AAPL", "MSFT", "AMZN", "NVDA", "GOOGL", "GOOG", "META", "BRK-B", "TSLA", "UNH", "XOM", "JNJ", "JPM", "V",
+            "PG", "MA", "AVGO", "HD", "LLY", "MRK", "CVX", "ABBV", "COST", "PEP", "KO", "ADBE", "WMT", "MCD", "CSCO",
+            "CRM", "BAC", "PFE", "TMO", "ACN", "NFLX", "AMD", "ABT", "DHR", "LIN", "ORCL", "CMCSA", "TXN", "DIS", "NKE",
+            "PM", "NEE", "WFC", "UPS", "RTX", "HON", "QCOM", "UNP", "LOW", "INTU", "SPGI", "IBM", "BA", "BMY", "GE",
+            "CAT", "AMGN", "ELV", "AMAT", "GS", "DE", "ISRG", "MDT", "MS", "BLK", "ADP", "GILD", "VRTX", "SYK", "ADI",
+            "REGN", "MMC", "SCHW", "CI", "T", "CB", "LRCX", "ZTS", "MO", "BKNG", "MDLZ", "PGR", "AXP", "TMUS", "SO",
+            "DUK", "CL", "EOG", "CME", "TGT", "SLB", "SNPS", "ITW", "CDNS", "NOC", "BDX", "MMM", "COP", "FDX", "USB",
+            "WM", "TJX", "MU", "PNC", "CSX", "KLAC", "APD", "ORLY", "ICE", "SHW", "NSC", "MCO", "EMR", "AIG", "GD", "F",
+            "GM", "PSA", "MAR", "HUM", "MCHP", "FTNT", "ROP", "MET", "KMB", "D", "AEP", "CTAS", "SRE", "OXY", "PANW",
+            "DXCM", "CCI", "A", "AZO", "KDP", "TRV", "AFL", "ALL", "SPG", "O", "MSCI", "HLT", "PCAR", "NUE", "CARR",
+            "TEL", "MNST", "GIS", "WELL", "PSX", "WMB", "VLO", "PCG", "CTVA", "CMG", "HCA", "DVN", "EW", "BIIB", "ROST",
+            "DG", "DLTR", "YUM", "KHC", "FAST", "STZ", "PPG", "HSY", "IDXX", "ED", "PAYX", "AWK", "IQV", "MTD", "ON",
+            "CPRT", "VRSK", "ODFL", "BKR", "GEHC", "FANG", "MPWR", "CSGP", "CDW", "EXC", "XEL", "ACGL", "HPQ", "DOW",
+            "CTSH", "ULTA", "GWW", "HAL", "LULU", "HPE", "CRWD", "DECK", "SMCI", "WDAY", "ABNB", "COIN", "PLTR",
+            "UBER"));
 }

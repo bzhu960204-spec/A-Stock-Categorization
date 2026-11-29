@@ -1,14 +1,14 @@
 package com.stockcard.service.common;
 
+import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatThrownBy;
+
 import com.stockcard.service.common.SyncRunner.Job;
 import com.stockcard.service.common.SyncRunner.Outcome;
 import com.stockcard.service.common.SyncRunner.Range;
 import com.stockcard.service.common.SyncRunner.RunSummary;
 import com.stockcard.service.common.SyncRunner.SourceResult;
 import com.stockcard.service.common.SyncRunner.Trigger;
-import org.junit.jupiter.api.Test;
-import org.springframework.web.server.ResponseStatusException;
-
 import java.time.Clock;
 import java.time.Duration;
 import java.time.Instant;
@@ -20,19 +20,20 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.Optional;
 import java.util.concurrent.atomic.AtomicInteger;
-
-import static org.assertj.core.api.Assertions.assertThat;
-import static org.assertj.core.api.Assertions.assertThatThrownBy;
+import org.junit.jupiter.api.Test;
+import org.springframework.web.server.ResponseStatusException;
 
 class SyncRunnerTest {
 
     /** 2026-11-22 03:00 UTC: already the 22nd in Shanghai, still the 21st in New York. */
     private final MutableClock clock = new MutableClock(Instant.parse("2026-11-22T03:00:00Z"));
+
     private final MemoryStore store = new MemoryStore();
     private final List<RunSummary> finished = new ArrayList<>();
 
     private SyncRunner runner() {
-        return new SyncRunner("test", Runnable::run, clock, store, Duration.ofMinutes(15), Duration.ZERO, finished::add);
+        return new SyncRunner(
+                "test", Runnable::run, clock, store, Duration.ofMinutes(15), Duration.ZERO, finished::add);
     }
 
     private static Job job(String source, SyncRunner.Work work) {
@@ -42,11 +43,18 @@ class SyncRunnerTest {
     @Test
     void everySourceGetsItsStatusAndTheRunIsSummarisedUnderOneId() {
         SyncRunner runner = runner();
-        String runId = runner.runNow("INCREMENTAL", Trigger.MANUAL, List.of(
-                job("A", (r, s) -> Outcome.rows(3)),
-                job("B", (r, s) -> new Outcome(2, List.of("X: HTTP 500"), null)),
-                job("C", (r, s) -> { throw new MissingApiKeyException("未配置 Key"); }),
-                job("D", (r, s) -> { throw new IllegalStateException("boom"); })));
+        String runId = runner.runNow(
+                "INCREMENTAL",
+                Trigger.MANUAL,
+                List.of(
+                        job("A", (r, s) -> Outcome.rows(3)),
+                        job("B", (r, s) -> new Outcome(2, List.of("X: HTTP 500"), null)),
+                        job("C", (r, s) -> {
+                            throw new MissingApiKeyException("未配置 Key");
+                        }),
+                        job("D", (r, s) -> {
+                            throw new IllegalStateException("boom");
+                        })));
 
         assertThat(store.rows).extracting(r -> r.runId).containsOnly(runId);
         assertThat(store.rows).extracting(r -> r.status).containsExactly("SUCCESS", "PARTIAL", "SKIPPED", "FAILED");
@@ -54,7 +62,10 @@ class SyncRunnerTest {
         assertThat(summary.runId()).isEqualTo(runId);
         assertThat(summary.running()).isFalse();
         assertThat(summary.trigger()).isEqualTo("MANUAL");
-        assertThat(summary.counts()).containsEntry("SUCCESS", 1).containsEntry("PARTIAL", 1).containsEntry("SKIPPED", 1)
+        assertThat(summary.counts())
+                .containsEntry("SUCCESS", 1)
+                .containsEntry("PARTIAL", 1)
+                .containsEntry("SKIPPED", 1)
                 .containsEntry("FAILED", 1);
         assertThat(summary.failedSources()).containsExactly("D");
         assertThat(summary.sources()).extracting(SourceResult::rows).containsExactly(3, 2, 0, 0);
@@ -65,7 +76,10 @@ class SyncRunnerTest {
     @Test
     void theRangeIsResolvedWhenTheSourceStartsOnTheNewYorkDate() {
         List<Range> seen = new ArrayList<>();
-        runner().runNow("INCREMENTAL", Trigger.MANUAL, List.of(job("A", (r, s) -> { seen.add(r); return Outcome.rows(0); })));
+        runner().runNow("INCREMENTAL", Trigger.MANUAL, List.of(job("A", (r, s) -> {
+            seen.add(r);
+            return Outcome.rows(0);
+        })));
 
         assertThat(seen).containsExactly(new Range(LocalDate.of(2026, 11, 11), LocalDate.of(2026, 11, 21)));
         assertThat(store.rows.get(0).to).isEqualTo(LocalDate.of(2026, 11, 21));
@@ -113,14 +127,20 @@ class SyncRunnerTest {
     void neitherAMissingKeyNorATimeoutIsRetried() {
         AtomicInteger keyCalls = new AtomicInteger();
         AtomicInteger slowCalls = new AtomicInteger();
-        runner().runNow("INCREMENTAL", Trigger.MANUAL, List.of(
-                job("KEY", (r, s) -> { keyCalls.incrementAndGet(); throw new MissingApiKeyException("no key"); }),
-                job("SLOW", (r, s) -> {
-                    slowCalls.incrementAndGet();
-                    clock.advance(Duration.ofMinutes(16));
-                    s.onStep(2, 9, "page 2");
-                    return Outcome.rows(1);
-                })));
+        runner().runNow(
+                        "INCREMENTAL",
+                        Trigger.MANUAL,
+                        List.of(
+                                job("KEY", (r, s) -> {
+                                    keyCalls.incrementAndGet();
+                                    throw new MissingApiKeyException("no key");
+                                }),
+                                job("SLOW", (r, s) -> {
+                                    slowCalls.incrementAndGet();
+                                    clock.advance(Duration.ofMinutes(16));
+                                    s.onStep(2, 9, "page 2");
+                                    return Outcome.rows(1);
+                                })));
 
         assertThat(keyCalls).hasValue(1);
         assertThat(slowCalls).hasValue(1);
@@ -132,16 +152,15 @@ class SyncRunnerTest {
     void aSecondRunWhileOneIsInProgressIsRejectedAndTheLiveRunIsVisible() {
         SyncRunner runner = runner();
         List<Object> inside = new ArrayList<>();
-        runner.runNow("FULL", Trigger.CATCH_UP, List.of(
-                job("A", (r, s) -> Outcome.rows(1)),
-                job("B", (r, s) -> {
-                    s.onStep(1, 4, "WRESBAL");
-                    inside.add(runner.currentProgress());
-                    inside.add(runner.currentRun());
-                    assertThatThrownBy(() -> runner.runNow("FULL", Trigger.MANUAL, List.of()))
-                            .isInstanceOf(ResponseStatusException.class).hasMessageContaining("409");
-                    return Outcome.rows(1);
-                })));
+        runner.runNow("FULL", Trigger.CATCH_UP, List.of(job("A", (r, s) -> Outcome.rows(1)), job("B", (r, s) -> {
+            s.onStep(1, 4, "WRESBAL");
+            inside.add(runner.currentProgress());
+            inside.add(runner.currentRun());
+            assertThatThrownBy(() -> runner.runNow("FULL", Trigger.MANUAL, List.of()))
+                    .isInstanceOf(ResponseStatusException.class)
+                    .hasMessageContaining("409");
+            return Outcome.rows(1);
+        })));
 
         SyncRunner.Progress progress = (SyncRunner.Progress) inside.get(0);
         assertThat(progress.source()).isEqualTo("B");
@@ -157,7 +176,9 @@ class SyncRunnerTest {
     @Test
     void anErrorIsRecordedAsFailedReleasesTheLockAndPropagates() {
         SyncRunner runner = runner();
-        assertThatThrownBy(() -> runner.runNow("INCREMENTAL", Trigger.MANUAL, List.of(job("A", (r, s) -> { throw new StackOverflowError(); }))))
+        assertThatThrownBy(() -> runner.runNow("INCREMENTAL", Trigger.MANUAL, List.of(job("A", (r, s) -> {
+                    throw new StackOverflowError();
+                }))))
                 .isInstanceOf(StackOverflowError.class);
 
         assertThat(store.rows.get(0).status).isEqualTo("FAILED");
@@ -176,15 +197,18 @@ class SyncRunnerTest {
 
     @Test
     void aListenerFailureDoesNotEscapeTheRun() {
-        SyncRunner runner = new SyncRunner("test", Runnable::run, clock, store, Duration.ofMinutes(15), Duration.ZERO,
-                s -> { throw new IllegalStateException("listener"); });
+        SyncRunner runner =
+                new SyncRunner("test", Runnable::run, clock, store, Duration.ofMinutes(15), Duration.ZERO, s -> {
+                    throw new IllegalStateException("listener");
+                });
         runner.runNow("INCREMENTAL", Trigger.MANUAL, List.of(job("A", (r, s) -> Outcome.rows(1))));
         assertThat(runner.isRunning()).isFalse();
     }
 
     @Test
     void afterARestartTheLastRunComesFromTheStoreAndLeftoverRowsAreFailed() {
-        store.lastRun = Optional.of(RunSummary.of("old-run", "INCREMENTAL", null, LocalDateTime.of(2026, 11, 21, 9, 0), null, false, List.of()));
+        store.lastRun = Optional.of(RunSummary.of(
+                "old-run", "INCREMENTAL", null, LocalDateTime.of(2026, 11, 21, 9, 0), null, false, List.of()));
         store.running = 2;
         SyncRunner runner = runner();
 
@@ -207,9 +231,20 @@ class SyncRunnerTest {
             now = now.plus(d);
         }
 
-        @Override public ZoneId getZone() { return ZoneOffset.UTC; }
-        @Override public Clock withZone(ZoneId zone) { return Clock.fixed(now, zone); }
-        @Override public Instant instant() { return now; }
+        @Override
+        public ZoneId getZone() {
+            return ZoneOffset.UTC;
+        }
+
+        @Override
+        public Clock withZone(ZoneId zone) {
+            return Clock.fixed(now, zone);
+        }
+
+        @Override
+        public Instant instant() {
+            return now;
+        }
     }
 
     static final class MemoryStore implements SyncRunner.LogStore {

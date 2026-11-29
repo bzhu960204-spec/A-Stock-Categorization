@@ -2,10 +2,17 @@ import { useState, useEffect } from 'react';
 import { NewStockCategoryPickerModal } from './CategoryPickerModals';
 import { useEscapeKey } from './useEscapeKey';
 import {
-  createStock, setStockCategories,
-  lookupStock, lookupStockSuggest, lookupUsStock, lookupUsStockSuggest,
-  lookupGlobalStock, lookupGlobalStockSuggest, getErrorMessage,
-  type Category, type LookupSuggestion,
+  createStock,
+  setStockCategories,
+  lookupStock,
+  lookupStockSuggest,
+  lookupUsStock,
+  lookupUsStockSuggest,
+  lookupGlobalStock,
+  lookupGlobalStockSuggest,
+  getErrorMessage,
+  type Category,
+  type LookupSuggestion,
 } from './api';
 import styles from './features/stocks/StockList.module.css';
 import shared from './features/stocks/StocksShared.module.css';
@@ -15,14 +22,22 @@ type Market = 'CN' | 'US' | 'JP' | 'KR' | 'TW' | 'HK' | 'OTHER';
 const GLOBAL_MARKETS = new Set<Market>(['JP', 'KR', 'TW', 'HK']);
 
 const CODE_PLACEHOLDER: Record<Market, string> = {
-  CN: '如 600519', US: '如 AAPL、NVDA、TSLA', JP: '如 7203 (Toyota)',
-  KR: '如 005930 (Samsung)', TW: '如 2330 (台積電)', HK: '如 0700 (腾讯)',
+  CN: '如 600519',
+  US: '如 AAPL、NVDA、TSLA',
+  JP: '如 7203 (Toyota)',
+  KR: '如 005930 (Samsung)',
+  TW: '如 2330 (台積電)',
+  HK: '如 0700 (腾讯)',
   OTHER: '输入股票代码',
 };
 
 const NAME_PLACEHOLDER: Record<Market, string> = {
-  CN: '如 贵州茅台', US: '如 Apple Inc.', JP: '如 トヨタ自動車',
-  KR: '如 삼성전자', TW: '如 台灣積體電路', HK: '如 腾讯控股',
+  CN: '如 贵州茅台',
+  US: '如 Apple Inc.',
+  JP: '如 トヨタ自動車',
+  KR: '如 삼성전자',
+  TW: '如 台灣積體電路',
+  HK: '如 腾讯控股',
   OTHER: '输入公司名称',
 };
 
@@ -67,7 +82,13 @@ interface AddStockModalProps {
   onCreated: () => void;
 }
 
-export function AddStockModal({ open, categories, initialCategoryIds, onClose, onCreated }: Readonly<AddStockModalProps>) {
+export function AddStockModal({
+  open,
+  categories,
+  initialCategoryIds,
+  onClose,
+  onCreated,
+}: Readonly<AddStockModalProps>) {
   const [newStockMarket, setNewStockMarket] = useState<Market>('CN');
   const [newStockCustomMarket, setNewStockCustomMarket] = useState('');
   const [newStockCode, setNewStockCode] = useState('');
@@ -108,7 +129,9 @@ export function AddStockModal({ open, categories, initialCategoryIds, onClose, o
         if (field === 'code') setNewStockName(res.data.name);
         else setNewStockCode(res.data.code);
       }
-    } catch { /* ignore */ }
+    } catch {
+      /* ignore */
+    }
     setLookingUp(false);
   };
 
@@ -124,13 +147,27 @@ export function AddStockModal({ open, categories, initialCategoryIds, onClose, o
   };
 
   const handleAddStock = async () => {
-    if (!newStockCode.trim()) { setAddStockError('请输入股票代码'); return; }
-    if (!newStockName.trim()) { setAddStockError('请输入公司名称'); return; }
-    if (newStockMarket === 'OTHER' && !newStockCustomMarket.trim()) { setAddStockError('请输入市场代码'); return; }
+    if (!newStockCode.trim()) {
+      setAddStockError('请输入股票代码');
+      return;
+    }
+    if (!newStockName.trim()) {
+      setAddStockError('请输入公司名称');
+      return;
+    }
+    if (newStockMarket === 'OTHER' && !newStockCustomMarket.trim()) {
+      setAddStockError('请输入市场代码');
+      return;
+    }
     setAddStockError('');
     try {
       const marketValue = newStockMarket === 'OTHER' ? newStockCustomMarket.trim().toUpperCase() : newStockMarket;
-      const created = await createStock({ code: newStockCode, name: newStockName, notes: newStockNotes, market: marketValue });
+      const created = await createStock({
+        code: newStockCode,
+        name: newStockName,
+        notes: newStockNotes,
+        market: marketValue,
+      });
       if (newStockCategoryIds.size > 0) {
         await setStockCategories(created.data.id, Array.from(newStockCategoryIds));
       }
@@ -171,7 +208,9 @@ export function AddStockModal({ open, categories, initialCategoryIds, onClose, o
                     setNewStockName('');
                     if (m.key === 'OTHER') setNewStockCustomMarket('');
                   }}
-                >{m.label}</button>
+                >
+                  {m.label}
+                </button>
               ))}
             </div>
           </div>
@@ -210,7 +249,9 @@ export function AddStockModal({ open, categories, initialCategoryIds, onClose, o
                     className={styles.lookupBtn}
                     onClick={() => handleLookup(newStockCode, 'code')}
                     disabled={lookingUp}
-                  >{lookingUp ? '...' : '查询'}</button>
+                  >
+                    {lookingUp ? '...' : '查询'}
+                  </button>
                 )}
               </div>
               {activeSuggestField === 'code' && codeSuggestions.length > 0 && (
@@ -254,7 +295,9 @@ export function AddStockModal({ open, categories, initialCategoryIds, onClose, o
                     className={styles.lookupBtn}
                     onClick={() => handleLookup(newStockName, 'name')}
                     disabled={lookingUp}
-                  >{lookingUp ? '...' : '查询'}</button>
+                  >
+                    {lookingUp ? '...' : '查询'}
+                  </button>
                 )}
               </div>
               {activeSuggestField === 'name' && nameSuggestions.length > 0 && (
@@ -290,29 +333,41 @@ export function AddStockModal({ open, categories, initialCategoryIds, onClose, o
               <button
                 type="button"
                 className={styles.newStockCatTrigger}
-                onClick={() => { setShowNewStockCatPicker(true); setNewStockCatSearch(''); }}
+                onClick={() => {
+                  setShowNewStockCatPicker(true);
+                  setNewStockCatSearch('');
+                }}
               >
-                {newStockCategoryIds.size === 0
-                  ? '点击选择分类…'
-                  : (
-                    <span className={styles.newStockCatPreview}>
-                      {Array.from(newStockCategoryIds).map(id => {
-                        const cat = categories.find(c => c.id === id);
-                        return cat ? (
-                          <span key={id} className={styles.newStockCatBadge} style={{ background: cat.color || 'var(--accent)', color: '#fff' }}>{cat.name}</span>
-                        ) : null;
-                      })}
-                      <span className={styles.newStockCatEdit}>编辑</span>
-                    </span>
-                  )
-                }
+                {newStockCategoryIds.size === 0 ? (
+                  '点击选择分类…'
+                ) : (
+                  <span className={styles.newStockCatPreview}>
+                    {Array.from(newStockCategoryIds).map(id => {
+                      const cat = categories.find(c => c.id === id);
+                      return cat ? (
+                        <span
+                          key={id}
+                          className={styles.newStockCatBadge}
+                          style={{ background: cat.color || 'var(--accent)', color: '#fff' }}
+                        >
+                          {cat.name}
+                        </span>
+                      ) : null;
+                    })}
+                    <span className={styles.newStockCatEdit}>编辑</span>
+                  </span>
+                )}
               </button>
             </div>
           )}
           <div className="modal-actions">
-            <button className="cancel-btn" onClick={onClose}>取消</button>
+            <button className="cancel-btn" onClick={onClose}>
+              取消
+            </button>
             {addStockError && <span style={{ color: 'var(--danger, #e74c3c)', fontSize: 13 }}>{addStockError}</span>}
-            <button className="confirm-btn" onClick={handleAddStock}>添加</button>
+            <button className="confirm-btn" onClick={handleAddStock}>
+              添加
+            </button>
           </div>
         </div>
       </div>
@@ -324,7 +379,10 @@ export function AddStockModal({ open, categories, initialCategoryIds, onClose, o
         setSelectedIds={setNewStockCategoryIds}
         search={newStockCatSearch}
         onSearchChange={setNewStockCatSearch}
-        onClear={() => { setNewStockCategoryIds(new Set()); setShowNewStockCatPicker(false); }}
+        onClear={() => {
+          setNewStockCategoryIds(new Set());
+          setShowNewStockCatPicker(false);
+        }}
         onConfirm={() => setShowNewStockCatPicker(false)}
         onOverlayClose={() => setShowNewStockCatPicker(false)}
       />

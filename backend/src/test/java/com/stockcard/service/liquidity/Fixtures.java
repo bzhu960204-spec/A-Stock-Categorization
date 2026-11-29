@@ -1,14 +1,13 @@
 package com.stockcard.service.liquidity;
 
 import com.stockcard.service.common.SeriesPoint;
-import tools.jackson.databind.JsonNode;
-import tools.jackson.databind.ObjectMapper;
-
 import java.io.IOException;
 import java.io.InputStream;
 import java.time.LocalDate;
 import java.util.List;
 import java.util.Map;
+import tools.jackson.databind.JsonNode;
+import tools.jackson.databind.ObjectMapper;
 
 /** Loads the recorded API responses under src/test/resources/liquidity (tests never touch the network). */
 final class Fixtures {
@@ -33,6 +32,9 @@ final class Fixtures {
     /** The value of {@code code} on {@code date}, or null. */
     static Double valueOn(Map<String, List<SeriesPoint>> series, String code, String date) {
         return series.getOrDefault(code, List.of()).stream()
-                .filter(p -> p.date().equals(LocalDate.parse(date))).map(SeriesPoint::value).findFirst().orElse(null);
+                .filter(p -> p.date().equals(LocalDate.parse(date)))
+                .map(SeriesPoint::value)
+                .findFirst()
+                .orElse(null);
     }
 }

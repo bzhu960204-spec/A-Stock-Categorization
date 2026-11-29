@@ -10,7 +10,8 @@ export function conditionText(r: Pick<MvAlertRuleView, 'ruleType' | 'threshold' 
 
 /** What the rule says now ("已触发" / "未触发" / the level), plus a change waiting for its second day. */
 export function stateText(r: Pick<MvAlertRuleView, 'ruleType' | 'state' | 'pendingState'>): string {
-  const base = r.state == null ? '待首次评估' : r.ruleType === 'LEVEL_CHANGE' ? r.state : r.state === 'ON' ? '已触发' : '未触发';
+  const base =
+    r.state == null ? '待首次评估' : r.ruleType === 'LEVEL_CHANGE' ? r.state : r.state === 'ON' ? '已触发' : '未触发';
   if (!r.pendingState) return base;
   const [next, since] = r.pendingState.split('|');
   const nextText = r.ruleType === 'LEVEL_CHANGE' ? next : next === 'ON' ? '触发' : '解除';

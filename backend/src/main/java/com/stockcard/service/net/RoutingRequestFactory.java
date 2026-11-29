@@ -1,12 +1,11 @@
 package com.stockcard.service.net;
 
-import org.springframework.http.client.SimpleClientHttpRequestFactory;
-
 import java.io.IOException;
 import java.net.HttpURLConnection;
 import java.net.Proxy;
 import java.net.URL;
 import java.time.Duration;
+import org.springframework.http.client.SimpleClientHttpRequestFactory;
 
 /** Picks direct or proxied per request, from the request's host and the current {@link ProxySettingsService} settings. */
 public class RoutingRequestFactory extends SimpleClientHttpRequestFactory {

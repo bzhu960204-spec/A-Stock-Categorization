@@ -7,12 +7,21 @@ import type { DocCategory, DocItem, DocSource } from './docQueries';
 import { useDocBrowser } from './useDocCollection';
 
 const doc = (id: number, title: string, subCategory?: string): DocItem => ({
-  id, categoryId: null, categoryName: null, subCategory, title, content: '', rating: 0, createdAt: '2026-01-01',
+  id,
+  categoryId: null,
+  categoryName: null,
+  subCategory,
+  title,
+  content: '',
+  rating: 0,
+  createdAt: '2026-01-01',
 });
 
 function deferred<T>() {
   let resolve!: (v: T) => void;
-  const promise = new Promise<T>(r => { resolve = r; });
+  const promise = new Promise<T>(r => {
+    resolve = r;
+  });
   return { promise, resolve };
 }
 
@@ -23,8 +32,13 @@ function makeSource(overrides: Partial<DocSource<DocItem, DocCategory>>): DocSou
     getCategories: async () => [],
     list: async () => [],
     search: async () => [],
-    createCategory: unused, updateCategory: unused, deleteCategory: unused,
-    create: unused, update: unused, rate: unused, remove: unused,
+    createCategory: unused,
+    updateCategory: unused,
+    deleteCategory: unused,
+    create: unused,
+    update: unused,
+    rate: unused,
+    remove: unused,
     ...overrides,
   };
 }
@@ -59,7 +73,9 @@ describe('useDocBrowser', () => {
     await waitFor(() => expect(result.current.shown.map(d => d.title)).toEqual(['ab-result']));
     expect(result.current.searching).toBe(false);
     expect(signals[0].aborted).toBe(true);
-    await act(async () => { slow.resolve([doc(1, 'a-result')]); });
+    await act(async () => {
+      slow.resolve([doc(1, 'a-result')]);
+    });
     expect(result.current.shown.map(d => d.title)).toEqual(['ab-result']);
   });
 

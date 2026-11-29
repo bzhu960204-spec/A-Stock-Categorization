@@ -34,7 +34,8 @@ const DOCS: Record<string, Doc> = {
   BUFFETT_D: {
     what: '美国企业股权总市值 ÷ 名义 GDP。',
     why: '衡量股市相对实体经济的规模，巴菲特称之为"衡量估值的最佳单一指标"。',
-    publish: '市值来自美联储 Z.1（季度，季末后约 10 周发布），GDP 为季度数据（季末后约 1 个月）；日度值只用当日已发布的季度数据，按 Wilshire 5000（断档时用标普 500）外推。',
+    publish:
+      '市值来自美联储 Z.1（季度，季末后约 10 周发布），GDP 为季度数据（季末后约 1 个月）；日度值只用当日已发布的季度数据，按 Wilshire 5000（断档时用标普 500）外推。',
   },
   SPX_PE_D: {
     what: '标普 500 价格 ÷ 过去 12 个月报告口径 EPS。',
@@ -123,7 +124,13 @@ const DOCS: Record<string, Doc> = {
   },
 };
 
-const FREQUENCY_TEXT: Record<string, string> = { DAILY: '日度', WEEKLY: '周度', MONTHLY: '月度', QUARTERLY: '季度', EVENT: '不定期' };
+const FREQUENCY_TEXT: Record<string, string> = {
+  DAILY: '日度',
+  WEEKLY: '周度',
+  MONTHLY: '月度',
+  QUARTERLY: '季度',
+  EVENT: '不定期',
+};
 const PERCENTILE_SCALE = '分位颜色：≥ 80% 红，60~80% 橙，40~60% 灰，20~40% 浅绿，< 20% 绿。';
 
 /** Whether a rise is bad (more expensive / weaker), good, or not judged. */
@@ -146,7 +153,8 @@ export function mvInfo(card: MvCardMeta): InfoContent {
   if (card.frequency) details.push(`频率：${FREQUENCY_TEXT[card.frequency] ?? card.frequency}`);
   if (doc?.publish) details.push(`发布：${doc.publish}`);
   if (card.estimate) details.push('日度值为估算：把最近一次基本面锚点按最新价格外推。');
-  if (card.freshness?.maxLagDays != null) details.push(`正常滞后 ≤ ${card.freshness.maxLagDays} 天（典型滞后 × 1.5），超过即标 ⚠`);
+  if (card.freshness?.maxLagDays != null)
+    details.push(`正常滞后 ≤ ${card.freshness.maxLagDays} 天（典型滞后 × 1.5），超过即标 ⚠`);
   return {
     title: card.name,
     what: doc?.what ?? card.description ?? card.name,

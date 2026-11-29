@@ -1,8 +1,5 @@
 package com.stockcard.service.liquidity.qe;
 
-import tools.jackson.core.JacksonException;
-import tools.jackson.databind.JsonNode;
-import tools.jackson.databind.ObjectMapper;
 import com.stockcard.repository.FedTextEventRepository;
 import com.stockcard.service.liquidity.LiquiditySeries;
 import com.stockcard.service.liquidity.LiquidityStatus;
@@ -12,8 +9,6 @@ import com.stockcard.service.liquidity.qe.QeRadarService.Assessment;
 import com.stockcard.service.liquidity.qe.QeRadarService.Segment;
 import com.stockcard.service.liquidity.qe.QeRadarService.TextSignal;
 import com.stockcard.service.liquidity.qe.QeStageEngine.StageResult;
-import org.springframework.stereotype.Component;
-
 import java.time.LocalDate;
 import java.util.ArrayList;
 import java.util.HashMap;
@@ -22,6 +17,10 @@ import java.util.List;
 import java.util.Map;
 import java.util.Set;
 import java.util.TreeMap;
+import org.springframework.stereotype.Component;
+import tools.jackson.core.JacksonException;
+import tools.jackson.databind.JsonNode;
+import tools.jackson.databind.ObjectMapper;
 
 /** Stage, likelihood, text signal and stage history on a date (split out of QeRadarService, L-B6). Pure apart from its inputs. */
 @Component
@@ -41,7 +40,9 @@ class QeAssessmentService {
      * not keep the radar red. Monthly series are dated the first of the month and published about a month later.
      */
     static int maxAgeDays(String code) {
-        return switch (LiquiditySeries.find(code).map(LiquiditySeries::frequency).orElse(LiquiditySeries.Frequency.DAILY)) {
+        return switch (LiquiditySeries.find(code)
+                .map(LiquiditySeries::frequency)
+                .orElse(LiquiditySeries.Frequency.DAILY)) {
             case WEEKLY -> MAX_AGE_WEEKLY;
             case MONTHLY -> MAX_AGE_MONTHLY;
             default -> MAX_AGE_DAILY;
@@ -53,13 +54,22 @@ class QeAssessmentService {
         return List.of(
                 new QeRadarService.EngineParam("MAX_AGE_DAILY", "信号最大数据年龄（日频）", MAX_AGE_DAILY, "天", "超过即视为无数据，不计入可能性"),
                 new QeRadarService.EngineParam("MAX_AGE_WEEKLY", "信号最大数据年龄（周频）", MAX_AGE_WEEKLY, "天", "同上"),
-                new QeRadarService.EngineParam("MAX_AGE_MONTHLY", "信号最大数据年龄（月频）", MAX_AGE_MONTHLY, "天", "月频数据按月初记日期、约一个月后发布"),
-                new QeRadarService.EngineParam("TEXT_SIGNAL_DAYS", "联储文本信号窗口", TEXT_SIGNAL_DAYS, "天",
+                new QeRadarService.EngineParam(
+                        "MAX_AGE_MONTHLY", "信号最大数据年龄（月频）", MAX_AGE_MONTHLY, "天", "月频数据按月初记日期、约一个月后发布"),
+                new QeRadarService.EngineParam(
+                        "TEXT_SIGNAL_DAYS",
+                        "联储文本信号窗口",
+                        TEXT_SIGNAL_DAYS,
+                        "天",
                         "近期声明 / 实施细则命中购买长债 / MBS 为红，命中短债购买、缩表结束、紧急工具、降息为黄"),
                 new QeRadarService.EngineParam("ANNOUNCED_QE_DAYS", "“已宣布 QE”提示期", ANNOUNCED_QE_DAYS, "天", "只提示，不改变阶段"),
-                new QeRadarService.EngineParam("ANNOUNCED_EMERGENCY_DAYS", "“已宣布紧急工具”提示期", ANNOUNCED_EMERGENCY_DAYS, "天",
-                        "只提示，不改变阶段"),
-                new QeRadarService.EngineParam("LIQ_RATIO_FROM", "准备金比例起算年份", QeRadarService.LIQ_RATIO_FROM.getYear(), "年",
+                new QeRadarService.EngineParam(
+                        "ANNOUNCED_EMERGENCY_DAYS", "“已宣布紧急工具”提示期", ANNOUNCED_EMERGENCY_DAYS, "天", "只提示，不改变阶段"),
+                new QeRadarService.EngineParam(
+                        "LIQ_RATIO_FROM",
+                        "准备金比例起算年份",
+                        QeRadarService.LIQ_RATIO_FROM.getYear(),
+                        "年",
                         "2018-04 之前没有“充裕准备金”框架，准备金比例不参与判断"));
     }
 
@@ -75,26 +85,44 @@ class QeAssessmentService {
         statuses.put(TEXT_SIGNAL, text.status());
 
         QeLikelihood.Result likelihood = QeLikelihood.assess(signals, !fred);
-        return new Assessment(t, stage, announced(data.texts(), t, stage.level()), likelihood,
-                QeLikelihood.nextSteps(stage.level(), statuses, signals), signals, text);
+        return new Assessment(
+                t,
+                stage,
+                announced(data.texts(), t, stage.level()),
+                likelihood,
+                QeLikelihood.nextSteps(stage.level(), statuses, signals),
+                signals,
+                text);
     }
 
-    private QeLikelihood.Signal signal(String code, QeRadarData.Data data, LocalDate t, Map<String, ThresholdRule> rules,
-                                       Map<String, LiquidityStatus> statuses) {
-        Map.Entry<LocalDate, Double> point = data.byDate().getOrDefault(code, new TreeMap<>()).floorEntry(t);
+    private QeLikelihood.Signal signal(
+            String code,
+            QeRadarData.Data data,
+            LocalDate t,
+            Map<String, ThresholdRule> rules,
+            Map<String, LiquidityStatus> statuses) {
+        Map.Entry<LocalDate, Double> point =
+                data.byDate().getOrDefault(code, new TreeMap<>()).floorEntry(t);
         if (point != null && point.getKey().isBefore(t.minusDays(maxAgeDays(code)))) point = null;
         ThresholdRule rule = rules.get(code);
         boolean comparable = !(code.equals("LIQ_RATIO") && t.isBefore(QeRadarService.LIQ_RATIO_FROM));
-        LiquidityStatus status = point == null || rule == null || !comparable ? LiquidityStatus.NONE : rule.evaluate(point.getValue());
+        LiquidityStatus status =
+                point == null || rule == null || !comparable ? LiquidityStatus.NONE : rule.evaluate(point.getValue());
         statuses.put(code, status);
-        String reason = point == null ? code : LiquiditySeries.find(code).map(LiquiditySeries::label).orElse(code) + " "
-                + format(point.getValue(), LiquiditySeries.find(code).map(LiquiditySeries::unit).orElse(""))
-                + (status == LiquidityStatus.RED ? "（红）" : "（黄）");
+        String reason = point == null
+                ? code
+                : LiquiditySeries.find(code).map(LiquiditySeries::label).orElse(code) + " "
+                        + format(
+                                point.getValue(),
+                                LiquiditySeries.find(code)
+                                        .map(LiquiditySeries::unit)
+                                        .orElse(""))
+                        + (status == LiquidityStatus.RED ? "（红）" : "（黄）");
         return new QeLikelihood.Signal(code, QeLikelihood.GROUPS.get(code), status, reason);
     }
 
-    private static final Set<String> YELLOW_TEXT = Set.of(FedTextClassifier.RMP, FedTextClassifier.QT_END, FedTextClassifier.EMERGENCY,
-            FedTextClassifier.CUT);
+    private static final Set<String> YELLOW_TEXT =
+            Set.of(FedTextClassifier.RMP, FedTextClassifier.QT_END, FedTextClassifier.EMERGENCY, FedTextClassifier.CUT);
     private static final ObjectMapper JSON = new ObjectMapper();
     private static final int MAX_SENTENCE = 200;
 
@@ -102,25 +130,36 @@ class QeAssessmentService {
     static TextSignal textSignal(List<FedTextEventRepository.Summary> texts, LocalDate t) {
         List<FedTextEventRepository.Summary> window = texts.stream()
                 .filter(s -> !s.getDocDate().isAfter(t) && !s.getDocDate().isBefore(t.minusDays(TEXT_SIGNAL_DAYS)))
-                .filter(s -> !FedDocType.MINUTES.name().equals(s.getDocType())).toList();
+                .filter(s -> !FedDocType.MINUTES.name().equals(s.getDocType()))
+                .toList();
         if (window.isEmpty()) return new TextSignal(LiquidityStatus.NONE, null, List.of(), null);
         Set<String> categories = new LinkedHashSet<>();
         window.forEach(s -> categories.addAll(FedTextQueryService.categoriesOf(s.getCategories())));
-        LiquidityStatus status = categories.contains(FedTextClassifier.QE_PURCHASE) ? LiquidityStatus.RED
+        LiquidityStatus status = categories.contains(FedTextClassifier.QE_PURCHASE)
+                ? LiquidityStatus.RED
                 : categories.stream().anyMatch(YELLOW_TEXT::contains) ? LiquidityStatus.YELLOW : LiquidityStatus.GREEN;
-        Set<String> decisive = status == LiquidityStatus.RED ? Set.of(FedTextClassifier.QE_PURCHASE)
+        Set<String> decisive = status == LiquidityStatus.RED
+                ? Set.of(FedTextClassifier.QE_PURCHASE)
                 : status == LiquidityStatus.YELLOW ? YELLOW_TEXT : Set.of();
         // The newest document carrying the category that set the colour, else the newest classified one.
         FedTextEventRepository.Summary doc = window.stream()
-                .filter(s -> FedTextQueryService.categoriesOf(s.getCategories()).stream().anyMatch(decisive::contains)).findFirst()
-                .or(() -> window.stream().filter(s -> !FedTextQueryService.categoriesOf(s.getCategories()).isEmpty()).findFirst())
+                .filter(s -> FedTextQueryService.categoriesOf(s.getCategories()).stream()
+                        .anyMatch(decisive::contains))
+                .findFirst()
+                .or(() -> window.stream()
+                        .filter(s -> !FedTextQueryService.categoriesOf(s.getCategories())
+                                .isEmpty())
+                        .findFirst())
                 .orElse(window.get(0));
         return new TextSignal(status, doc, List.copyOf(categories), hitSentence(doc, decisive));
     }
 
     /** The first stored hit sentence of {@code doc} in one of {@code categories}; null when there is none or the JSON is unreadable. */
     static String hitSentence(FedTextEventRepository.Summary doc, Set<String> categories) {
-        if (doc == null || categories.isEmpty() || doc.getHits() == null || doc.getHits().isBlank()) return null;
+        if (doc == null
+                || categories.isEmpty()
+                || doc.getHits() == null
+                || doc.getHits().isBlank()) return null;
         try {
             for (JsonNode hit : JSON.readTree(doc.getHits())) {
                 if (categories.contains(hit.path("category").asString(""))) {
@@ -150,24 +189,30 @@ class QeAssessmentService {
         return level < 3 ? newest(texts, t, ANNOUNCED_EMERGENCY_DAYS, FedTextClassifier.EMERGENCY, 3) : null;
     }
 
-    private static Announced newest(List<FedTextEventRepository.Summary> texts, LocalDate t, int days, String category, int level) {
+    private static Announced newest(
+            List<FedTextEventRepository.Summary> texts, LocalDate t, int days, String category, int level) {
         return texts.stream()
                 .filter(s -> !s.getDocDate().isAfter(t) && !s.getDocDate().isBefore(t.minusDays(days)))
                 .filter(s -> !FedDocType.MINUTES.name().equals(s.getDocType()))
                 .filter(s -> FedTextQueryService.categoriesOf(s.getCategories()).contains(category))
-                .findFirst().map(s -> new Announced(level, s.getDocDate(), s.getTitle())).orElse(null);
+                .findFirst()
+                .map(s -> new Announced(level, s.getDocDate(), s.getTitle()))
+                .orElse(null);
     }
 
     // ---- stage history ----
 
     /** The stage on every weekly SOMA date in {@code [from, to]}, merged into runs of the same level. */
-    List<Segment> history(QeRadarData.Data data, LocalDate from, LocalDate to, Map<String, ThresholdRule> rules, boolean includeTo) {
+    List<Segment> history(
+            QeRadarData.Data data, LocalDate from, LocalDate to, Map<String, ThresholdRule> rules, boolean includeTo) {
         return segments(QeStageEngine.history(data.inputs(), evaluationDates(data, from, to, includeTo), rules));
     }
 
     /** Weekly SOMA dates that have a 13-week change, plus {@code to} itself when asked (so "today" can differ from the last week). */
-    private static List<LocalDate> evaluationDates(QeRadarData.Data data, LocalDate from, LocalDate to, boolean includeTo) {
-        List<LocalDate> dates = new ArrayList<>(data.inputs().soma13w().subMap(from, true, to, true).keySet());
+    private static List<LocalDate> evaluationDates(
+            QeRadarData.Data data, LocalDate from, LocalDate to, boolean includeTo) {
+        List<LocalDate> dates = new ArrayList<>(
+                data.inputs().soma13w().subMap(from, true, to, true).keySet());
         if (includeTo && (dates.isEmpty() || dates.get(dates.size() - 1).isBefore(to))) dates.add(to);
         return dates;
     }

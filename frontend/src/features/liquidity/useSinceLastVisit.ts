@@ -31,7 +31,10 @@ function loadBaseline(): VisitSnapshot | null {
  * "Since your last visit": compares what the overview shows now with what the user saw in the previous browser session. The
  * comparison point stays fixed while the session lasts (refreshes and tab switches keep the summary) until marked as read.
  */
-export function useSinceLastVisit(d: LiquidityDashboard | undefined, radar: Pick<QeRadarView, 'stage' | 'likelihood'> | undefined) {
+export function useSinceLastVisit(
+  d: LiquidityDashboard | undefined,
+  radar: Pick<QeRadarView, 'stage' | 'likelihood'> | undefined,
+) {
   const [baseline, setBaseline] = useState<VisitSnapshot | null>(loadBaseline);
   const current = useMemo(() => (d ? takeSnapshot(d, radar, new Date().toISOString()) : null), [d, radar]);
 

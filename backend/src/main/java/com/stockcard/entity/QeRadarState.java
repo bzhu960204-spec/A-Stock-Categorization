@@ -1,10 +1,9 @@
 package com.stockcard.entity;
 
 import jakarta.persistence.*;
+import java.time.LocalDateTime;
 import lombok.Data;
 import lombok.NoArgsConstructor;
-
-import java.time.LocalDateTime;
 
 /** The last stage / likelihood the radar reported, so the next evaluation can tell whether it changed. */
 @Entity

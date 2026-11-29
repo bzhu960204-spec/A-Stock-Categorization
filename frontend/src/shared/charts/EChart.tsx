@@ -33,8 +33,11 @@ function buildEChartsTheme(p: ChartPalette) {
     valueAxis: axis,
     timeAxis: axis,
     dataZoom: {
-      borderColor: p.border, textStyle: { color: p.textMuted }, dataBackground: { lineStyle: { color: p.border }, areaStyle: { color: p.grid } },
-      handleStyle: { color: p.textMuted, borderColor: p.textMuted }, moveHandleStyle: { color: p.border },
+      borderColor: p.border,
+      textStyle: { color: p.textMuted },
+      dataBackground: { lineStyle: { color: p.border }, areaStyle: { color: p.grid } },
+      handleStyle: { color: p.textMuted, borderColor: p.textMuted },
+      moveHandleStyle: { color: p.border },
     },
   };
 }

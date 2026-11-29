@@ -2,11 +2,10 @@ package com.stockcard.service;
 
 import com.stockcard.entity.EarningsNote;
 import com.stockcard.repository.EarningsNoteRepository;
-import org.springframework.stereotype.Service;
-import org.springframework.transaction.annotation.Transactional;
-
 import java.time.LocalDate;
 import java.util.Locale;
+import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
 
 /** Markdown notes attached to a company's earnings date (one per ticker + date). */
 @Service

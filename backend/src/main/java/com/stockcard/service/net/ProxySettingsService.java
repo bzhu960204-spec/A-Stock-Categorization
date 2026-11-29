@@ -2,10 +2,6 @@ package com.stockcard.service.net;
 
 import com.stockcard.entity.AppSetting;
 import com.stockcard.repository.AppSettingRepository;
-import org.springframework.beans.factory.annotation.Value;
-import org.springframework.stereotype.Service;
-import org.springframework.transaction.annotation.Transactional;
-
 import java.net.InetSocketAddress;
 import java.net.Proxy;
 import java.util.Arrays;
@@ -17,6 +13,9 @@ import java.util.Set;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 import java.util.stream.Collectors;
+import org.springframework.beans.factory.annotation.Value;
+import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
 
 /**
  * The HTTP proxy used for external data sources and which sources go through it. Saved in {@code app_settings} from the UI and
@@ -26,7 +25,11 @@ import java.util.stream.Collectors;
 @Service
 public class ProxySettingsService {
 
-    public enum Source { DATABASE, ENVIRONMENT, NONE }
+    public enum Source {
+        DATABASE,
+        ENVIRONMENT,
+        NONE
+    }
 
     public record TargetView(String id, String label, String group, List<String> hosts, boolean viaProxy) {}
 
@@ -36,20 +39,25 @@ public class ProxySettingsService {
     record Snapshot(Proxy proxy, Set<ProxyTarget> routed) {
         Proxy proxyFor(String host) {
             if (proxy == null) return Proxy.NO_PROXY;
-            return ProxyTarget.forHost(host).filter(routed::contains).map(t -> proxy).orElse(Proxy.NO_PROXY);
+            return ProxyTarget.forHost(host)
+                    .filter(routed::contains)
+                    .map(t -> proxy)
+                    .orElse(Proxy.NO_PROXY);
         }
     }
 
     static final String KEY_ENABLED = "proxy.enabled";
     static final String KEY_ADDRESS = "proxy.address";
     static final String KEY_ROUTES = "proxy.routes";
-    private static final Pattern ADDRESS = Pattern.compile("^(?:https?://)?([A-Za-z0-9.\\-]+|\\[[0-9A-Fa-f:]+]):(\\d{1,5})/?$");
+    private static final Pattern ADDRESS =
+            Pattern.compile("^(?:https?://)?([A-Za-z0-9.\\-]+|\\[[0-9A-Fa-f:]+]):(\\d{1,5})/?$");
 
     private final AppSettingRepository settingRepo;
     private final String legacyAddress;
     private volatile Snapshot snapshot;
 
-    public ProxySettingsService(AppSettingRepository settingRepo, @Value("${app.market-valuation.proxy:}") String legacyAddress) {
+    public ProxySettingsService(
+            AppSettingRepository settingRepo, @Value("${app.market-valuation.proxy:}") String legacyAddress) {
         this.settingRepo = settingRepo;
         this.legacyAddress = legacyAddress == null ? "" : legacyAddress.trim();
     }
@@ -85,7 +93,8 @@ public class ProxySettingsService {
         }
         settingRepo.save(new AppSetting(KEY_ENABLED, String.valueOf(enabled)));
         settingRepo.save(new AppSetting(KEY_ADDRESS, normalized));
-        settingRepo.save(new AppSetting(KEY_ROUTES, routed.stream().map(Enum::name).collect(Collectors.joining(","))));
+        settingRepo.save(
+                new AppSetting(KEY_ROUTES, routed.stream().map(Enum::name).collect(Collectors.joining(","))));
         snapshot = null;
         return settings();
     }

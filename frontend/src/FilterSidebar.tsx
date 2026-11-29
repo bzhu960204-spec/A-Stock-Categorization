@@ -34,7 +34,12 @@ function CollapsibleSection({ title, badge, children }: Readonly<CollapsibleSect
         role="button"
         tabIndex={0}
         onClick={toggle}
-        onKeyDown={e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); toggle(); } }}
+        onKeyDown={e => {
+          if (e.key === 'Enter' || e.key === ' ') {
+            e.preventDefault();
+            toggle();
+          }
+        }}
       >
         <h3>
           {title}
@@ -48,10 +53,18 @@ function CollapsibleSection({ title, badge, children }: Readonly<CollapsibleSect
 }
 
 export function FilterSidebar({
-  marketFilters, onToggleMarket, onClearMarkets,
-  categories, selectedCategoryIds, filterMode, onFilterModeChange,
-  onOpenCategoryFilter, onClearCategories, onAddCategory,
-  starFilter, onStarFilterChange,
+  marketFilters,
+  onToggleMarket,
+  onClearMarkets,
+  categories,
+  selectedCategoryIds,
+  filterMode,
+  onFilterModeChange,
+  onOpenCategoryFilter,
+  onClearCategories,
+  onAddCategory,
+  starFilter,
+  onStarFilterChange,
 }: Readonly<FilterSidebarProps>) {
   return (
     <aside className={styles.glassSidebar}>
@@ -75,7 +88,9 @@ export function FilterSidebar({
         {marketFilters.size > 0 && (
           <div className={styles.sidebarFilterFooter} style={{ paddingTop: 6 }}>
             <span className={styles.filterActiveLabel}>已选 {marketFilters.size} 个</span>
-            <button type="button" className={styles.clearFilterBtn} onClick={onClearMarkets}>清除</button>
+            <button type="button" className={styles.clearFilterBtn} onClick={onClearMarkets}>
+              清除
+            </button>
           </div>
         )}
       </CollapsibleSection>
@@ -88,7 +103,9 @@ export function FilterSidebar({
             {selectedCategoryIds.size > 0 && <span className={styles.filterBadge}>{selectedCategoryIds.size}</span>}
           </h3>
           <div className={styles.sectionHeaderRight}>
-            <button type="button" className="small-btn" onClick={onAddCategory}>+</button>
+            <button type="button" className="small-btn" onClick={onAddCategory}>
+              +
+            </button>
           </div>
         </div>
         <div className={styles.catFilterTriggerArea}>
@@ -97,26 +114,37 @@ export function FilterSidebar({
             className={`${styles.catFilterTriggerBtn} ${selectedCategoryIds.size > 0 ? styles.hasSelection : ''}`}
             onClick={onOpenCategoryFilter}
           >
-            {selectedCategoryIds.size === 0
-              ? <span className={styles.cftPlaceholder}>点击选择分类…</span>
-              : <span className={styles.cftTags}>
-                  {Array.from(selectedCategoryIds).slice(0, 3).map(id => {
+            {selectedCategoryIds.size === 0 ? (
+              <span className={styles.cftPlaceholder}>点击选择分类…</span>
+            ) : (
+              <span className={styles.cftTags}>
+                {Array.from(selectedCategoryIds)
+                  .slice(0, 3)
+                  .map(id => {
                     const cat = categories.find(c => c.id === id);
                     if (!cat) return null;
                     return (
-                      <span key={id} className={styles.cftTag} style={{ '--chip-color': cat.color || '#6366f1' } as React.CSSProperties}>
+                      <span
+                        key={id}
+                        className={styles.cftTag}
+                        style={{ '--chip-color': cat.color || '#6366f1' } as React.CSSProperties}
+                      >
                         <span className={styles.cftTagDot} />
                         {cat.name}
                       </span>
                     );
                   })}
-                  {selectedCategoryIds.size > 3 && <span className={styles.cftMore}>+{selectedCategoryIds.size - 3}</span>}
-                </span>
-            }
+                {selectedCategoryIds.size > 3 && (
+                  <span className={styles.cftMore}>+{selectedCategoryIds.size - 3}</span>
+                )}
+              </span>
+            )}
             <span className={styles.cftIcon}>⊞</span>
           </button>
           {selectedCategoryIds.size > 0 && (
-            <button type="button" className={styles.cftClearBtn} onClick={onClearCategories} title="清除筛选">✕</button>
+            <button type="button" className={styles.cftClearBtn} onClick={onClearCategories} title="清除筛选">
+              ✕
+            </button>
           )}
         </div>
         {selectedCategoryIds.size > 0 && (
@@ -126,13 +154,17 @@ export function FilterSidebar({
               className={`${styles.modeBtn} ${filterMode === 'union' ? 'active' : ''}`}
               onClick={() => onFilterModeChange('union')}
               title="包含任意一个选中的分类"
-            >任一</button>
+            >
+              任一
+            </button>
             <button
               type="button"
               className={`${styles.modeBtn} ${filterMode === 'intersection' ? 'active' : ''}`}
               onClick={() => onFilterModeChange('intersection')}
               title="同时包含所有选中的分类"
-            >全部</button>
+            >
+              全部
+            </button>
           </div>
         )}
       </div>
@@ -147,7 +179,9 @@ export function FilterSidebar({
             type="button"
             className={`${styles.starFilterBtn} ${starFilter === null ? 'active' : ''}`}
             onClick={() => onStarFilterChange(null)}
-          >全部</button>
+          >
+            全部
+          </button>
           {[1, 2, 3, 4, 5].map(n => (
             <button
               type="button"
@@ -156,7 +190,8 @@ export function FilterSidebar({
               onClick={() => onStarFilterChange(starFilter === n ? null : n)}
               title={`至少 ${n} 星`}
             >
-              {'★'.repeat(n)}{'☆'.repeat(5 - n)}
+              {'★'.repeat(n)}
+              {'☆'.repeat(5 - n)}
             </button>
           ))}
         </div>

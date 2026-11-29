@@ -3,7 +3,12 @@ import { useQueryClient, type QueryKey } from '@tanstack/react-query';
 import type { SyncRunSummary } from '../../api';
 import { useToast } from '../ui/feedback/useFeedback';
 import {
-  describeSyncRun, INITIAL_SYNC_WATCH, markSyncStarted, stepSyncWatch, type FinishedRun, type SyncWatchState,
+  describeSyncRun,
+  INITIAL_SYNC_WATCH,
+  markSyncStarted,
+  stepSyncWatch,
+  type FinishedRun,
+  type SyncWatchState,
 } from '../utils/syncRun';
 
 interface Options {
@@ -27,13 +32,16 @@ export function useSyncWatcher({ run, dataKey, sourceName }: Options) {
   const lastFinished = useRef<SyncRunSummary | null>(null);
   const announced = useRef<Set<string>>(new Set());
 
-  const announce = useCallback((finished: FinishedRun) => {
-    if (announced.current.has(finished.run.runId)) return;
-    announced.current.add(finished.run.runId);
-    const msg = describeSyncRun(finished.run, sourceName, !finished.mine);
-    if (msg.tone === 'error') toast.error(msg.text);
-    else toast.success(msg.text);
-  }, [toast, sourceName]);
+  const announce = useCallback(
+    (finished: FinishedRun) => {
+      if (announced.current.has(finished.run.runId)) return;
+      announced.current.add(finished.run.runId);
+      const msg = describeSyncRun(finished.run, sourceName, !finished.mine);
+      if (msg.tone === 'error') toast.error(msg.text);
+      else toast.success(msg.text);
+    },
+    [toast, sourceName],
+  );
 
   useEffect(() => {
     const step = stepSyncWatch(state.current, run);
@@ -45,13 +53,16 @@ export function useSyncWatcher({ run, dataKey, sourceName }: Options) {
   }, [run, queryClient, announce, dataKey]);
 
   /** A run can finish before its POST returns to us; then the summary is already here and is announced right away. */
-  const markStarted = useCallback((runId: string) => {
-    if (lastFinished.current?.runId === runId) {
-      announce({ run: lastFinished.current, mine: true, observed: false });
-      return;
-    }
-    state.current = markSyncStarted(state.current, runId);
-  }, [announce]);
+  const markStarted = useCallback(
+    (runId: string) => {
+      if (lastFinished.current?.runId === runId) {
+        announce({ run: lastFinished.current, mine: true, observed: false });
+        return;
+      }
+      state.current = markSyncStarted(state.current, runId);
+    },
+    [announce],
+  );
 
   return { markStarted };
 }

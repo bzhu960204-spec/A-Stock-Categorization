@@ -17,17 +17,26 @@ interface NoteModalProps {
 export function NoteModal({ ticker, date, onClose }: Readonly<NoteModalProps>) {
   const { content, loading } = useEarningsNote(ticker, date);
   const [full, setFull] = useState(false);
-  useEscapeKey(() => { if (!full) onClose(); });
+  useEscapeKey(() => {
+    if (!full) onClose();
+  });
 
   const title = `${ticker} · ${date} 财报笔记`;
 
   return (
-    <div className={`${styles.modalOverlay}${full ? ` ${styles.modalOverlayFull}` : ''}`} onClick={() => { if (!full) onClose(); }}>
+    <div
+      className={`${styles.modalOverlay}${full ? ` ${styles.modalOverlayFull}` : ''}`}
+      onClick={() => {
+        if (!full) onClose();
+      }}
+    >
       <div className={`${styles.modal}${full ? ` ${styles.modalFull}` : ''}`} onClick={e => e.stopPropagation()}>
         {loading || content === undefined ? (
           <>
             <NoteHeader title={title} full={full} onToggleFull={() => setFull(f => !f)} onClose={onClose} />
-            <div className={styles.modalBody}><div className={styles.noteLoading}>加载中…</div></div>
+            <div className={styles.modalBody}>
+              <div className={styles.noteLoading}>加载中…</div>
+            </div>
           </>
         ) : (
           <NoteEditor
@@ -59,12 +68,20 @@ function NoteHeader({ title, full, onToggleFull, onClose, onPreview }: Readonly<
       <span>{title}</span>
       <div className={styles.modalHeaderActions}>
         {onPreview && (
-          <button className="cal-btn cal-btn-ghost cal-btn-sm" onClick={onPreview} title="在新标签页以 HTML 预览">🔗 新页面预览</button>
+          <button className="cal-btn cal-btn-ghost cal-btn-sm" onClick={onPreview} title="在新标签页以 HTML 预览">
+            🔗 新页面预览
+          </button>
         )}
-        <button className="cal-btn cal-btn-ghost cal-btn-sm" onClick={onToggleFull} title={full ? '退出全屏' : '全屏编辑'}>
+        <button
+          className="cal-btn cal-btn-ghost cal-btn-sm"
+          onClick={onToggleFull}
+          title={full ? '退出全屏' : '全屏编辑'}
+        >
           {full ? '⤡ 退出全屏' : '⤢ 全屏'}
         </button>
-        <button className="cal-modal-close" onClick={onClose}>✕</button>
+        <button className="cal-modal-close" onClick={onClose}>
+          ✕
+        </button>
       </div>
     </div>
   );
@@ -111,7 +128,9 @@ function NoteEditor({ ticker, date, title, initial, full, onToggleFull, onClose 
       </div>
       {error && <div className={styles.modalErr}>{error}</div>}
       <div className={styles.modalActions}>
-        <button className="cal-btn cal-btn-ghost" onClick={onClose}>取消</button>
+        <button className="cal-btn cal-btn-ghost" onClick={onClose}>
+          取消
+        </button>
         <button className="cal-btn cal-btn-primary" onClick={handleSave} disabled={saving}>
           {saving ? '保存中…' : '保存'}
         </button>

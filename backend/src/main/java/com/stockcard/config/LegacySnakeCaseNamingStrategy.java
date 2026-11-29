@@ -1,10 +1,9 @@
 package com.stockcard.config;
 
+import java.util.Locale;
 import org.hibernate.boot.model.naming.Identifier;
 import org.hibernate.boot.model.naming.PhysicalNamingStrategy;
 import org.hibernate.engine.jdbc.env.spi.JdbcEnvironment;
-
-import java.util.Locale;
 
 /**
  * The physical naming every table and column was created with (Spring Boot 3 / Hibernate 6 default): an underscore goes only
@@ -43,7 +42,9 @@ public class LegacySnakeCaseNamingStrategy implements PhysicalNamingStrategy {
         if (name == null) return null;
         StringBuilder sb = new StringBuilder(name.getText().replace('.', '_'));
         for (int i = 1; i < sb.length() - 1; i++) {
-            if (Character.isLowerCase(sb.charAt(i - 1)) && Character.isUpperCase(sb.charAt(i)) && Character.isLowerCase(sb.charAt(i + 1))) {
+            if (Character.isLowerCase(sb.charAt(i - 1))
+                    && Character.isUpperCase(sb.charAt(i))
+                    && Character.isLowerCase(sb.charAt(i + 1))) {
                 sb.insert(i++, '_');
             }
         }

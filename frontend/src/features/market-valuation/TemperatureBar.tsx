@@ -32,12 +32,19 @@ export function TemperatureBar({ value, level, windowText, conclusive = true, us
         <span className={styles.muted}>（{windowText}窗口）</span>
         {action && <span className={styles.temperatureAction}>{action}</span>}
       </div>
-      <div className={styles.temperatureTrack} role="img"
-           aria-label={value == null ? '估值温度：暂无' : `估值温度 ${Math.round(value)} / 100${conclusive ? '' : '（仅供参考）'}`}>
+      <div
+        className={styles.temperatureTrack}
+        role="img"
+        aria-label={
+          value == null ? '估值温度：暂无' : `估值温度 ${Math.round(value)} / 100${conclusive ? '' : '（仅供参考）'}`
+        }
+      >
         {position != null && <div className={styles.temperatureMarker} style={{ left: `${position}%` }} />}
       </div>
       <div className={styles.temperatureTicks} aria-hidden="true">
-        {TICKS.map(t => <span key={t}>{t}</span>)}
+        {TICKS.map(t => (
+          <span key={t}>{t}</span>
+        ))}
       </div>
     </div>
   );

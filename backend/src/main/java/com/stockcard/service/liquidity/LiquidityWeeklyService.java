@@ -1,19 +1,10 @@
 package com.stockcard.service.liquidity;
 
-import com.stockcard.service.common.SeriesPoint;
-import tools.jackson.core.JacksonException;
-import tools.jackson.databind.JsonNode;
-import tools.jackson.databind.ObjectMapper;
 import com.stockcard.entity.LiquidityManualSeries;
 import com.stockcard.entity.LiquidityWeeklyReport;
 import com.stockcard.repository.LiquidityWeeklyReportRepository;
+import com.stockcard.service.common.SeriesPoint;
 import com.stockcard.service.liquidity.qe.QeRadarService;
-import org.springframework.beans.factory.annotation.Autowired;
-import org.springframework.http.HttpStatus;
-import org.springframework.stereotype.Service;
-import org.springframework.transaction.annotation.Transactional;
-import org.springframework.web.server.ResponseStatusException;
-
 import java.time.Clock;
 import java.time.DayOfWeek;
 import java.time.LocalDate;
@@ -30,31 +21,68 @@ import java.util.Map;
 import java.util.Optional;
 import java.util.Set;
 import java.util.function.Function;
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.http.HttpStatus;
+import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
+import org.springframework.web.server.ResponseStatusException;
+import tools.jackson.core.JacksonException;
+import tools.jackson.databind.JsonNode;
+import tools.jackson.databind.ObjectMapper;
 
 /** The weekly "dollar circulation" report (design §5.6): computed live, optionally frozen as a snapshot with a commentary. */
 @Service
 public class LiquidityWeeklyService {
 
-    public record WeeklyRow(String key, String label, String unit, String basis, Double current, Double previous, Double change,
-                            LiquidityStatus status, LocalDate dataDate, String note) {}
+    public record WeeklyRow(
+            String key,
+            String label,
+            String unit,
+            String basis,
+            Double current,
+            Double previous,
+            Double change,
+            LiquidityStatus status,
+            LocalDate dataDate,
+            String note) {}
 
     /** {@code radar}: the QE radar at the week's end and its stage over the past year; null when the radar failed (or in old snapshots). */
-    public record WeeklyReport(LocalDate weekStart, LocalDate weekEnd, LocalDate dataAsOf, LiquidityStatus overallStatus,
-                               List<WeeklyRow> rows, List<String> observations, QeRadarService.WeeklyRadar radar) {}
+    public record WeeklyReport(
+            LocalDate weekStart,
+            LocalDate weekEnd,
+            LocalDate dataAsOf,
+            LiquidityStatus overallStatus,
+            List<WeeklyRow> rows,
+            List<String> observations,
+            QeRadarService.WeeklyRadar radar) {}
 
     public record SnapshotSummary(Long id, LocalDate weekEnd, boolean hasCommentary, LocalDateTime updatedAt) {}
 
-    public record SnapshotDetail(Long id, LocalDate weekEnd, JsonNode report, String commentary,
-                                 LocalDateTime createdAt, LocalDateTime updatedAt) {}
+    public record SnapshotDetail(
+            Long id,
+            LocalDate weekEnd,
+            JsonNode report,
+            String commentary,
+            LocalDateTime createdAt,
+            LocalDateTime updatedAt) {}
 
-    private enum Agg { AVG, MAX, LAST, SUM, COUNT_POSITIVE, AS_OF }
+    private enum Agg {
+        AVG,
+        MAX,
+        LAST,
+        SUM,
+        COUNT_POSITIVE,
+        AS_OF
+    }
 
     /** One report line: which series, how to aggregate it over the week, and which threshold (if any) colours it. */
-    private record RowSpec(String key, String label, String unit, String basis, String series, Agg agg, String thresholdCode) {}
+    private record RowSpec(
+            String key, String label, String unit, String basis, String series, Agg agg, String thresholdCode) {}
 
     private static final ZoneId BEIJING = ZoneId.of("Asia/Shanghai");
     /** On a Friday, the week only counts as finished after the evening sync has had a chance to pull the day's data. */
     private static final LocalTime FRIDAY_CUTOFF = LocalTime.of(22, 30);
+
     private static final int HISTORY_DAYS = 60;
     private static final int MAX_OBSERVATIONS = 6;
 
@@ -62,9 +90,17 @@ public class LiquidityWeeklyService {
             new RowSpec("SOFR_EFFR_AVG", "SOFR − EFFR（周均）", "bp", "周均", "SOFR_EFFR", Agg.AVG, "SOFR_EFFR"),
             new RowSpec("SOFR_IORB_AVG", "SOFR − IORB（周均）", "bp", "周均", "SOFR_IORB", Agg.AVG, "SOFR_IORB"),
             new RowSpec("SOFR_IORB_MAX", "SOFR − IORB（周内最高）", "bp", "周内最高", "SOFR_IORB", Agg.MAX, "SOFR_IORB"),
-            new RowSpec("SOFR_IORB_DAYS", "SOFR 高于 IORB 天数", "天", "本周 SOFR − IORB > 0 的天数", "SOFR_IORB", Agg.COUNT_POSITIVE, null),
+            new RowSpec(
+                    "SOFR_IORB_DAYS",
+                    "SOFR 高于 IORB 天数",
+                    "天",
+                    "本周 SOFR − IORB > 0 的天数",
+                    "SOFR_IORB",
+                    Agg.COUNT_POSITIVE,
+                    null),
             new RowSpec("TGCR_IORB_AVG", "TGCR − IORB（周均）", "bp", "周均", "TGCR_IORB", Agg.AVG, "TGCR_IORB"),
-            new RowSpec("SOFR99_IORB_MAX", "SOFR 99 分位 − IORB（周内最高）", "bp", "周内最高", "SOFR99_IORB", Agg.MAX, "SOFR99_IORB"),
+            new RowSpec(
+                    "SOFR99_IORB_MAX", "SOFR 99 分位 − IORB（周内最高）", "bp", "周内最高", "SOFR99_IORB", Agg.MAX, "SOFR99_IORB"),
             new RowSpec("SOFR_LAST", "SOFR", "%", "周五值（没有则取周内最后一个）", "SOFR", Agg.LAST, null),
             new RowSpec("SOFR_VOL_AVG", "SOFR 成交量（周均）", "bn", "周均", "SOFR_VOL", Agg.AVG, null),
             new RowSpec("RESERVES", "准备金", "bn", "该周三的周均值（H.4.1）", "RESERVES", Agg.AS_OF, null),
@@ -87,14 +123,26 @@ public class LiquidityWeeklyService {
 
     /** The week cut-off is a Beijing wall-clock time (Friday 22:30, after the evening sync), so the clock is moved to Beijing. */
     @Autowired
-    public LiquidityWeeklyService(LiquidityCalcService calc, LiquidityThresholdService thresholds, LiquidityManualService manual,
-                                  LiquidityWeeklyReportRepository snapshotRepo, ObjectMapper mapper, QeRadarService radar, Clock clock) {
+    public LiquidityWeeklyService(
+            LiquidityCalcService calc,
+            LiquidityThresholdService thresholds,
+            LiquidityManualService manual,
+            LiquidityWeeklyReportRepository snapshotRepo,
+            ObjectMapper mapper,
+            QeRadarService radar,
+            Clock clock) {
         this(calc, thresholds, manual, snapshotRepo, mapper, radar, clock, true);
     }
 
-    LiquidityWeeklyService(LiquidityCalcService calc, LiquidityThresholdService thresholds, LiquidityManualService manual,
-                           LiquidityWeeklyReportRepository snapshotRepo, ObjectMapper mapper, QeRadarService radar, Clock clock,
-                           boolean beijing) {
+    LiquidityWeeklyService(
+            LiquidityCalcService calc,
+            LiquidityThresholdService thresholds,
+            LiquidityManualService manual,
+            LiquidityWeeklyReportRepository snapshotRepo,
+            ObjectMapper mapper,
+            QeRadarService radar,
+            Clock clock,
+            boolean beijing) {
         this.calc = calc;
         this.thresholds = thresholds;
         this.manual = manual;
@@ -125,7 +173,8 @@ public class LiquidityWeeklyService {
 
         List<RowSpec> specs = new ArrayList<>(SPECS);
         for (LiquidityManualSeries m : manual.list()) {
-            specs.add(new RowSpec(m.getCode(), m.getName() + "（周内最新）", m.getUnit(), "周内最新值", m.getCode(), Agg.LAST, null));
+            specs.add(new RowSpec(
+                    m.getCode(), m.getName() + "（周内最新）", m.getUnit(), "周内最新值", m.getCode(), Agg.LAST, null));
         }
         Set<String> codes = new LinkedHashSet<>();
         specs.forEach(s -> codes.add(s.series()));
@@ -134,7 +183,8 @@ public class LiquidityWeeklyService {
 
         List<WeeklyRow> rows = new ArrayList<>();
         for (RowSpec spec : specs) {
-            rows.add(buildRow(spec, data.getOrDefault(spec.series(), List.of()), start, end, rules.get(spec.thresholdCode())));
+            rows.add(buildRow(
+                    spec, data.getOrDefault(spec.series(), List.of()), start, end, rules.get(spec.thresholdCode())));
         }
 
         LiquidityStatus overall = LiquidityStatus.NONE;
@@ -142,13 +192,15 @@ public class LiquidityWeeklyService {
         for (int i = 0; i < specs.size(); i++) {
             WeeklyRow row = rows.get(i);
             String code = specs.get(i).thresholdCode();
-            if (code != null && LiquidityDashboardService.OVERALL_CODES.contains(code)) overall = LiquidityStatus.worse(overall, row.status());
+            if (code != null && LiquidityDashboardService.OVERALL_CODES.contains(code))
+                overall = LiquidityStatus.worse(overall, row.status());
             if (row.dataDate() != null && (asOf == null || row.dataDate().isAfter(asOf))) asOf = row.dataDate();
         }
         Map<String, WeeklyRow> byKey = new LinkedHashMap<>();
         rows.forEach(r -> byKey.put(r.key(), r));
         QeRadarService.WeeklyRadar radarPart = radarPart(end);
-        return new WeeklyReport(start, end, asOf, overall, rows, withRadarLine(observations(byKey), radarPart), radarPart);
+        return new WeeklyReport(
+                start, end, asOf, overall, rows, withRadarLine(observations(byKey), radarPart), radarPart);
     }
 
     private static final Map<String, String> LIKELIHOOD_NAMES = Map.of("LOW", "低", "MEDIUM", "中", "HIGH", "高");
@@ -175,7 +227,8 @@ public class LiquidityWeeklyService {
         return out;
     }
 
-    private WeeklyRow buildRow(RowSpec spec, List<SeriesPoint> points, LocalDate start, LocalDate end, ThresholdRule rule) {
+    private WeeklyRow buildRow(
+            RowSpec spec, List<SeriesPoint> points, LocalDate start, LocalDate end, ThresholdRule rule) {
         Double current;
         Double previous;
         LocalDate dataDate = null;
@@ -199,11 +252,15 @@ public class LiquidityWeeklyService {
         } else {
             current = aggregate(spec.agg(), points, start, end);
             previous = aggregate(spec.agg(), points, start.minusDays(7), end.minusDays(7));
-            dataDate = LiquidityCalcService.window(points, start, end).stream().map(SeriesPoint::date).max(LocalDate::compareTo).orElse(null);
+            dataDate = LiquidityCalcService.window(points, start, end).stream()
+                    .map(SeriesPoint::date)
+                    .max(LocalDate::compareTo)
+                    .orElse(null);
         }
         Double change = current == null || previous == null ? null : LiquidityCalcService.round(current - previous);
         LiquidityStatus status = rule == null ? LiquidityStatus.NONE : rule.evaluate(current);
-        return new WeeklyRow(spec.key(), spec.label(), spec.unit(), spec.basis(), current, previous, change, status, dataDate, note);
+        return new WeeklyRow(
+                spec.key(), spec.label(), spec.unit(), spec.basis(), current, previous, change, status, dataDate, note);
     }
 
     private static int lastIndexOnOrBefore(List<SeriesPoint> points, LocalDate date) {
@@ -219,15 +276,19 @@ public class LiquidityWeeklyService {
     private static Double aggregate(Agg agg, List<SeriesPoint> points, LocalDate from, LocalDate to) {
         List<SeriesPoint> week = LiquidityCalcService.window(points, from, to);
         if (week.isEmpty()) {
-            boolean quietWeek = (agg == Agg.SUM || agg == Agg.COUNT_POSITIVE) && points.stream().anyMatch(p -> !p.date().isAfter(to));
+            boolean quietWeek = (agg == Agg.SUM || agg == Agg.COUNT_POSITIVE)
+                    && points.stream().anyMatch(p -> !p.date().isAfter(to));
             return quietWeek ? Double.valueOf(0) : null;
         }
         return switch (agg) {
             case AVG -> LiquidityCalcService.round(LiquidityCalcService.average(week));
             case MAX -> week.stream().mapToDouble(SeriesPoint::value).max().getAsDouble();
             case LAST -> week.get(week.size() - 1).value();
-            case SUM -> LiquidityCalcService.round(week.stream().mapToDouble(SeriesPoint::value).sum());
-            case COUNT_POSITIVE -> (double) week.stream().filter(p -> p.value() > 0).count();
+            case SUM ->
+                LiquidityCalcService.round(
+                        week.stream().mapToDouble(SeriesPoint::value).sum());
+            case COUNT_POSITIVE ->
+                (double) week.stream().filter(p -> p.value() > 0).count();
             case AS_OF -> throw new IllegalStateException("AS_OF is handled separately");
         };
     }
@@ -246,12 +307,14 @@ public class LiquidityWeeklyService {
             rows -> {
                 Double avg = value(rows, "SOFR_EFFR_AVG");
                 return avg != null && avg >= -1
-                        ? Optional.of("SOFR − EFFR 周均 " + bp(avg) + "，有担保利率理应比无担保低约 2bp。") : Optional.<String>empty();
+                        ? Optional.of("SOFR − EFFR 周均 " + bp(avg) + "，有担保利率理应比无担保低约 2bp。")
+                        : Optional.<String>empty();
             },
             rows -> {
                 Double max = value(rows, "SOFR99_IORB_MAX");
                 return max != null && max >= 3
-                        ? Optional.of("SOFR 99 分位周内最高比 IORB 高 " + String.format("%.1fbp", max) + "，尾部压力显现。") : Optional.<String>empty();
+                        ? Optional.of("SOFR 99 分位周内最高比 IORB 高 " + String.format("%.1fbp", max) + "，尾部压力显现。")
+                        : Optional.<String>empty();
             },
             rows -> {
                 WeeklyRow r = rows.get("LIQ_RATIO");
@@ -259,25 +322,30 @@ public class LiquidityWeeklyService {
                 double gap = LiquidityCalcService.round(r.current() - 11);
                 String text = gap >= 0
                         ? "准备金比例 " + pct(r.current()) + "，距 11% 警戒线仅 " + pct(gap).replace("%", "") + " 个百分点。"
-                        : "准备金比例 " + pct(r.current()) + "，已低于 11% 警戒线 " + pct(-gap).replace("%", "") + " 个百分点。";
+                        : "准备金比例 " + pct(r.current()) + "，已低于 11% 警戒线 "
+                                + pct(-gap).replace("%", "") + " 个百分点。";
                 return Optional.of(text);
             },
             rows -> {
                 Double v = value(rows, "ONRRP_LAST");
-                return v != null && v < 20 ? Optional.of("ON RRP 已降至 " + money(v) + "，缓冲垫基本耗尽。") : Optional.<String>empty();
+                return v != null && v < 20
+                        ? Optional.of("ON RRP 已降至 " + money(v) + "，缓冲垫基本耗尽。")
+                        : Optional.<String>empty();
             },
             rows -> {
                 WeeklyRow r = rows.get("TGA_LAST");
                 if (r == null || r.change() == null || Math.abs(r.change()) < 20) return Optional.empty();
-                return Optional.of(r.change() > 0
-                        ? "TGA 较上周增加 " + money(r.change()) + "，抽走准备金。"
-                        : "TGA 较上周减少 " + money(-r.change()) + "，向市场释放准备金。");
+                return Optional.of(
+                        r.change() > 0
+                                ? "TGA 较上周增加 " + money(r.change()) + "，抽走准备金。"
+                                : "TGA 较上周减少 " + money(-r.change()) + "，向市场释放准备金。");
             },
             rows -> {
                 Double sum = value(rows, "SRF_SUM");
                 Double max = value(rows, "SRF_MAX");
                 return sum != null && sum > 0
-                        ? Optional.of("SRF 本周累计使用 " + money(sum) + "，单日最高 " + money(max == null ? 0 : max) + "。") : Optional.<String>empty();
+                        ? Optional.of("SRF 本周累计使用 " + money(sum) + "，单日最高 " + money(max == null ? 0 : max) + "。")
+                        : Optional.<String>empty();
             },
             rows -> {
                 Double v = value(rows, "RMP_SUM");
@@ -319,8 +387,11 @@ public class LiquidityWeeklyService {
 
     public List<SnapshotSummary> listSnapshots() {
         return snapshotRepo.findAllByOrderByWeekEndDesc().stream()
-                .map(s -> new SnapshotSummary(s.getId(), s.getWeekEnd(),
-                        s.getCommentary() != null && !s.getCommentary().isBlank(), s.getUpdatedAt()))
+                .map(s -> new SnapshotSummary(
+                        s.getId(),
+                        s.getWeekEnd(),
+                        s.getCommentary() != null && !s.getCommentary().isBlank(),
+                        s.getUpdatedAt()))
                 .toList();
     }
 
@@ -361,8 +432,13 @@ public class LiquidityWeeklyService {
 
     private SnapshotDetail toDetail(LiquidityWeeklyReport row) {
         try {
-            return new SnapshotDetail(row.getId(), row.getWeekEnd(), mapper.readTree(row.getPayload()), row.getCommentary(),
-                    row.getCreatedAt(), row.getUpdatedAt());
+            return new SnapshotDetail(
+                    row.getId(),
+                    row.getWeekEnd(),
+                    mapper.readTree(row.getPayload()),
+                    row.getCommentary(),
+                    row.getCreatedAt(),
+                    row.getUpdatedAt());
         } catch (JacksonException e) {
             throw new IllegalStateException("快照数据损坏", e);
         }

@@ -29,14 +29,16 @@ describe('groupByDay', () => {
 
 describe('parseImportEvents', () => {
   it('normalizes valid items and reports every skipped one', () => {
-    const { valid, skipped } = parseImportEvents(JSON.stringify({
-      events: [
-        { title: ' FOMC ', date: '2026-06-18', importance: 'HIGH' },
-        { title: 'CPI', date: '2026-06-10', importance: 'BOGUS', category: '' },
-        { title: 'no date' },
-        { title: 'bad date', date: '2026/06/01' },
-      ],
-    }));
+    const { valid, skipped } = parseImportEvents(
+      JSON.stringify({
+        events: [
+          { title: ' FOMC ', date: '2026-06-18', importance: 'HIGH' },
+          { title: 'CPI', date: '2026-06-10', importance: 'BOGUS', category: '' },
+          { title: 'no date' },
+          { title: 'bad date', date: '2026/06/01' },
+        ],
+      }),
+    );
     expect(valid).toEqual([
       { title: 'FOMC', eventDate: '2026-06-18', description: '', category: '其他', importance: 'HIGH' },
       { title: 'CPI', eventDate: '2026-06-10', description: '', category: '其他', importance: 'MEDIUM' },

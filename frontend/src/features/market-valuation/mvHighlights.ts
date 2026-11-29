@@ -13,7 +13,8 @@ const MAX_STALE_NAMES = 3;
 const SIGNAL_TONE: Record<MvSignal['tone'], Highlight['tone']> = { WARN: 'warn', GOOD: 'good', INFO: 'info' };
 
 const round = (v: number) => Math.round(v);
-const usable = (c: MvTemperatureComponent): c is MvTemperatureComponent & { percentile: number } => !c.excluded && c.percentile != null;
+const usable = (c: MvTemperatureComponent): c is MvTemperatureComponent & { percentile: number } =>
+  !c.excluded && c.percentile != null;
 
 /** The most and least expensive usable components. */
 function contributors(components: MvTemperatureComponent[]): Highlight | null {
@@ -21,9 +22,10 @@ function contributors(components: MvTemperatureComponent[]): Highlight | null {
   if (used.length === 0) return null;
   const top = used[0];
   const bottom = used[used.length - 1];
-  const text = used.length > 1 && top.percentile - bottom.percentile >= 10
-    ? `最贵的分量：${top.name}（分位 ${round(top.percentile)}%）；最便宜：${bottom.name}（${round(bottom.percentile)}%）`
-    : `各分量分位接近，最高为 ${top.name}（${round(top.percentile)}%）`;
+  const text =
+    used.length > 1 && top.percentile - bottom.percentile >= 10
+      ? `最贵的分量：${top.name}（分位 ${round(top.percentile)}%）；最便宜：${bottom.name}（${round(bottom.percentile)}%）`
+      : `各分量分位接近，最高为 ${top.name}（${round(top.percentile)}%）`;
   return { tone: 'info', text };
 }
 
@@ -41,16 +43,22 @@ function monthChange(d: MvDashboard): Highlight | null {
   for (const c of usedNow) {
     const before = prev.percentiles[c.key];
     if (before == null) continue;
-    if (!driver || Math.abs(c.percentile - before) > Math.abs(driver.to - driver.from)) driver = { name: c.name, from: before, to: c.percentile };
+    if (!driver || Math.abs(c.percentile - before) > Math.abs(driver.to - driver.from))
+      driver = { name: c.name, from: before, to: c.percentile };
   }
   // A component that only became usable (or stopped being usable) changes the average more than any single move.
   const added = usedNow.filter(c => prev.percentiles[c.key] == null);
   const dropped = d.temperature.components.filter(c => !usable(c) && prev.percentiles[c.key] != null);
   const parts = [head];
-  if (added.length > 0) parts.push(`本月新计入 ${added.map(c => `${c.name}（分位 ${round(c.percentile)}%）`).join('、')}`);
+  if (added.length > 0)
+    parts.push(`本月新计入 ${added.map(c => `${c.name}（分位 ${round(c.percentile)}%）`).join('、')}`);
   if (dropped.length > 0) parts.push(`${dropped.map(c => c.name).join('、')} 本月不再计入`);
-  if (driver && Math.abs(driver.to - driver.from) >= 1) parts.push(`${added.length + dropped.length > 0 ? '其余' : '主要'}来自 ${driver.name} 分位 ${round(driver.from)}% → ${round(driver.to)}%`);
-  if (prev.level && d.temperature.level && prev.level !== d.temperature.level) parts.push(`档位 ${prev.level} → ${d.temperature.level}`);
+  if (driver && Math.abs(driver.to - driver.from) >= 1)
+    parts.push(
+      `${added.length + dropped.length > 0 ? '其余' : '主要'}来自 ${driver.name} 分位 ${round(driver.from)}% → ${round(driver.to)}%`,
+    );
+  if (prev.level && d.temperature.level && prev.level !== d.temperature.level)
+    parts.push(`档位 ${prev.level} → ${d.temperature.level}`);
   const tone = delta >= NOTABLE_MOVE ? 'warn' : delta <= -NOTABLE_MOVE ? 'good' : 'info';
   return { tone, text: parts.join('，') };
 }

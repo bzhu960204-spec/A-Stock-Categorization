@@ -1,7 +1,12 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import {
-  getErrorMessage, getProxySettings, saveProxySettings, testProxy,
-  type ProxyProbeResult, type ProxySettings, type ProxyTargetSetting,
+  getErrorMessage,
+  getProxySettings,
+  saveProxySettings,
+  testProxy,
+  type ProxyProbeResult,
+  type ProxySettings,
+  type ProxyTargetSetting,
 } from '../../api';
 import { useEscapeKey } from '../../useEscapeKey';
 import { applyRecommendations, attemptText } from './proxyUtils';
@@ -52,7 +57,8 @@ export function ProxySettingsModal({ onClose, onSaved }: Props) {
   const toggle = useCallback((id: string) => {
     setRouted(prev => {
       const next = new Set(prev);
-      if (next.has(id)) next.delete(id); else next.add(id);
+      if (next.has(id)) next.delete(id);
+      else next.add(id);
       return next;
     });
   }, []);
@@ -88,12 +94,17 @@ export function ProxySettingsModal({ onClose, onSaved }: Props) {
 
   return (
     <div className="modal-overlay" onClick={onClose}>
-      <div className={`glass-modal ${styles.modal}`} onClick={e => e.stopPropagation()} role="dialog" aria-label="网络代理设置">
+      <div
+        className={`glass-modal ${styles.modal}`}
+        onClick={e => e.stopPropagation()}
+        role="dialog"
+        aria-label="网络代理设置"
+      >
         <h2>网络代理</h2>
         <div className={styles.body}>
           <p className={styles.note}>
-            勾选的数据源经 HTTP 代理访问，其余直连。保存后立即生效，不需要重启后端。
-            未启用代理时全部直连；已启用但 VPN 没开时，勾选的数据源会同步失败，其它数据源不受影响。
+            勾选的数据源经 HTTP 代理访问，其余直连。保存后立即生效，不需要重启后端。 未启用代理时全部直连；已启用但 VPN
+            没开时，勾选的数据源会同步失败，其它数据源不受影响。
           </p>
 
           <div className={styles.controls}>
@@ -101,14 +112,23 @@ export function ProxySettingsModal({ onClose, onSaved }: Props) {
               <input type="checkbox" checked={enabled} onChange={e => setEnabled(e.target.checked)} />
               启用代理
             </label>
-            <input className={styles.address} value={address} onChange={e => setAddress(e.target.value)}
-                   placeholder="127.0.0.1:7890" spellCheck={false} aria-label="代理地址" />
+            <input
+              className={styles.address}
+              value={address}
+              onChange={e => setAddress(e.target.value)}
+              placeholder="127.0.0.1:7890"
+              spellCheck={false}
+              aria-label="代理地址"
+            />
             <button className="cancel-btn" onClick={runTest} disabled={testing || !loaded}>
               {testing ? '测试中…（约 10 秒）' : '测试连通性'}
             </button>
             {results && adviceCount > 0 && (
-              <button className="cancel-btn" onClick={() => setRouted(prev => applyRecommendations(prev, [...results.values()]))}
-                      title="建议走代理的勾选、直连可用的取消勾选；都不通的保持不变">
+              <button
+                className="cancel-btn"
+                onClick={() => setRouted(prev => applyRecommendations(prev, [...results.values()]))}
+                title="建议走代理的勾选、直连可用的取消勾选；都不通的保持不变"
+              >
                 按测试结果勾选
               </button>
             )}
@@ -125,13 +145,24 @@ export function ProxySettingsModal({ onClose, onSaved }: Props) {
               <table className={styles.table}>
                 <thead>
                   <tr>
-                    <th>数据源</th><th>域名</th><th className={styles.center}>走代理</th>
-                    <th>直连</th><th>经代理</th><th>建议</th>
+                    <th>数据源</th>
+                    <th>域名</th>
+                    <th className={styles.center}>走代理</th>
+                    <th>直连</th>
+                    <th>经代理</th>
+                    <th>建议</th>
                   </tr>
                 </thead>
                 <tbody>
                   {groups.map(([group, targets]) => (
-                    <GroupRows key={group} group={group} targets={targets} routed={routed} results={results} onToggle={toggle} />
+                    <GroupRows
+                      key={group}
+                      group={group}
+                      targets={targets}
+                      routed={routed}
+                      results={results}
+                      onToggle={toggle}
+                    />
                   ))}
                 </tbody>
               </table>
@@ -140,17 +171,29 @@ export function ProxySettingsModal({ onClose, onSaved }: Props) {
         </div>
         <div className="modal-actions">
           <span className={styles.actionsLeft}>
-            <span className={styles.muted}>已勾选 {routed.size} 个数据源{enabled ? '' : '（代理未启用）'}</span>
+            <span className={styles.muted}>
+              已勾选 {routed.size} 个数据源{enabled ? '' : '（代理未启用）'}
+            </span>
           </span>
-          <button className="cancel-btn" onClick={onClose}>取消</button>
-          <button className="confirm-btn" onClick={save} disabled={saving || !loaded}>{saving ? '保存中…' : '保存'}</button>
+          <button className="cancel-btn" onClick={onClose}>
+            取消
+          </button>
+          <button className="confirm-btn" onClick={save} disabled={saving || !loaded}>
+            {saving ? '保存中…' : '保存'}
+          </button>
         </div>
       </div>
     </div>
   );
 }
 
-function GroupRows({ group, targets, routed, results, onToggle }: {
+function GroupRows({
+  group,
+  targets,
+  routed,
+  results,
+  onToggle,
+}: {
   group: string;
   targets: ProxyTargetSetting[];
   routed: Set<string>;
@@ -159,7 +202,9 @@ function GroupRows({ group, targets, routed, results, onToggle }: {
 }) {
   return (
     <>
-      <tr className={styles.groupRow}><td colSpan={6}>{group}</td></tr>
+      <tr className={styles.groupRow}>
+        <td colSpan={6}>{group}</td>
+      </tr>
       {targets.map(t => {
         const r = results?.get(t.id);
         return (
@@ -167,15 +212,26 @@ function GroupRows({ group, targets, routed, results, onToggle }: {
             <td>{t.label}</td>
             <td className={styles.hosts}>{t.hosts.join(', ')}</td>
             <td className={styles.center}>
-              <input type="checkbox" checked={routed.has(t.id)} onChange={() => onToggle(t.id)} aria-label={`${t.label} 走代理`} />
+              <input
+                type="checkbox"
+                checked={routed.has(t.id)}
+                onChange={() => onToggle(t.id)}
+                aria-label={`${t.label} 走代理`}
+              />
             </td>
             <td className={styles.attempt} data-ok={r ? r.direct.ok : undefined} title={r?.direct.error ?? undefined}>
               {r ? attemptText(r.direct) : ''}
             </td>
-            <td className={styles.attempt} data-ok={r?.proxy ? r.proxy.ok : undefined} title={r?.proxy?.error ?? undefined}>
+            <td
+              className={styles.attempt}
+              data-ok={r?.proxy ? r.proxy.ok : undefined}
+              title={r?.proxy?.error ?? undefined}
+            >
               {r ? attemptText(r.proxy) : ''}
             </td>
-            <td className={styles.advice} data-kind={r?.recommendation}>{r ? ADVICE_TEXT[r.recommendation] : ''}</td>
+            <td className={styles.advice} data-kind={r?.recommendation}>
+              {r ? ADVICE_TEXT[r.recommendation] : ''}
+            </td>
           </tr>
         );
       })}

@@ -1,19 +1,38 @@
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import {
-  archiveIdea, archiveIdeaCategory, createIdea, createIdeaCategory, createIdeaComment,
-  deleteIdea, deleteIdeaAttachment, deleteIdeaCategory, deleteIdeaComment,
-  getArchivedIdeas, getIdeaAttachments, getIdeaCategories, getIdeaComments, getIdeas,
-  searchIdeas, unarchiveIdea, unarchiveIdeaCategory, updateIdea, updateIdeaCategory,
-  updateIdeaComment, updateIdeaRating, uploadIdeaAttachment,
-  type Idea, type IdeaAttachment, type IdeaCategory, type IdeaComment,
+  archiveIdea,
+  archiveIdeaCategory,
+  createIdea,
+  createIdeaCategory,
+  createIdeaComment,
+  deleteIdea,
+  deleteIdeaAttachment,
+  deleteIdeaCategory,
+  deleteIdeaComment,
+  getArchivedIdeas,
+  getIdeaAttachments,
+  getIdeaCategories,
+  getIdeaComments,
+  getIdeas,
+  searchIdeas,
+  unarchiveIdea,
+  unarchiveIdeaCategory,
+  updateIdea,
+  updateIdeaCategory,
+  updateIdeaComment,
+  updateIdeaRating,
+  uploadIdeaAttachment,
+  type Idea,
+  type IdeaAttachment,
+  type IdeaCategory,
+  type IdeaComment,
 } from '../../api';
 import { docKeys, type DocSource } from '../docs/docQueries';
 
 export const ideaSource: DocSource<Idea, IdeaCategory> = {
   scope: 'ideas',
   getCategories: async signal => (await getIdeaCategories(signal)).data,
-  list: async (categoryId, signal) =>
-    (await getIdeas(categoryId == null ? undefined : { categoryId }, signal)).data,
+  list: async (categoryId, signal) => (await getIdeas(categoryId == null ? undefined : { categoryId }, signal)).data,
   search: async (keyword, signal) => (await searchIdeas(keyword, signal)).data,
   createCategory: async name => (await createIdeaCategory({ name })).data,
   updateCategory: (id, name) => updateIdeaCategory(id, { name }),
@@ -42,16 +61,29 @@ export function useArchivedIdeas(enabled: boolean) {
 /** Archive / restore operations; each invalidates every list the item may move between. */
 export function useIdeaArchive() {
   const queryClient = useQueryClient();
-  const refresh = (categories: boolean) => Promise.all([
-    queryClient.invalidateQueries({ queryKey: keys.items }),
-    categories ? queryClient.invalidateQueries({ queryKey: keys.categories }) : undefined,
-  ]);
+  const refresh = (categories: boolean) =>
+    Promise.all([
+      queryClient.invalidateQueries({ queryKey: keys.items }),
+      categories ? queryClient.invalidateQueries({ queryKey: keys.categories }) : undefined,
+    ]);
   return {
-    archive: async (idea: Idea) => { await archiveIdea(idea.id); await refresh(false); },
+    archive: async (idea: Idea) => {
+      await archiveIdea(idea.id);
+      await refresh(false);
+    },
     // Restoring a single idea can make its archived folder active again.
-    unarchive: async (idea: Idea) => { await unarchiveIdea(idea.id); await refresh(true); },
-    archiveFolder: async (cat: IdeaCategory) => { await archiveIdeaCategory(cat.id); await refresh(true); },
-    unarchiveFolder: async (cat: IdeaCategory) => { await unarchiveIdeaCategory(cat.id); await refresh(true); },
+    unarchive: async (idea: Idea) => {
+      await unarchiveIdea(idea.id);
+      await refresh(true);
+    },
+    archiveFolder: async (cat: IdeaCategory) => {
+      await archiveIdeaCategory(cat.id);
+      await refresh(true);
+    },
+    unarchiveFolder: async (cat: IdeaCategory) => {
+      await unarchiveIdeaCategory(cat.id);
+      await refresh(true);
+    },
   };
 }
 

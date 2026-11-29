@@ -1,7 +1,6 @@
 package com.stockcard.dto;
 
 import com.stockcard.entity.Category;
-
 import java.time.LocalDateTime;
 import java.util.List;
 
@@ -19,16 +18,32 @@ public record StockSummary(
         String recommender,
         boolean archived,
         LocalDateTime archivedAt,
-        List<Category> categories
-) {
+        List<Category> categories) {
     /** JPQL constructor projection; categories are attached afterwards with {@link #withCategories}. */
-    public StockSummary(Long id, String code, String name, String notes, String market, Integer researchValue,
-                        String recommender, boolean archived, LocalDateTime archivedAt) {
+    public StockSummary(
+            Long id,
+            String code,
+            String name,
+            String notes,
+            String market,
+            Integer researchValue,
+            String recommender,
+            boolean archived,
+            LocalDateTime archivedAt) {
         this(id, code, name, notes, market, researchValue, recommender, archived, archivedAt, List.of());
     }
 
     public StockSummary withCategories(List<Category> newCategories) {
-        return new StockSummary(id, code, name, notes, market, researchValue, recommender, archived, archivedAt,
+        return new StockSummary(
+                id,
+                code,
+                name,
+                notes,
+                market,
+                researchValue,
+                recommender,
+                archived,
+                archivedAt,
                 List.copyOf(newCategories));
     }
 }

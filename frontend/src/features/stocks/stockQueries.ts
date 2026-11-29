@@ -1,7 +1,4 @@
-import {
-  filterStocks, getArchivedStocks, getStocks, searchStocks,
-  type StockSummary,
-} from '../../api';
+import { filterStocks, getArchivedStocks, getStocks, searchStocks, type StockSummary } from '../../api';
 
 export type CategoryFilterMode = 'union' | 'intersection';
 
@@ -41,7 +38,11 @@ export function stockListKey({ archived, keyword, categoryIds, mode }: StockList
 }
 
 /** The search endpoint ignores categories, so they are applied on the client. */
-export function filterByCategories(stocks: StockSummary[], categoryIds: ReadonlySet<number>, mode: CategoryFilterMode): StockSummary[] {
+export function filterByCategories(
+  stocks: StockSummary[],
+  categoryIds: ReadonlySet<number>,
+  mode: CategoryFilterMode,
+): StockSummary[] {
   if (categoryIds.size === 0) return stocks;
   const wanted = [...categoryIds];
   return stocks.filter(stock => {

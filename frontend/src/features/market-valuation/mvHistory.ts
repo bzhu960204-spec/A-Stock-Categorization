@@ -26,11 +26,15 @@ export function forwardCell(s: MvForwardStats | undefined): { text: string; titl
   if (!s || s.n === 0 || s.mean == null) return { text: DASH, title: '还没有满足该期限的样本' };
   return {
     text: formatSignedPercent(s.mean),
-    title: `均值 ${formatSignedPercent(s.mean)} · 中位数 ${formatSignedPercent(s.median)} · 最低 ${formatSignedPercent(s.min)}`
-      + ` · 最高 ${formatSignedPercent(s.max)} · ${s.n} 个月`,
+    title:
+      `均值 ${formatSignedPercent(s.mean)} · 中位数 ${formatSignedPercent(s.median)} · 最低 ${formatSignedPercent(s.min)}` +
+      ` · 最高 ${formatSignedPercent(s.max)} · ${s.n} 个月`,
   };
 }
 
 export function historyCsvRows(points: MvTemperaturePoint[]): CsvCell[][] {
-  return [['date', 'temperature', 'components_used', 'conclusive'], ...points.map(p => [p.date, p.value, p.used, p.conclusive])];
+  return [
+    ['date', 'temperature', 'components_used', 'conclusive'],
+    ...points.map(p => [p.date, p.value, p.used, p.conclusive]),
+  ];
 }

@@ -1,16 +1,19 @@
 package com.stockcard.entity;
 
 import jakarta.persistence.*;
+import java.time.LocalDate;
+import java.time.LocalDateTime;
 import lombok.Data;
 import lombok.NoArgsConstructor;
 
-import java.time.LocalDate;
-import java.time.LocalDateTime;
-
 /** 针对某公司某次财报的 Markdown 笔记（ticker + noteDate 唯一）。 */
 @Entity
-@Table(name = "earnings_notes",
-        uniqueConstraints = @UniqueConstraint(name = "uk_en_ticker_date", columnNames = {"ticker", "noteDate"}))
+@Table(
+        name = "earnings_notes",
+        uniqueConstraints =
+                @UniqueConstraint(
+                        name = "uk_en_ticker_date",
+                        columnNames = {"ticker", "noteDate"}))
 @Data
 @NoArgsConstructor
 public class EarningsNote {

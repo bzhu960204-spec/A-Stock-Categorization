@@ -23,13 +23,31 @@ public enum MvMarket {
         this.scopeNote = scopeNote;
     }
 
-    public String label() { return label; }
-    public String path() { return path; }
-    /** Non-null for the market-level (not index-level) pages. */
-    public String scopeNote() { return scopeNote; }
+    public String label() {
+        return label;
+    }
 
-    public String peCode() { return "WPE_" + name(); }
-    public String avgCode(int years) { return "WPE_" + name() + "_AVG" + years + "Y"; }
-    public String sdCode(int years) { return "WPE_" + name() + "_SD" + years + "Y"; }
-    public String zCode(int years) { return "WPE_" + name() + "_Z" + years + "Y"; }
+    public String path() {
+        return path;
+    }
+    /** Non-null for the market-level (not index-level) pages. */
+    public String scopeNote() {
+        return scopeNote;
+    }
+
+    public String peCode() {
+        return "WPE_" + name();
+    }
+
+    public String avgCode(int years) {
+        return "WPE_" + name() + "_AVG" + years + "Y";
+    }
+
+    public String sdCode(int years) {
+        return "WPE_" + name() + "_SD" + years + "Y";
+    }
+
+    public String zCode(int years) {
+        return "WPE_" + name() + "_Z" + years + "Y";
+    }
 }

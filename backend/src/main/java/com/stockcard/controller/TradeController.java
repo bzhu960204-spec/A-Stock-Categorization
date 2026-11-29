@@ -5,14 +5,13 @@ import com.stockcard.entity.TradeCategory;
 import com.stockcard.service.TradeService;
 import jakarta.validation.Valid;
 import jakarta.validation.constraints.Size;
+import java.util.List;
+import java.util.stream.Collectors;
 import lombok.Data;
 import lombok.NoArgsConstructor;
 import lombok.RequiredArgsConstructor;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
-
-import java.util.List;
-import java.util.stream.Collectors;
 
 @RestController
 @RequestMapping("/api/trades")
@@ -34,10 +33,13 @@ public class TradeController {
     @NoArgsConstructor
     static class TradePayload {
         private Long categoryId;
+
         @Size(max = 100)
         private String subCategory;
+
         @Size(max = 200)
         private String title;
+
         private String content;
         private Integer rating;
     }
@@ -81,14 +83,17 @@ public class TradeController {
         if (payload.getName() == null || payload.getName().isBlank()) {
             return ResponseEntity.badRequest().build();
         }
-        return tradeService.createCategory(payload.getName().trim())
+        return tradeService
+                .createCategory(payload.getName().trim())
                 .map(ResponseEntity::ok)
                 .orElseGet(() -> ResponseEntity.status(409).build());
     }
 
     @PutMapping("/categories/{id}")
-    public ResponseEntity<TradeCategory> updateCategory(@PathVariable Long id, @Valid @RequestBody CategoryPayload payload) {
-        return tradeService.updateCategory(id, payload.getName())
+    public ResponseEntity<TradeCategory> updateCategory(
+            @PathVariable Long id, @Valid @RequestBody CategoryPayload payload) {
+        return tradeService
+                .updateCategory(id, payload.getName())
                 .map(ResponseEntity::ok)
                 .orElseGet(() -> ResponseEntity.notFound().build());
     }
@@ -120,15 +125,25 @@ public class TradeController {
         if (payload.getTitle() == null || payload.getTitle().isBlank()) {
             return ResponseEntity.badRequest().build();
         }
-        Trade saved = tradeService.create(payload.getTitle(), payload.getContent(),
-                payload.getSubCategory(), payload.getRating(), payload.getCategoryId());
+        Trade saved = tradeService.create(
+                payload.getTitle(),
+                payload.getContent(),
+                payload.getSubCategory(),
+                payload.getRating(),
+                payload.getCategoryId());
         return ResponseEntity.ok(TradeDto.from(saved));
     }
 
     @PutMapping("/{id}")
     public ResponseEntity<TradeDto> updateTrade(@PathVariable Long id, @Valid @RequestBody TradePayload payload) {
-        return tradeService.update(id, payload.getTitle(), payload.getContent(),
-                        payload.getSubCategory(), payload.getRating(), payload.getCategoryId())
+        return tradeService
+                .update(
+                        id,
+                        payload.getTitle(),
+                        payload.getContent(),
+                        payload.getSubCategory(),
+                        payload.getRating(),
+                        payload.getCategoryId())
                 .map(trade -> ResponseEntity.ok(TradeDto.from(trade)))
                 .orElseGet(() -> ResponseEntity.notFound().build());
     }
@@ -144,7 +159,8 @@ public class TradeController {
         if (body.getRating() == null || body.getRating() < 0 || body.getRating() > 5) {
             return ResponseEntity.badRequest().build();
         }
-        return tradeService.updateRating(id, body.getRating())
+        return tradeService
+                .updateRating(id, body.getRating())
                 .map(trade -> ResponseEntity.ok(TradeDto.from(trade)))
                 .orElseGet(() -> ResponseEntity.notFound().build());
     }
@@ -155,5 +171,4 @@ public class TradeController {
                 ? ResponseEntity.ok().build()
                 : ResponseEntity.notFound().build();
     }
-
 }

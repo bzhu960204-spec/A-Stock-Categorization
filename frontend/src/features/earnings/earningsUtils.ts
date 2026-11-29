@@ -48,17 +48,15 @@ export function filterBySector(entries: readonly EarningsEntry[], sectors: Reado
 /** Earliest date on or after `today` that has entries, if it falls in today's month. */
 export function nearestUpcomingDate(calendar: EarningsCalendarData['calendar'], today: Date): string | null {
   const todayStr = toDateStr(today.getFullYear(), today.getMonth(), today.getDate());
-  const nearest = Object.keys(calendar).filter(d => d >= todayStr).sort()[0];
+  const nearest = Object.keys(calendar)
+    .filter(d => d >= todayStr)
+    .sort()[0];
   return nearest && nearest.slice(0, 7) === todayStr.slice(0, 7) ? nearest : null;
 }
 
 export const isPastDate = (dateStr: string, now: Date) => new Date(dateStr + 'T00:00:00') < now;
 
-export type EpsResult =
-  | { kind: 'none' }
-  | { kind: 'reported'; actual?: string }
-  | { kind: 'beat' }
-  | { kind: 'miss' };
+export type EpsResult = { kind: 'none' } | { kind: 'reported'; actual?: string } | { kind: 'beat' } | { kind: 'miss' };
 
 /** Result badge: beat / miss when both EPS figures are numeric, otherwise just "reported" for past or reported dates. */
 export function epsResult(item: EarningsEntry, now: Date): EpsResult {

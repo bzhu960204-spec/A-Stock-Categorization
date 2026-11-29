@@ -28,7 +28,7 @@ export function IdeaAttachmentsSection({ ideaId }: Readonly<{ ideaId: number }>)
   };
 
   const handleDelete = async (att: IdeaAttachment) => {
-    if (!await confirm({ message: `确定删除附件「${att.fileName}」？`, confirmText: '删除', danger: true })) return;
+    if (!(await confirm({ message: `确定删除附件「${att.fileName}」？`, confirmText: '删除', danger: true }))) return;
     try {
       await remove(att);
     } catch (err) {
@@ -36,22 +36,33 @@ export function IdeaAttachmentsSection({ ideaId }: Readonly<{ ideaId: number }>)
     }
   };
 
-  const stop = (e: DragEvent) => { e.preventDefault(); e.stopPropagation(); };
+  const stop = (e: DragEvent) => {
+    e.preventDefault();
+    e.stopPropagation();
+  };
 
   return (
     <div
       className={`${styles.attachmentsSection}${dragOver ? ' drag-over' : ''}`}
-      onDrop={e => { stop(e); setDragOver(false); void uploadFile(e.dataTransfer.files?.[0]); }}
-      onDragOver={e => { stop(e); setDragOver(true); }}
-      onDragLeave={e => { stop(e); setDragOver(false); }}
+      onDrop={e => {
+        stop(e);
+        setDragOver(false);
+        void uploadFile(e.dataTransfer.files?.[0]);
+      }}
+      onDragOver={e => {
+        stop(e);
+        setDragOver(true);
+      }}
+      onDragLeave={e => {
+        stop(e);
+        setDragOver(false);
+      }}
     >
       <div className={styles.attachmentsHeader}>
-        <span className={styles.attachmentsTitle}>📎 附件{attachments.length > 0 ? ` (${attachments.length})` : ''}</span>
-        <button
-          className={styles.attachUploadBtn}
-          onClick={() => inputRef.current?.click()}
-          disabled={uploading}
-        >
+        <span className={styles.attachmentsTitle}>
+          📎 附件{attachments.length > 0 ? ` (${attachments.length})` : ''}
+        </span>
+        <button className={styles.attachUploadBtn} onClick={() => inputRef.current?.click()} disabled={uploading}>
           {uploading ? '⏳ 上传中…' : '＋ 上传附件'}
         </button>
         <input
@@ -80,7 +91,9 @@ export function IdeaAttachmentsSection({ ideaId }: Readonly<{ ideaId: number }>)
                 style={{ color: 'var(--danger)' }}
                 title="删除附件"
                 onClick={() => handleDelete(att)}
-              >✕</button>
+              >
+                ✕
+              </button>
             </div>
           ))}
         </div>

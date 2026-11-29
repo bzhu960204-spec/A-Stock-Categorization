@@ -19,7 +19,10 @@ export function normalizeDate(text: string): string | null {
 
 /** "1,234.5", "14.9%", " 3 " as a number; NaN for anything else. A trailing % keeps the number as written (14.9% -> 14.9). */
 export function parseNumber(text: string): number {
-  const cleaned = text.trim().replace(/%$/, '').replace(/,(?=\d{3}(\D|$))/g, '');
+  const cleaned = text
+    .trim()
+    .replace(/%$/, '')
+    .replace(/,(?=\d{3}(\D|$))/g, '');
   return cleaned === '' || !/^[-+]?(\d+\.?\d*|\.\d+)(e[-+]?\d+)?$/i.test(cleaned) ? Number.NaN : Number(cleaned);
 }
 
@@ -28,8 +31,16 @@ export function parseNumber(text: string): number {
  * its thousands separator; otherwise the first comma / run of spaces separates date and value.
  */
 function cells(line: string): string[] {
-  if (line.includes('\t')) return line.split('\t').map(s => s.trim()).filter(s => s !== '');
-  if (line.includes(';')) return line.split(';').map(s => s.trim()).filter(s => s !== '');
+  if (line.includes('\t'))
+    return line
+      .split('\t')
+      .map(s => s.trim())
+      .filter(s => s !== '');
+  if (line.includes(';'))
+    return line
+      .split(';')
+      .map(s => s.trim())
+      .filter(s => s !== '');
   const m = /^(\S+?)\s*[,\s]\s*(.+)$/.exec(line);
   return m ? [m[1], m[2].trim()] : [line];
 }
@@ -52,7 +63,12 @@ export function parseObservationLines(text: string): ParsedObservations {
     seenContent = true;
     if (date && Number.isFinite(value)) {
       points.push({ date, value });
-    } else if (firstContent && !/^\d/.test(parts[0] ?? '') && parts.length >= 2 && !Number.isFinite(parseNumber(parts[1]))) {
+    } else if (
+      firstContent &&
+      !/^\d/.test(parts[0] ?? '') &&
+      parts.length >= 2 &&
+      !Number.isFinite(parseNumber(parts[1]))
+    ) {
       // A header row such as "日期,数值" copied together with the data.
     } else {
       errors.push(`第 ${i + 1} 行格式不正确：${line}`);

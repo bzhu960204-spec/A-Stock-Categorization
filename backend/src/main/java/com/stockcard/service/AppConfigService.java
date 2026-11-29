@@ -2,16 +2,19 @@ package com.stockcard.service;
 
 import com.stockcard.entity.AppSetting;
 import com.stockcard.repository.AppSettingRepository;
+import java.util.Optional;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.stereotype.Service;
-
-import java.util.Optional;
 
 /** Resolves runtime settings: a value saved in the DB (via the UI) wins over the environment default. */
 @Service
 public class AppConfigService {
 
-    public enum KeySource { DATABASE, ENVIRONMENT, NONE }
+    public enum KeySource {
+        DATABASE,
+        ENVIRONMENT,
+        NONE
+    }
 
     private static final String KEY_TWELVEDATA = "twelvedata.api-key";
     private static final String KEY_FRED = "fred.api-key";
@@ -20,9 +23,10 @@ public class AppConfigService {
     private final String envTwelveDataApiKey;
     private final String envFredApiKey;
 
-    public AppConfigService(AppSettingRepository settingRepo,
-                            @Value("${app.twelvedata.api-key:}") String envTwelveDataApiKey,
-                            @Value("${app.fred.api-key:}") String envFredApiKey) {
+    public AppConfigService(
+            AppSettingRepository settingRepo,
+            @Value("${app.twelvedata.api-key:}") String envTwelveDataApiKey,
+            @Value("${app.fred.api-key:}") String envFredApiKey) {
         this.settingRepo = settingRepo;
         this.envTwelveDataApiKey = envTwelveDataApiKey == null ? "" : envTwelveDataApiKey.trim();
         this.envFredApiKey = envFredApiKey == null ? "" : envFredApiKey.trim();
@@ -73,8 +77,6 @@ public class AppConfigService {
     }
 
     private Optional<String> savedValue(String settingKey) {
-        return settingRepo.findById(settingKey)
-                .map(AppSetting::getValue)
-                .filter(v -> !v.isBlank());
+        return settingRepo.findById(settingKey).map(AppSetting::getValue).filter(v -> !v.isBlank());
     }
 }

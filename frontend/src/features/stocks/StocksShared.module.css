@@ -11,8 +11,13 @@
   vertical-align: middle;
   line-height: 1.5;
 }
-.formGroup { margin-bottom: 14px; padding: 0 18px; }
-:global(.glass-modal) h2 + .formGroup { margin-top: 16px; }
+.formGroup {
+  margin-bottom: 14px;
+  padding: 0 18px;
+}
+:global(.glass-modal) h2 + .formGroup {
+  margin-top: 16px;
+}
 .formGroup label {
   display: block;
   font-family: 'JetBrains Mono', monospace;
@@ -38,7 +43,9 @@
   resize: vertical;
 }
 .formGroup input:focus,
-.formGroup textarea:focus { border-color: var(--accent); }
+.formGroup textarea:focus {
+  border-color: var(--accent);
+}
 /* Markdown body */
 .docMarkdownBody {
   font-size: 0.9rem;
@@ -54,13 +61,32 @@
   font-weight: 700;
   line-height: 1.3;
 }
-.docMarkdownBody h1 { font-size: 1.25rem; }
-.docMarkdownBody h2 { font-size: 1.1rem; border-bottom: 1px solid var(--border); padding-bottom: 6px; }
-.docMarkdownBody h3 { font-size: 0.98rem; }
-.docMarkdownBody p { margin: 0.7em 0; }
-.docMarkdownBody a { color: var(--accent); text-decoration: underline; word-break: break-all; }
-.docMarkdownBody strong { color: var(--text-primary); font-weight: 700; }
-.docMarkdownBody em { color: var(--accent-2); }
+.docMarkdownBody h1 {
+  font-size: 1.25rem;
+}
+.docMarkdownBody h2 {
+  font-size: 1.1rem;
+  border-bottom: 1px solid var(--border);
+  padding-bottom: 6px;
+}
+.docMarkdownBody h3 {
+  font-size: 0.98rem;
+}
+.docMarkdownBody p {
+  margin: 0.7em 0;
+}
+.docMarkdownBody a {
+  color: var(--accent);
+  text-decoration: underline;
+  word-break: break-all;
+}
+.docMarkdownBody strong {
+  color: var(--text-primary);
+  font-weight: 700;
+}
+.docMarkdownBody em {
+  color: var(--accent-2);
+}
 .docMarkdownBody code {
   background: color-mix(in srgb, var(--code-color) 12%, var(--panel-bg-2));
   color: var(--code-color);
@@ -95,7 +121,9 @@
   padding-left: 1.6em;
   margin: 0.6em 0;
 }
-.docMarkdownBody li { margin: 0.3em 0; }
+.docMarkdownBody li {
+  margin: 0.3em 0;
+}
 .docMarkdownBody hr {
   border: none;
   border-top: 1px solid var(--border-mid);
@@ -118,7 +146,9 @@
   color: var(--text-primary);
   font-weight: 700;
 }
-.docMarkdownBody tr:nth-child(even) td { background: var(--table-stripe); }
+.docMarkdownBody tr:nth-child(even) td {
+  background: var(--table-stripe);
+}
 .docMarkdownBody img {
   max-width: 100%;
   border-radius: 4px;

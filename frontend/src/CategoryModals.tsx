@@ -17,7 +17,15 @@ interface AddCategoryModalProps {
 }
 
 export function AddCategoryModal({
-  open, name, desc, color, onNameChange, onDescChange, onColorChange, onClose, onConfirm,
+  open,
+  name,
+  desc,
+  color,
+  onNameChange,
+  onDescChange,
+  onColorChange,
+  onClose,
+  onConfirm,
 }: AddCategoryModalProps) {
   if (!open) return null;
   return (
@@ -36,7 +44,9 @@ export function AddCategoryModal({
           />
         </div>
         <div className={shared.formGroup}>
-          <label>说明 <span className={styles.formOptional}>（可选）</span></label>
+          <label>
+            说明 <span className={styles.formOptional}>（可选）</span>
+          </label>
           <input
             type="text"
             placeholder="简要描述这个分类涵盖的范围..."
@@ -58,8 +68,12 @@ export function AddCategoryModal({
           </div>
         </div>
         <div className="modal-actions">
-          <button className="cancel-btn" onClick={onClose}>取消</button>
-          <button className="confirm-btn" onClick={onConfirm} disabled={!name.trim()}>创建</button>
+          <button className="cancel-btn" onClick={onClose}>
+            取消
+          </button>
+          <button className="confirm-btn" onClick={onConfirm} disabled={!name.trim()}>
+            创建
+          </button>
         </div>
       </div>
     </div>
@@ -80,7 +94,16 @@ interface EditCategoryModalProps {
 }
 
 export function EditCategoryModal({
-  editingCategory, name, desc, color, onNameChange, onDescChange, onColorChange, onClose, onSave, onRequestDelete,
+  editingCategory,
+  name,
+  desc,
+  color,
+  onNameChange,
+  onDescChange,
+  onColorChange,
+  onClose,
+  onSave,
+  onRequestDelete,
 }: EditCategoryModalProps) {
   if (!editingCategory) return null;
   return (
@@ -98,7 +121,9 @@ export function EditCategoryModal({
           />
         </div>
         <div className={shared.formGroup}>
-          <label>说明 <span className={styles.formOptional}>（可选）</span></label>
+          <label>
+            说明 <span className={styles.formOptional}>（可选）</span>
+          </label>
           <input
             type="text"
             placeholder="简要描述这个分类涵盖的范围..."
@@ -120,13 +145,16 @@ export function EditCategoryModal({
           </div>
         </div>
         <div className={styles.catFormFooter}>
-          <button
-            className={styles.catDeleteBtn}
-            onClick={() => onRequestDelete(editingCategory)}
-          >删除分类</button>
+          <button className={styles.catDeleteBtn} onClick={() => onRequestDelete(editingCategory)}>
+            删除分类
+          </button>
           <div className="modal-actions" style={{ padding: 0 }}>
-            <button className="cancel-btn" onClick={onClose}>取消</button>
-            <button className="confirm-btn" onClick={onSave} disabled={!name.trim()}>保存</button>
+            <button className="cancel-btn" onClick={onClose}>
+              取消
+            </button>
+            <button className="confirm-btn" onClick={onSave} disabled={!name.trim()}>
+              保存
+            </button>
           </div>
         </div>
       </div>
@@ -141,7 +169,9 @@ interface DeleteCategoryConfirmModalProps {
 }
 
 export function DeleteCategoryConfirmModal({
-  pendingDeleteCategory, onCancel, onConfirm,
+  pendingDeleteCategory,
+  onCancel,
+  onConfirm,
 }: DeleteCategoryConfirmModalProps) {
   if (!pendingDeleteCategory) return null;
   return (
@@ -154,8 +184,12 @@ export function DeleteCategoryConfirmModal({
           <p className={shared.deleteConfirmSub}>已关联此分类的股票不会被删除，只是移除关联。</p>
         </div>
         <div className="modal-actions">
-          <button className="cancel-btn" onClick={onCancel}>取消</button>
-          <button className="confirm-btn danger" onClick={onConfirm}>确认删除</button>
+          <button className="cancel-btn" onClick={onCancel}>
+            取消
+          </button>
+          <button className="confirm-btn danger" onClick={onConfirm}>
+            确认删除
+          </button>
         </div>
       </div>
     </div>
@@ -174,7 +208,14 @@ interface AssignCategoriesModalProps {
 }
 
 export function AssignCategoriesModal({
-  assignStock, categories, assignedIds, setAssignedIds, assignSearch, onSearchChange, onClose, onSave,
+  assignStock,
+  categories,
+  assignedIds,
+  setAssignedIds,
+  assignSearch,
+  onSearchChange,
+  onClose,
+  onSave,
 }: AssignCategoriesModalProps) {
   if (!assignStock) return null;
   return (
@@ -182,7 +223,9 @@ export function AssignCategoriesModal({
       <div className={`glass-modal ${styles.assignModal}`} onClick={e => e.stopPropagation()}>
         <div className={styles.assignModalHeader}>
           <h2>设置分类</h2>
-          <span className={styles.assignModalStock}>{assignStock.code}&nbsp;{assignStock.name}</span>
+          <span className={styles.assignModalStock}>
+            {assignStock.code}&nbsp;{assignStock.name}
+          </span>
         </div>
         {categories.length > 5 && (
           <div className={styles.assignSearchBox}>
@@ -197,10 +240,11 @@ export function AssignCategoriesModal({
         )}
         <div className={styles.assignTagCloud}>
           {categories
-            .filter(cat =>
-              !assignSearch ||
-              cat.name.toLowerCase().includes(assignSearch.toLowerCase()) ||
-              (cat.description || '').toLowerCase().includes(assignSearch.toLowerCase())
+            .filter(
+              cat =>
+                !assignSearch ||
+                cat.name.toLowerCase().includes(assignSearch.toLowerCase()) ||
+                (cat.description || '').toLowerCase().includes(assignSearch.toLowerCase()),
             )
             .map(cat => {
               const selected = assignedIds.has(cat.id);
@@ -227,12 +271,14 @@ export function AssignCategoriesModal({
             })}
           {categories.length === 0 && <p className={styles.emptyHint}>请先在左侧栏添加分类</p>}
         </div>
-        {assignedIds.size > 0 && (
-          <div className={styles.assignSelectedSummary}>已选 {assignedIds.size} 个分类</div>
-        )}
+        {assignedIds.size > 0 && <div className={styles.assignSelectedSummary}>已选 {assignedIds.size} 个分类</div>}
         <div className="modal-actions">
-          <button className="cancel-btn" onClick={onClose}>取消</button>
-          <button className="confirm-btn" onClick={onSave}>保存</button>
+          <button className="cancel-btn" onClick={onClose}>
+            取消
+          </button>
+          <button className="confirm-btn" onClick={onSave}>
+            保存
+          </button>
         </div>
       </div>
     </div>
@@ -247,7 +293,10 @@ interface DeleteStockConfirmModalProps {
 }
 
 export function DeleteStockConfirmModal({
-  pendingDeleteStock, deletingStock, onCancel, onConfirm,
+  pendingDeleteStock,
+  deletingStock,
+  onCancel,
+  onConfirm,
 }: DeleteStockConfirmModalProps) {
   if (!pendingDeleteStock) return null;
   return (
@@ -256,11 +305,15 @@ export function DeleteStockConfirmModal({
         <h2>确认删除</h2>
         <div className={shared.deleteConfirmBody}>
           <p className={shared.deleteConfirmText}>你将删除以下股票：</p>
-          <p className={shared.deleteConfirmTarget}>{pendingDeleteStock.code} {pendingDeleteStock.name}</p>
+          <p className={shared.deleteConfirmTarget}>
+            {pendingDeleteStock.code} {pendingDeleteStock.name}
+          </p>
           <p className={shared.deleteConfirmSub}>此操作不可撤销，相关分类关联和后续编辑入口将被移除。</p>
         </div>
         <div className="modal-actions">
-          <button className="cancel-btn" onClick={onCancel} disabled={deletingStock}>取消</button>
+          <button className="cancel-btn" onClick={onCancel} disabled={deletingStock}>
+            取消
+          </button>
           <button className="confirm-btn" onClick={onConfirm} disabled={deletingStock}>
             {deletingStock ? '删除中...' : '确认删除'}
           </button>

@@ -4,8 +4,6 @@ import com.stockcard.entity.MvObservation;
 import com.stockcard.repository.MvManualSeriesRepository;
 import com.stockcard.repository.MvObservationRepository;
 import com.stockcard.service.common.SeriesPoint;
-import org.springframework.stereotype.Service;
-
 import java.time.LocalDate;
 import java.time.YearMonth;
 import java.util.ArrayList;
@@ -19,6 +17,7 @@ import java.util.function.DoubleBinaryOperator;
 import java.util.function.DoubleUnaryOperator;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
+import org.springframework.stereotype.Service;
 
 /**
  * Reads series and computes the derived ones (design §3.2, §5.5). All formulas are pure static functions over {@link SeriesPoint} lists,
@@ -29,10 +28,16 @@ public class MvCalcService {
 
     private static final org.slf4j.Logger log = org.slf4j.LoggerFactory.getLogger(MvCalcService.class);
     /** How the price belonging to a fundamentals anchor is chosen (design §3.2.1). */
-    public enum AnchorPriceRule { MONTH_AVG, AS_OF_CLOSE }
+    public enum AnchorPriceRule {
+        MONTH_AVG,
+        AS_OF_CLOSE
+    }
 
     /** PRICE_OVER_X for P/E-like ratios, YIELD for dividend yield. */
-    public enum Kind { PRICE_OVER_X, YIELD }
+    public enum Kind {
+        PRICE_OVER_X,
+        YIELD
+    }
 
     public record Anchor(LocalDate date, double value, AnchorPriceRule rule) {}
 
@@ -74,7 +79,11 @@ public class MvCalcService {
         Session session = session();
         Map<String, List<SeriesPoint>> out = new LinkedHashMap<>();
         for (String code : codes) {
-            out.put(code, session.get(code, from).stream().filter(p -> !p.date().isAfter(to)).toList());
+            out.put(
+                    code,
+                    session.get(code, from).stream()
+                            .filter(p -> !p.date().isAfter(to))
+                            .toList());
         }
         return out;
     }
@@ -129,17 +138,23 @@ public class MvCalcService {
             }
             MvSeries s = MvSeries.valueOf(code);
             List<SeriesPoint> result = switch (s) {
-                case SPX_CAPE_D -> anchored("SPX_CAPE", "SPX_CAPE_SPOT", AnchorPriceRule.MONTH_AVG, Kind.PRICE_OVER_X, from);
+                case SPX_CAPE_D ->
+                    anchored("SPX_CAPE", "SPX_CAPE_SPOT", AnchorPriceRule.MONTH_AVG, Kind.PRICE_OVER_X, from);
                 case SPX_PE_D -> anchored("SPX_PE", "SPX_PE_SPOT", AnchorPriceRule.MONTH_AVG, Kind.PRICE_OVER_X, from);
-                case SPX_PB_D -> anchored("SPX_PB", "SPX_PB_SPOT", AnchorPriceRule.AS_OF_CLOSE, Kind.PRICE_OVER_X, from);
-                case SPX_PS_D -> anchored("SPX_PS", "SPX_PS_SPOT", AnchorPriceRule.AS_OF_CLOSE, Kind.PRICE_OVER_X, from);
+                case SPX_PB_D ->
+                    anchored("SPX_PB", "SPX_PB_SPOT", AnchorPriceRule.AS_OF_CLOSE, Kind.PRICE_OVER_X, from);
+                case SPX_PS_D ->
+                    anchored("SPX_PS", "SPX_PS_SPOT", AnchorPriceRule.AS_OF_CLOSE, Kind.PRICE_OVER_X, from);
                 case SPX_DY_D -> anchored("SPX_DY", "SPX_DY_SPOT", AnchorPriceRule.MONTH_AVG, Kind.YIELD, from);
                 case SPX_EY_D -> map(get("SPX_PE_D", from), v -> 100 / v);
                 case SPX_CAPE_EY_D -> map(get("SPX_CAPE_D", from), v -> 100 / v);
                 case US_EQ_MV -> sameDateJoin(get("EQ_NONFIN", from), get("EQ_FIN", from), Double::sum);
                 case BUFFETT_Q -> buffettQuarterly(get("US_EQ_MV", from), in("GDP", from, 100));
-                case BUFFETT_D -> buffettDaily(in("US_EQ_MV", from, 400), in("GDP", from, 400),
-                        freshestIndex(in("PX_W5000", from, 400), in("PX_SPX", from, 400)));
+                case BUFFETT_D ->
+                    buffettDaily(
+                            in("US_EQ_MV", from, 400),
+                            in("GDP", from, 400),
+                            freshestIndex(in("PX_W5000", from, 400), in("PX_SPX", from, 400)));
                 case TOBIN_Q -> sameDateJoin(get("EQ_NONFIN", from), get("NW_NONFIN", from), (a, b) -> a / b);
                 case ERP_REAL_D -> sameDateJoin(get("SPX_CAPE_EY_D", from), get("TIPS10Y", from), (a, b) -> a - b);
                 case ERP_NOM_D -> sameDateJoin(get("SPX_EY_D", from), get("UST10Y", from), (a, b) -> a - b);
@@ -157,10 +172,13 @@ public class MvCalcService {
             return trim(result, from);
         }
 
-        private List<SeriesPoint> anchored(String monthly, String spot, AnchorPriceRule monthlyRule, Kind kind, LocalDate from) {
+        private List<SeriesPoint> anchored(
+                String monthly, String spot, AnchorPriceRule monthlyRule, Kind kind, LocalDate from) {
             List<Anchor> anchors = new ArrayList<>();
-            for (SeriesPoint p : in(monthly, from, ANCHOR_LOOKBACK_DAYS)) anchors.add(new Anchor(p.date(), p.value(), monthlyRule));
-            for (SeriesPoint p : in(spot, from, ANCHOR_LOOKBACK_DAYS)) anchors.add(new Anchor(p.date(), p.value(), AnchorPriceRule.AS_OF_CLOSE));
+            for (SeriesPoint p : in(monthly, from, ANCHOR_LOOKBACK_DAYS))
+                anchors.add(new Anchor(p.date(), p.value(), monthlyRule));
+            for (SeriesPoint p : in(spot, from, ANCHOR_LOOKBACK_DAYS))
+                anchors.add(new Anchor(p.date(), p.value(), AnchorPriceRule.AS_OF_CLOSE));
             return anchorScale(anchors, in("PX_SPX", from, ANCHOR_LOOKBACK_DAYS), kind);
         }
     }
@@ -252,7 +270,8 @@ public class MvCalcService {
         int hi = series.size();
         while (lo < hi) {
             int mid = (lo + hi) >>> 1;
-            if (series.get(mid).date().isBefore(date)) lo = mid + 1; else hi = mid;
+            if (series.get(mid).date().isBefore(date)) lo = mid + 1;
+            else hi = mid;
         }
         return lo;
     }
@@ -342,7 +361,8 @@ public class MvCalcService {
      * Wilshire 5000 from its quarter end. On the last price day everything stored counts as known, so a release that came earlier
      * than the assumed lag is used at once. Later revisions of GDP / Z.1 are not undone (FRED's current vintage is used).
      */
-    public static List<SeriesPoint> buffettDaily(List<SeriesPoint> equityValue, List<SeriesPoint> gdp, List<SeriesPoint> w5000) {
+    public static List<SeriesPoint> buffettDaily(
+            List<SeriesPoint> equityValue, List<SeriesPoint> gdp, List<SeriesPoint> w5000) {
         List<SeriesPoint> out = new ArrayList<>();
         SeriesPoint lastPrice = last(w5000);
         if (lastPrice == null) return out;
@@ -373,17 +393,22 @@ public class MvCalcService {
         for (SeriesPoint p : forwardPe) {
             SeriesPoint y = asOf(yield, p.date(), 10);
             if (y != null && p.value() > 0) out.add(new SeriesPoint(p.date(), 100 / p.value() - y.value()));
-            else if (y == null && !yield.isEmpty() && !p.date().isBefore(yield.get(0).date())) dropped.add(p.date());
+            else if (y == null
+                    && !yield.isEmpty()
+                    && !p.date().isBefore(yield.get(0).date())) dropped.add(p.date());
         }
         if (!dropped.isEmpty()) {
-            log.warn("ERP_FWD: {} report(s) dropped for lack of a 10-year yield within 10 days, e.g. {}", dropped.size(),
+            log.warn(
+                    "ERP_FWD: {} report(s) dropped for lack of a 10-year yield within 10 days, e.g. {}",
+                    dropped.size(),
                     dropped.subList(Math.max(0, dropped.size() - 3), dropped.size()));
         }
         return out;
     }
 
     /** Implied forward EPS = report close / forward PE; without a reported close the S&P 500 close on or before the report date is used. */
-    public static List<SeriesPoint> forwardEps(List<SeriesPoint> forwardPe, List<SeriesPoint> reportClose, List<SeriesPoint> spx) {
+    public static List<SeriesPoint> forwardEps(
+            List<SeriesPoint> forwardPe, List<SeriesPoint> reportClose, List<SeriesPoint> spx) {
         Map<LocalDate, Double> closes = new HashMap<>();
         for (SeriesPoint p : reportClose) closes.put(p.date(), p.value());
         List<SeriesPoint> out = new ArrayList<>();
@@ -404,7 +429,8 @@ public class MvCalcService {
         List<SeriesPoint> out = new ArrayList<>();
         for (SeriesPoint p : series) {
             SeriesPoint prev = asOf(series, p.date().minusDays(days), REVISION_TOLERANCE_DAYS);
-            if (prev != null && prev.value() > 0) out.add(new SeriesPoint(p.date(), (p.value() / prev.value() - 1) * 100));
+            if (prev != null && prev.value() > 0)
+                out.add(new SeriesPoint(p.date(), (p.value() / prev.value() - 1) * 100));
         }
         return out;
     }

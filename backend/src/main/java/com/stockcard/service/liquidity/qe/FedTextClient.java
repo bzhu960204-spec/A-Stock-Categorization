@@ -1,17 +1,6 @@
 package com.stockcard.service.liquidity.qe;
 
 import com.stockcard.service.liquidity.LiquidityHttp;
-import org.slf4j.Logger;
-import org.slf4j.LoggerFactory;
-import org.springframework.beans.factory.annotation.Autowired;
-import org.springframework.stereotype.Component;
-import org.w3c.dom.Document;
-import org.w3c.dom.Element;
-import org.w3c.dom.NodeList;
-import org.xml.sax.InputSource;
-
-import javax.xml.XMLConstants;
-import javax.xml.parsers.DocumentBuilderFactory;
 import java.io.StringReader;
 import java.net.URI;
 import java.time.LocalDate;
@@ -25,6 +14,16 @@ import java.util.Optional;
 import java.util.Set;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
+import javax.xml.XMLConstants;
+import javax.xml.parsers.DocumentBuilderFactory;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.stereotype.Component;
+import org.w3c.dom.Document;
+import org.w3c.dom.Element;
+import org.w3c.dom.NodeList;
+import org.xml.sax.InputSource;
 
 /**
  * Fetches Fed press releases (qe-radar §4.3): the monetary-policy RSS feed (about the last 15 items), the implementation note linked
@@ -38,15 +37,32 @@ public class FedTextClient {
     static final String FEED_URL = "https://www.federalreserve.gov/feeds/press_monetary.xml";
     /** Anything else a feed item links to is dropped (SSRF guard). */
     static final String ALLOWED_PREFIX = "https://www.federalreserve.gov/newsevents/pressreleases/";
+
     private static final Pattern URL_DATE = Pattern.compile("monetary(\\d{8})");
     private static final DateTimeFormatter COMPACT_DATE = DateTimeFormatter.BASIC_ISO_DATE;
     private static final long REQUEST_GAP_MS = 1000;
 
     /** QE-era statements and implementation notes used to back-fill an empty table (qe-radar appendix C). */
     static final List<String> HISTORY_URLS = List.of(
-            "20081125b", "20090318a", "20101103a", "20120913a", "20121212a", "20131218a", "20141029a", "20170920a",
-            "20190731a", "20191011a", "20200315a", "20200323a", "20230312a", "20251029a", "20251210a", "20251210a1")
-            .stream().map(id -> ALLOWED_PREFIX + "monetary" + id + ".htm").toList();
+                    "20081125b",
+                    "20090318a",
+                    "20101103a",
+                    "20120913a",
+                    "20121212a",
+                    "20131218a",
+                    "20141029a",
+                    "20170920a",
+                    "20190731a",
+                    "20191011a",
+                    "20200315a",
+                    "20200323a",
+                    "20230312a",
+                    "20251029a",
+                    "20251210a",
+                    "20251210a1")
+            .stream()
+            .map(id -> ALLOWED_PREFIX + "monetary" + id + ".htm")
+            .toList();
 
     private final LiquidityHttp http;
     private final long requestGapMs;
@@ -121,7 +137,9 @@ public class FedTextClient {
     }
 
     static boolean isAllowed(String url) {
-        return url != null && url.startsWith(ALLOWED_PREFIX) && URL_DATE.matcher(url).find();
+        return url != null
+                && url.startsWith(ALLOWED_PREFIX)
+                && URL_DATE.matcher(url).find();
     }
 
     static LocalDate dateOf(String url) {

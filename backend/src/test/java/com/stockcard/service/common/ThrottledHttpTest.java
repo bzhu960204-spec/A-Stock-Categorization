@@ -1,17 +1,5 @@
 package com.stockcard.service.common;
 
-import tools.jackson.databind.ObjectMapper;
-import org.junit.jupiter.api.Test;
-import org.springframework.http.HttpHeaders;
-import org.springframework.http.HttpMethod;
-import org.springframework.http.HttpStatus;
-import org.springframework.http.MediaType;
-import org.springframework.test.web.client.MockRestServiceServer;
-import org.springframework.web.client.RestClient;
-
-import java.net.URI;
-import java.util.Map;
-
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.springframework.test.web.client.ExpectedCount.times;
@@ -21,13 +9,25 @@ import static org.springframework.test.web.client.match.MockRestRequestMatchers.
 import static org.springframework.test.web.client.response.MockRestResponseCreators.withStatus;
 import static org.springframework.test.web.client.response.MockRestResponseCreators.withSuccess;
 
+import java.net.URI;
+import java.util.Map;
+import org.junit.jupiter.api.Test;
+import org.springframework.http.HttpHeaders;
+import org.springframework.http.HttpMethod;
+import org.springframework.http.HttpStatus;
+import org.springframework.http.MediaType;
+import org.springframework.test.web.client.MockRestServiceServer;
+import org.springframework.web.client.RestClient;
+import tools.jackson.databind.ObjectMapper;
+
 class ThrottledHttpTest {
 
     private static final ObjectMapper MAPPER = new ObjectMapper();
     private static final String URL = "https://markets.newyorkfed.org/api/rp/results/search.json?startDate=2026-01-01";
 
     private final RestClient.Builder builder = RestClient.builder();
-    private final MockRestServiceServer server = MockRestServiceServer.bindTo(builder).build();
+    private final MockRestServiceServer server =
+            MockRestServiceServer.bindTo(builder).build();
     private final RestClient restClient = builder.build();
 
     private ThrottledHttp http(int retries) {
@@ -41,8 +41,10 @@ class ThrottledHttpTest {
     @Test
     void errorMessagesNeverContainTheApiKey() {
         String url = "https://api.stlouisfed.org/fred/series?series_id=NOPE&api_key=SECRET99&file_type=json";
-        server.expect(requestTo(url)).andExpect(method(HttpMethod.GET))
-                .andRespond(withStatus(HttpStatus.BAD_REQUEST).contentType(MediaType.APPLICATION_JSON)
+        server.expect(requestTo(url))
+                .andExpect(method(HttpMethod.GET))
+                .andRespond(withStatus(HttpStatus.BAD_REQUEST)
+                        .contentType(MediaType.APPLICATION_JSON)
                         .body("{\"error_message\":\"Bad Request. The series does not exist. api_key=SECRET99\"}"));
 
         assertThatThrownBy(() -> http(0).getJson(URI.create(url)))
@@ -61,9 +63,11 @@ class ThrottledHttpTest {
         server.verify();
 
         RestClient.Builder strictBuilder = RestClient.builder();
-        MockRestServiceServer strict = MockRestServiceServer.bindTo(strictBuilder).build();
+        MockRestServiceServer strict =
+                MockRestServiceServer.bindTo(strictBuilder).build();
         strict.expect(requestTo(URL)).andRespond(withStatus(HttpStatus.BAD_REQUEST));
-        assertThatThrownBy(() -> http(strictBuilder.build(), 2).getJson(URI.create(URL))).hasMessageContaining("400");
+        assertThatThrownBy(() -> http(strictBuilder.build(), 2).getJson(URI.create(URL)))
+                .hasMessageContaining("400");
         strict.verify(); // exactly one request: a 400 is not retried
     }
 
@@ -71,7 +75,8 @@ class ThrottledHttpTest {
     void tooManyRequestsIsRetriedAndGivesUpAfterTheLastAttempt() {
         HttpHeaders headers = new HttpHeaders();
         headers.add("Retry-After", "0");
-        server.expect(times(3), requestTo(URL)).andRespond(withStatus(HttpStatus.TOO_MANY_REQUESTS).headers(headers));
+        server.expect(times(3), requestTo(URL))
+                .andRespond(withStatus(HttpStatus.TOO_MANY_REQUESTS).headers(headers));
 
         assertThatThrownBy(() -> http(2).getText(URI.create(URL))).hasMessageContaining("429");
         server.verify();
@@ -85,7 +90,8 @@ class ThrottledHttpTest {
         RestClient.Builder againBuilder = RestClient.builder();
         MockRestServiceServer again = MockRestServiceServer.bindTo(againBuilder).build();
         again.expect(requestTo(URL)).andRespond(withStatus(HttpStatus.NOT_FOUND));
-        assertThatThrownBy(() -> http(againBuilder.build(), 2).getBytes(URI.create(URL))).hasMessageContaining("404");
+        assertThatThrownBy(() -> http(againBuilder.build(), 2).getBytes(URI.create(URL)))
+                .hasMessageContaining("404");
     }
 
     @Test
@@ -113,8 +119,8 @@ class ThrottledHttpTest {
     @Test
     void requestsToAThrottledHostAreSpacedOut() {
         server.expect(times(2), requestTo(URL)).andRespond(withSuccess("x", MediaType.TEXT_PLAIN));
-        ThrottledHttp http = new ThrottledHttp(restClient, MAPPER,
-                new ThrottledHttp.Settings(0, 0, 0, Map.of("markets.newyorkfed.org", 150L)));
+        ThrottledHttp http = new ThrottledHttp(
+                restClient, MAPPER, new ThrottledHttp.Settings(0, 0, 0, Map.of("markets.newyorkfed.org", 150L)));
 
         long start = System.nanoTime();
         http.getText(URI.create(URL));

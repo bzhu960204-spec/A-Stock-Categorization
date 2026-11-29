@@ -5,7 +5,6 @@ import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.NotNull;
 import jakarta.validation.constraints.Pattern;
 import jakarta.validation.constraints.Size;
-
 import java.time.LocalDate;
 
 public record MarketEventRequest(
@@ -13,8 +12,9 @@ public record MarketEventRequest(
         @NotNull LocalDate eventDate,
         String description,
         @Size(max = 50) String category,
-        @Pattern(regexp = "HIGH|MEDIUM|LOW", message = "必须是 HIGH / MEDIUM / LOW") String importance
-) {
+
+        @Pattern(regexp = "HIGH|MEDIUM|LOW", message = "必须是 HIGH / MEDIUM / LOW")
+        String importance) {
     public MarketEvent toEntity() {
         MarketEvent e = new MarketEvent();
         e.setTitle(title.trim());

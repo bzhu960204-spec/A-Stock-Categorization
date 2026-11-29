@@ -12,8 +12,14 @@ import {
 } from '../../api';
 import { useConfirm, useToast } from '../../shared/ui/feedback/useFeedback';
 import {
-  buildImportTemplate, emptyForm, formFromSnapshot, importItemToInput, latestByTicker, mergeImportIntoExisting,
-  type ImportMode, type SnapshotInput,
+  buildImportTemplate,
+  emptyForm,
+  formFromSnapshot,
+  importItemToInput,
+  latestByTicker,
+  mergeImportIntoExisting,
+  type ImportMode,
+  type SnapshotInput,
 } from './valuationUtils';
 import { useHoverTip } from './useHoverTip';
 import { useSnapshotListState } from './useSnapshotListState';
@@ -134,7 +140,7 @@ export default function ValuationModule({ onGoHome }: Props) {
   }
 
   async function handleDelete(id: number, onDone?: () => void) {
-    if (!await confirm({ message: '确定删除这条快照记录？', confirmText: '删除', danger: true })) return;
+    if (!(await confirm({ message: '确定删除这条快照记录？', confirmText: '删除', danger: true }))) return;
     try {
       await deleteValuationSnapshot(id);
     } catch (err) {
@@ -151,17 +157,25 @@ export default function ValuationModule({ onGoHome }: Props) {
     <div className="app-container">
       <header className="glass-header">
         <div className="header-left">
-          <button className="icon-btn" onClick={onGoHome} title="返回主页">⌂</button>
+          <button className="icon-btn" onClick={onGoHome} title="返回主页">
+            ⌂
+          </button>
           <h1 className="app-title">估值比较</h1>
         </div>
         <div className="header-right">
-          <button className={styles.importBtn} onClick={() => setImportOpen(true)}>↑ 导入 JSON</button>
+          <button className={styles.importBtn} onClick={() => setImportOpen(true)}>
+            ↑ 导入 JSON
+          </button>
           <button
             className={styles.importBtn}
             onClick={() => downloadJson(buildImportTemplate(companies), `valuation-template-${today()}.json`)}
             title="导出包含所有公司的空白模板，填入最新数据后再导入"
-          >↓ 导出模板</button>
-          <button className="confirm-btn" onClick={openAdd}>+ 添加快照</button>
+          >
+            ↓ 导出模板
+          </button>
+          <button className="confirm-btn" onClick={openAdd}>
+            + 添加快照
+          </button>
           <ThemePicker />
         </div>
       </header>
@@ -211,9 +225,7 @@ export default function ValuationModule({ onGoHome }: Props) {
         />
       )}
 
-      {importOpen && (
-        <ValuationImportModal onClose={() => setImportOpen(false)} onImport={handleImport} />
-      )}
+      {importOpen && <ValuationImportModal onClose={() => setImportOpen(false)} onImport={handleImport} />}
 
       {formOpen && (
         <ValuationFormModal

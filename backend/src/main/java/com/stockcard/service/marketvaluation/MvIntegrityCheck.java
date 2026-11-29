@@ -28,10 +28,12 @@ final class MvIntegrityCheck {
     static final double MAX_REVISION = 0.25;
     /** Below this magnitude (yields around zero) relative revisions are meaningless and not checked. */
     private static final double MIN_REVISION_BASE = 1;
+
     static final double MIN_ROW_RATIO = 0.9;
     private static final int MIN_ROWS_FOR_COUNT_CHECK = 10;
     /** Gaps are only looked for in the most recent years; old history has known holes that would warn on every FULL run. */
     private static final int GAP_LOOKBACK_YEARS = 10;
+
     private static final int MAX_LISTED = 5;
 
     private MvIntegrityCheck() {}
@@ -40,7 +42,12 @@ final class MvIntegrityCheck {
      * {@code stored}: the observations already in the database for each fetched code, from somewhat before {@code from} up to
      * {@code to}, oldest first.
      */
-    static Result check(MvSource source, LocalDate from, LocalDate to, Map<String, List<MvPoint>> fetched, Map<String, List<MvPoint>> stored) {
+    static Result check(
+            MvSource source,
+            LocalDate from,
+            LocalDate to,
+            Map<String, List<MvPoint>> fetched,
+            Map<String, List<MvPoint>> stored) {
         Map<String, List<MvPoint>> out = new LinkedHashMap<>();
         List<String> warnings = new ArrayList<>();
         boolean[] wprWarned = {false};
@@ -50,7 +57,8 @@ final class MvIntegrityCheck {
             out.put(code, kept);
             if (code.endsWith("_SPOT")) return; // multpl's "today" values accumulate one point per run
             if (source == MvSource.WPR) {
-                // Every market page carries the same date; one warning per run is enough, and only "today" exists to count.
+                // Every market page carries the same date; one warning per run is enough, and only "today" exists to
+                // count.
                 if (!wprWarned[0] && WPR_PE.matcher(code).matches()) wprWarned[0] = missedWeekdays(kept, old, warnings);
                 return;
             }
@@ -62,7 +70,8 @@ final class MvIntegrityCheck {
 
     private static final java.util.regex.Pattern WPR_PE = java.util.regex.Pattern.compile("WPE_[A-Z0-9]+");
 
-    private static List<MvPoint> dropImplausibleRevisions(String code, List<MvPoint> points, List<MvPoint> old, List<String> warnings) {
+    private static List<MvPoint> dropImplausibleRevisions(
+            String code, List<MvPoint> points, List<MvPoint> old, List<String> warnings) {
         Map<LocalDate, MvPoint> byDate = new HashMap<>();
         for (MvPoint p : old) byDate.put(p.date(), p);
         List<MvPoint> kept = new ArrayList<>(points.size());
@@ -89,17 +98,23 @@ final class MvIntegrityCheck {
         return base >= MIN_REVISION_BASE && Math.abs(now - old) > MAX_REVISION * base;
     }
 
-    private static void rowCountDrop(String code, List<MvPoint> kept, List<MvPoint> old, LocalDate from, LocalDate to, List<String> warnings) {
-        long before = old.stream().filter(p -> !p.estimate() && within(p.date(), from, to)).count();
+    private static void rowCountDrop(
+            String code, List<MvPoint> kept, List<MvPoint> old, LocalDate from, LocalDate to, List<String> warnings) {
+        long before = old.stream()
+                .filter(p -> !p.estimate() && within(p.date(), from, to))
+                .count();
         if (before < MIN_ROWS_FOR_COUNT_CHECK) return;
-        long now = kept.stream().filter(p -> !p.estimate() && within(p.date(), from, to)).count();
+        long now = kept.stream()
+                .filter(p -> !p.estimate() && within(p.date(), from, to))
+                .count();
         if (now < before * MIN_ROW_RATIO) {
             warnings.add(code + "：本次只抓到 " + now + " 行，少于已存的 " + before + " 行（" + from + " 起），页面可能被截断");
         }
     }
 
     private static void gaps(String code, List<MvPoint> kept, List<MvPoint> old, LocalDate to, List<String> warnings) {
-        MvSeries.Frequency frequency = MvCatalog.find(code).map(MvCatalog.Info::frequency).orElse(null);
+        MvSeries.Frequency frequency =
+                MvCatalog.find(code).map(MvCatalog.Info::frequency).orElse(null);
         Integer maxGap = maxGapDays(frequency);
         if (maxGap == null || kept.isEmpty()) return;
         List<MvPoint> fresh = sortedActuals(kept);
@@ -117,13 +132,18 @@ final class MvIntegrityCheck {
     }
 
     private static List<MvPoint> sortedActuals(List<MvPoint> points) {
-        return points.stream().filter(p -> !p.estimate()).sorted(java.util.Comparator.comparing(MvPoint::date)).toList();
+        return points.stream()
+                .filter(p -> !p.estimate())
+                .sorted(java.util.Comparator.comparing(MvPoint::date))
+                .toList();
     }
 
     private static LocalDate lastStoredBefore(List<MvPoint> old, LocalDate date) {
         LocalDate previous = null;
         for (MvPoint p : old) {
-            if (p.date().isBefore(date) && !p.estimate() && (previous == null || p.date().isAfter(previous))) previous = p.date();
+            if (p.date().isBefore(date)
+                    && !p.estimate()
+                    && (previous == null || p.date().isAfter(previous))) previous = p.date();
         }
         return previous;
     }
@@ -155,7 +175,12 @@ final class MvIntegrityCheck {
             if (d.getDayOfWeek() != DayOfWeek.SATURDAY && d.getDayOfWeek() != DayOfWeek.SUNDAY) missed.add(d);
         }
         if (missed.size() < 2) return false; // a single weekday is usually a market holiday
-        String listed = String.join("、", missed.stream().limit(MAX_LISTED).map(LocalDate::toString).toList())
+        String listed = String.join(
+                        "、",
+                        missed.stream()
+                                .limit(MAX_LISTED)
+                                .map(LocalDate::toString)
+                                .toList())
                 + (missed.size() > MAX_LISTED ? " 等" : "");
         warnings.add("worldperatio 漏抓 " + missed.size() + " 个工作日（" + listed + "），该站只提供当日值，这些日期无法回补");
         return true;

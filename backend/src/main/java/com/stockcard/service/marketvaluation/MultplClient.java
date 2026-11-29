@@ -1,7 +1,5 @@
 package com.stockcard.service.marketvaluation;
 
-import org.springframework.stereotype.Component;
-
 import java.net.URI;
 import java.time.LocalDate;
 import java.time.format.DateTimeFormatter;
@@ -13,6 +11,7 @@ import java.util.Locale;
 import java.util.Map;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
+import org.springframework.stereotype.Component;
 
 /** multpl.com: S&P 500 fundamentals and valuation tables, one HTML table of the full history per request (design §3.1.1, §4.1). */
 @Component
@@ -20,13 +19,16 @@ public class MultplClient implements MvSourceClient {
 
     private static final String BASE = "https://www.multpl.com/";
     private static final DateTimeFormatter DATE = DateTimeFormatter.ofPattern("MMM d, yyyy", Locale.US);
-    private static final Pattern ROW = Pattern.compile("<tr[^>]*>\\s*<td[^>]*>(.*?)</td>\\s*<td[^>]*>(.*?)</td>", Pattern.DOTALL);
+    private static final Pattern ROW =
+            Pattern.compile("<tr[^>]*>\\s*<td[^>]*>(.*?)</td>\\s*<td[^>]*>(.*?)</td>", Pattern.DOTALL);
     private static final Pattern TAG = Pattern.compile("<[^>]*>");
     private static final Pattern ENTITY = Pattern.compile("&#?[A-Za-z0-9]+;");
 
     /** How a table dates its rows; the first row that breaks the convention is multpl's "today" estimate. */
     enum Convention {
-        FIRST_OF_MONTH, MONTH_END, QUARTER_END;
+        FIRST_OF_MONTH,
+        MONTH_END,
+        QUARTER_END;
 
         boolean matches(LocalDate d) {
             return switch (this) {
@@ -84,7 +86,8 @@ public class MultplClient implements MvSourceClient {
                 Parsed parsed = parseCounting(http.getText(URI.create(BASE + spec.path())), spec, to);
                 out.putAll(mode == FetchMode.INCREMENTAL ? since(parsed.series(), from) : parsed.series());
                 if (parsed.dropped() > 0) {
-                    warnings.add(spec.code() + "：丢弃 " + parsed.dropped() + " 行（数值缺失或超出 " + spec.min() + "–" + spec.max() + "）");
+                    warnings.add(spec.code() + "：丢弃 " + parsed.dropped() + " 行（数值缺失或超出 " + spec.min() + "–" + spec.max()
+                            + "）");
                 }
             } catch (RuntimeException e) {
                 warnings.add(spec.code() + ": " + MvHttp.redact(e.getMessage()));
@@ -96,7 +99,8 @@ public class MultplClient implements MvSourceClient {
 
     static Map<String, List<MvPoint>> since(Map<String, List<MvPoint>> series, LocalDate from) {
         Map<String, List<MvPoint>> out = new LinkedHashMap<>();
-        series.forEach((code, points) -> out.put(code, points.stream().filter(p -> !p.date().isBefore(from)).toList()));
+        series.forEach((code, points) -> out.put(
+                code, points.stream().filter(p -> !p.date().isBefore(from)).toList()));
         return out;
     }
 
@@ -150,7 +154,11 @@ public class MultplClient implements MvSourceClient {
     }
 
     private static Double parseValue(String cell) {
-        String text = stripMarkup(cell).replace(",", "").replace("%", "").replace("†", "").trim();
+        String text = stripMarkup(cell)
+                .replace(",", "")
+                .replace("%", "")
+                .replace("†", "")
+                .trim();
         try {
             double v = Double.parseDouble(text);
             return Double.isFinite(v) ? v : null;
@@ -164,7 +172,11 @@ public class MultplClient implements MvSourceClient {
     }
 
     private static String stripMarkup(String cell) {
-        return ENTITY.matcher(TAG.matcher(cell).replaceAll(" ")).replaceAll(" ")
-                .replace('\u2002', ' ').replace('\u00A0', ' ').replace('†', ' ').trim();
+        return ENTITY.matcher(TAG.matcher(cell).replaceAll(" "))
+                .replaceAll(" ")
+                .replace('\u2002', ' ')
+                .replace('\u00A0', ' ')
+                .replace('†', ' ')
+                .trim();
     }
 }

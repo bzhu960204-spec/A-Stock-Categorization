@@ -1,5 +1,13 @@
 package com.stockcard.service.marketvaluation;
 
+import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatThrownBy;
+import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.ArgumentMatchers.anyBoolean;
+import static org.mockito.ArgumentMatchers.eq;
+import static org.mockito.Mockito.mock;
+import static org.mockito.Mockito.when;
+
 import com.stockcard.entity.MvAlert;
 import com.stockcard.entity.MvAlertRule;
 import com.stockcard.entity.MvManualSeries;
@@ -9,33 +17,31 @@ import com.stockcard.repository.MvAlertRuleRepository;
 import com.stockcard.repository.MvManualSeriesRepository;
 import com.stockcard.repository.MvObservationRepository;
 import com.stockcard.service.AppConfigService;
+import java.time.Clock;
+import java.time.LocalDate;
+import java.time.LocalDateTime;
+import java.time.ZoneOffset;
+import java.util.List;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.data.jpa.test.autoconfigure.DataJpaTest;
 import org.springframework.transaction.support.TransactionOperations;
 
-import java.time.Clock;
-import java.time.LocalDate;
-import java.time.LocalDateTime;
-import java.time.ZoneOffset;
-import java.util.List;
-
-import static org.assertj.core.api.Assertions.assertThat;
-import static org.assertj.core.api.Assertions.assertThatThrownBy;
-import static org.mockito.ArgumentMatchers.any;
-import static org.mockito.ArgumentMatchers.anyBoolean;
-import static org.mockito.ArgumentMatchers.eq;
-import static org.mockito.Mockito.mock;
-import static org.mockito.Mockito.when;
-
 @DataJpaTest
 class MvAlertServiceTest {
 
-    @Autowired MvAlertRuleRepository ruleRepo;
-    @Autowired MvAlertRepository alertRepo;
-    @Autowired MvManualSeriesRepository manualRepo;
-    @Autowired MvObservationRepository obsRepo;
+    @Autowired
+    MvAlertRuleRepository ruleRepo;
+
+    @Autowired
+    MvAlertRepository alertRepo;
+
+    @Autowired
+    MvManualSeriesRepository manualRepo;
+
+    @Autowired
+    MvObservationRepository obsRepo;
 
     private final MvStatsService stats = mock(MvStatsService.class);
     private final AppConfigService config = mock(AppConfigService.class);
@@ -47,11 +53,19 @@ class MvAlertServiceTest {
 
     /** The service as it runs on {@code day} (US date), with the thermometer reading {@code temperature}. */
     private MvAlertService on(String day, double temperature) {
-        when(stats.temperature(any(), eq(MvAlertService.WINDOW), any(), anyBoolean())).thenReturn(new MvStatsService.Temperature(
-                temperature, MvStatsService.level(temperature), List.of(), 5, 5, true, List.of()));
+        when(stats.temperature(any(), eq(MvAlertService.WINDOW), any(), anyBoolean()))
+                .thenReturn(new MvStatsService.Temperature(
+                        temperature, MvStatsService.level(temperature), List.of(), 5, 5, true, List.of()));
         Clock clock = Clock.fixed(LocalDate.parse(day).atTime(18, 0).toInstant(ZoneOffset.UTC), ZoneOffset.UTC);
-        return new MvAlertService(ruleRepo, alertRepo, manualRepo, new MvCalcService(obsRepo, manualRepo), stats, config,
-                TransactionOperations.withoutTransaction(), clock);
+        return new MvAlertService(
+                ruleRepo,
+                alertRepo,
+                manualRepo,
+                new MvCalcService(obsRepo, manualRepo),
+                stats,
+                config,
+                TransactionOperations.withoutTransaction(),
+                clock);
     }
 
     private void observe(String code, String date, double value) {
@@ -77,8 +91,7 @@ class MvAlertServiceTest {
         on("2026-11-25", 76.5).evaluate(); // still out on a later day: confirmed
         List<MvAlert> alerts = alertRepo.findAllByOrderByIdDesc(org.springframework.data.domain.PageRequest.of(0, 10));
         assertThat(alerts).extracting(MvAlert::getAlertType).containsExactlyInAnyOrder("LEVEL_CHANGE", "THRESHOLD_OFF");
-        assertThat(alerts).extracting(MvAlert::getTitle)
-                .contains("估值温度：昂贵 → 偏贵（76.50）", "估值温度 回到 76.50，解除「≥ 80」");
+        assertThat(alerts).extracting(MvAlert::getTitle).contains("估值温度：昂贵 → 偏贵（76.50）", "估值温度 回到 76.50，解除「≥ 80」");
         assertThat(on("2026-11-25", 76.5).unreadCount()).isEqualTo(2);
     }
 
@@ -86,8 +99,8 @@ class MvAlertServiceTest {
     void anInconclusiveThermometerIsNotJudged() {
         MvAlertService service = on("2026-11-20", 83);
         service.evaluate();
-        when(stats.temperature(any(), eq(MvAlertService.WINDOW), any(), anyBoolean())).thenReturn(new MvStatsService.Temperature(
-                40.0, null, List.of(), 2, 5, false, List.of()));
+        when(stats.temperature(any(), eq(MvAlertService.WINDOW), any(), anyBoolean()))
+                .thenReturn(new MvStatsService.Temperature(40.0, null, List.of(), 2, 5, false, List.of()));
         service.evaluate();
         assertThat(ruleRepo.findAllByOrderByIdAsc().get(0).getPendingState()).isNull();
     }
@@ -110,7 +123,10 @@ class MvAlertServiceTest {
         on("2026-11-22", 83).evaluate();
         assertThat(alertRepo.findAll()).extracting(MvAlert::getTitle).containsExactly("回购收益率 回到 2.70%，解除「< 2.5」");
 
-        MvAlertService.RuleView view = on("2026-11-22", 83).rules().stream().filter(r -> r.id().equals(rule.getId())).findFirst().orElseThrow();
+        MvAlertService.RuleView view = on("2026-11-22", 83).rules().stream()
+                .filter(r -> r.id().equals(rule.getId()))
+                .findFirst()
+                .orElseThrow();
         assertThat(view.value()).isEqualTo(2.7);
         assertThat(view.name()).isEqualTo("回购收益率");
 
@@ -119,9 +135,12 @@ class MvAlertServiceTest {
         assertThat(edited.getState()).isNull(); // starts afresh
 
         MvAlertService service = on("2026-11-22", 83);
-        assertThatThrownBy(() -> service.create("NOPE", "ABOVE", 1.0, 0.0)).isInstanceOf(IllegalArgumentException.class);
-        assertThatThrownBy(() -> service.create("M_BUYBACK", "LEVEL_CHANGE", 1.0, 0.0)).isInstanceOf(IllegalArgumentException.class);
-        assertThatThrownBy(() -> service.create("M_BUYBACK", "ABOVE", 1.0, -1.0)).isInstanceOf(IllegalArgumentException.class);
+        assertThatThrownBy(() -> service.create("NOPE", "ABOVE", 1.0, 0.0))
+                .isInstanceOf(IllegalArgumentException.class);
+        assertThatThrownBy(() -> service.create("M_BUYBACK", "LEVEL_CHANGE", 1.0, 0.0))
+                .isInstanceOf(IllegalArgumentException.class);
+        assertThatThrownBy(() -> service.create("M_BUYBACK", "ABOVE", 1.0, -1.0))
+                .isInstanceOf(IllegalArgumentException.class);
         Long builtin = ruleRepo.findAllByOrderByIdAsc().get(0).getId();
         assertThatThrownBy(() -> service.delete(builtin)).isInstanceOf(IllegalArgumentException.class);
         service.delete(rule.getId());

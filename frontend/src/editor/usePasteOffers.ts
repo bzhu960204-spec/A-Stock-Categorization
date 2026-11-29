@@ -119,7 +119,9 @@ export function usePasteOffers(pasteMode: PasteMode) {
 
   /** Replace [from, to) with `content` as one undoable step. */
   const replaceRange = (ed: Editor, from: number, to: number, content: string) =>
-    converting(() => { ed.chain().focus().insertContentAt({ from, to }, content).run(); });
+    converting(() => {
+      ed.chain().focus().insertContentAt({ from, to }, content).run();
+    });
 
   /**
    * Re-parse the just-pasted block the other way, then flip the hint so the

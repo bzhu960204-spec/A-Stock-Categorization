@@ -1,5 +1,7 @@
 package com.stockcard.service;
 
+import static org.assertj.core.api.Assertions.assertThat;
+
 import com.stockcard.dto.StockSummary;
 import com.stockcard.entity.Category;
 import com.stockcard.entity.EarningsReport;
@@ -11,28 +13,38 @@ import com.stockcard.repository.EarningsReportRepository;
 import com.stockcard.repository.StockDocumentRepository;
 import com.stockcard.repository.StockRepository;
 import com.stockcard.repository.StockTimelineRepository;
+import java.util.List;
+import java.util.Set;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.data.jpa.test.autoconfigure.DataJpaTest;
 import org.springframework.boot.jpa.test.autoconfigure.TestEntityManager;
 import org.springframework.context.annotation.Import;
 
-import java.util.List;
-import java.util.Set;
-
-import static org.assertj.core.api.Assertions.assertThat;
-
 @DataJpaTest
 @Import(StockService.class)
 class StockServiceTest {
 
-    @Autowired StockService stockService;
-    @Autowired StockRepository stockRepository;
-    @Autowired CategoryRepository categoryRepository;
-    @Autowired StockTimelineRepository timelineRepository;
-    @Autowired StockDocumentRepository documentRepository;
-    @Autowired EarningsReportRepository earningsRepository;
-    @Autowired TestEntityManager em;
+    @Autowired
+    StockService stockService;
+
+    @Autowired
+    StockRepository stockRepository;
+
+    @Autowired
+    CategoryRepository categoryRepository;
+
+    @Autowired
+    StockTimelineRepository timelineRepository;
+
+    @Autowired
+    StockDocumentRepository documentRepository;
+
+    @Autowired
+    EarningsReportRepository earningsRepository;
+
+    @Autowired
+    TestEntityManager em;
 
     private Stock newStock(String code, String name) {
         Stock s = new Stock();
@@ -49,12 +61,14 @@ class StockServiceTest {
 
     private List<String> timelineActions(Long stockId) {
         return timelineRepository.findByStockIdOrderByCreatedAtDesc(stockId).stream()
-                .map(StockTimeline::getActionType).toList();
+                .map(StockTimeline::getActionType)
+                .toList();
     }
 
     private List<String> timelineDescriptions(Long stockId) {
         return timelineRepository.findByStockIdOrderByCreatedAtDesc(stockId).stream()
-                .map(StockTimeline::getDescription).toList();
+                .map(StockTimeline::getDescription)
+                .toList();
     }
 
     // ── create / update ───────────────────────────────────────────────────────
@@ -145,7 +159,9 @@ class StockServiceTest {
         Stock restored = stockService.setArchived(archived.getId(), false).orElseThrow();
         assertThat(restored.getArchivedAt()).isNull();
         assertThat(stockService.findAll()).hasSize(2);
-        assertThat(timelineActions(archived.getId())).filteredOn("ARCHIVE"::equals).hasSize(2);
+        assertThat(timelineActions(archived.getId()))
+                .filteredOn("ARCHIVE"::equals)
+                .hasSize(2);
     }
 
     // ── categories & filter ───────────────────────────────────────────────────
@@ -162,11 +178,14 @@ class StockServiceTest {
         stockService.setCategories(onlyLiquor.getId(), Set.of(liquor.getId()));
 
         Set<Long> ids = Set.of(liquor.getId(), consumer.getId());
-        assertThat(stockService.filter(ids, "union")).extracting(StockSummary::id)
+        assertThat(stockService.filter(ids, "union"))
+                .extracting(StockSummary::id)
                 .containsExactlyInAnyOrder(both.getId(), onlyLiquor.getId());
-        assertThat(stockService.filter(ids, "intersection")).extracting(StockSummary::id)
+        assertThat(stockService.filter(ids, "intersection"))
+                .extracting(StockSummary::id)
                 .containsExactly(both.getId());
-        assertThat(stockService.filter(Set.of(), "union")).extracting(StockSummary::id)
+        assertThat(stockService.filter(Set.of(), "union"))
+                .extracting(StockSummary::id)
                 .contains(none.getId());
     }
 
@@ -224,14 +243,18 @@ class StockServiceTest {
         StockDocument removed = new StockDocument();
         removed.setTitle("渠道库存跟踪");
         removed.setContent("x");
-        Long removedId = stockService.createDocument(byTimeline.getId(), removed).orElseThrow().getId();
+        Long removedId = stockService
+                .createDocument(byTimeline.getId(), removed)
+                .orElseThrow()
+                .getId();
         stockService.deleteDocument(byTimeline.getId(), removedId);
 
         EarningsReport report = new EarningsReport();
         report.setTitle("2025 年报 渠道库存 下降");
         stockService.createEarnings(byEarnings.getId(), report);
 
-        assertThat(stockService.search("渠道库存")).extracting(StockSummary::id)
+        assertThat(stockService.search("渠道库存"))
+                .extracting(StockSummary::id)
                 .containsExactlyInAnyOrder(byDoc.getId(), byTimeline.getId(), byEarnings.getId());
     }
 
@@ -290,9 +313,11 @@ class StockServiceTest {
         assertThat(all.get(1).categories()).isEmpty();
 
         // Filter / search results are summaries too, with all of the stock's categories attached.
-        assertThat(stockService.filter(Set.of(liquor.getId()), "union").get(0).categories()).hasSize(2);
+        assertThat(stockService.filter(Set.of(liquor.getId()), "union").get(0).categories())
+                .hasSize(2);
         assertThat(stockService.filter(Set.of(liquor.getId(), consumer.getId()), "intersection"))
-                .extracting(StockSummary::id).containsExactly(both.getId());
+                .extracting(StockSummary::id)
+                .containsExactly(both.getId());
         assertThat(stockService.search("渠道库存").get(0).categories()).hasSize(2);
     }
 
@@ -330,7 +355,8 @@ class StockServiceTest {
         assertThat(doc.getCategory()).isEqualTo("调研");
         assertThat(doc.getStockCode()).isEqualTo("600519");
 
-        assertThat(stockService.updateDocument(other.getId(), doc.getId(), payload)).isEmpty();
+        assertThat(stockService.updateDocument(other.getId(), doc.getId(), payload))
+                .isEmpty();
         assertThat(stockService.deleteDocument(other.getId(), doc.getId())).isFalse();
         assertThat(stockService.deleteDocument(owner.getId(), doc.getId())).isTrue();
         assertThat(stockService.listDocuments(owner.getId()).orElseThrow()).isEmpty();
@@ -362,8 +388,10 @@ class StockServiceTest {
         em.clear();
 
         assertThat(stockRepository.findById(s.getId())).isEmpty();
-        assertThat(documentRepository.findByStockIdOrderByCreatedAtDesc(s.getId())).isEmpty();
-        assertThat(earningsRepository.findByStockIdOrderByReportDateDescCreatedAtDesc(s.getId())).isEmpty();
+        assertThat(documentRepository.findByStockIdOrderByCreatedAtDesc(s.getId()))
+                .isEmpty();
+        assertThat(earningsRepository.findByStockIdOrderByReportDateDescCreatedAtDesc(s.getId()))
+                .isEmpty();
         assertThat(timelineActions(s.getId())).contains("DELETE");
         assertThat(stockService.delete(s.getId())).isFalse();
     }

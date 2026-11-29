@@ -1,31 +1,57 @@
 import { describe, expect, it } from 'vitest';
 import type { QeBacktestEpisode, QeReplayLead } from '../../../api';
 import {
-  categoryInfo, formatBacktestLikelihood, formatBacktestStage, formatLeadDays, LIKELIHOOD_LABEL, sortLeads, splitByHits,
-  STAGE_INFO, stageLabel, stageStepPoints, stageStrip,
+  categoryInfo,
+  formatBacktestLikelihood,
+  formatBacktestStage,
+  formatLeadDays,
+  LIKELIHOOD_LABEL,
+  sortLeads,
+  splitByHits,
+  STAGE_INFO,
+  stageLabel,
+  stageStepPoints,
+  stageStrip,
 } from './qeRadarUtils';
 
 describe('stageStrip', () => {
   it('stretches each run to the next one and the last to the end, sized by its share of the span', () => {
-    const parts = stageStrip([
-      { from: '2026-01-01', to: '2026-01-07', level: 2 },
-      { from: '2026-01-11', to: '2026-01-18', level: 1 },
-    ], '2026-01-21');
-    expect(parts.map(p => [p.level, p.to, Math.round(p.pct)])).toEqual([[2, '2026-01-07', 50], [1, '2026-01-21', 50]]);
+    const parts = stageStrip(
+      [
+        { from: '2026-01-01', to: '2026-01-07', level: 2 },
+        { from: '2026-01-11', to: '2026-01-18', level: 1 },
+      ],
+      '2026-01-21',
+    );
+    expect(parts.map(p => [p.level, p.to, Math.round(p.pct)])).toEqual([
+      [2, '2026-01-07', 50],
+      [1, '2026-01-21', 50],
+    ]);
     expect(stageStrip([], '2026-01-21')).toEqual([]);
   });
 });
 
 const backtest = (over: Partial<QeBacktestEpisode>): QeBacktestEpisode => ({
-  id: 'X', name: 'X', type: 'QE', expectedLikelihood: 'HIGH', maxLikelihood: 'HIGH', firstHit: '2020-02-27', leadDays: 17,
-  likelihoodHit: true, expectedStage: 4, maxStage: 4, stageHit: true, ...over,
+  id: 'X',
+  name: 'X',
+  type: 'QE',
+  expectedLikelihood: 'HIGH',
+  maxLikelihood: 'HIGH',
+  firstHit: '2020-02-27',
+  leadDays: 17,
+  likelihoodHit: true,
+  expectedStage: 4,
+  maxStage: 4,
+  stageHit: true,
+  ...over,
 });
 
 describe('back-test wording', () => {
   it('says how early the expected likelihood was reached, or what it should have been', () => {
     expect(formatBacktestLikelihood(backtest({}))).toBe('高（提前 17 天达到“高”）');
-    expect(formatBacktestLikelihood(backtest({ maxLikelihood: 'LOW', leadDays: null, likelihoodHit: false })))
-      .toBe('低（应达“高”）');
+    expect(formatBacktestLikelihood(backtest({ maxLikelihood: 'LOW', leadDays: null, likelihoodHit: false }))).toBe(
+      '低（应达“高”）',
+    );
     expect(formatBacktestLikelihood(backtest({ maxLikelihood: null }))).toBe('无数据');
   });
 
@@ -37,7 +63,12 @@ describe('back-test wording', () => {
 });
 
 const lead = (code: string, leadDaysYellow: number | null, leadDaysRed: number | null): QeReplayLead => ({
-  code, name: code, firstYellow: null, firstRed: null, leadDaysYellow, leadDaysRed,
+  code,
+  name: code,
+  firstYellow: null,
+  firstRed: null,
+  leadDaysYellow,
+  leadDaysRed,
 });
 
 describe('stage and wording tables', () => {
@@ -74,10 +105,16 @@ describe('replay leads', () => {
 
 describe('stageStepPoints', () => {
   it('emits both ends of each segment and a single point for a one-day segment', () => {
-    expect(stageStepPoints([
-      { from: '2020-01-01', to: '2020-02-05', level: 1, triggers: [] },
-      { from: '2020-02-12', to: '2020-02-12', level: 3, triggers: [] },
-    ])).toEqual([['2020-01-01', 1], ['2020-02-05', 1], ['2020-02-12', 3]]);
+    expect(
+      stageStepPoints([
+        { from: '2020-01-01', to: '2020-02-05', level: 1, triggers: [] },
+        { from: '2020-02-12', to: '2020-02-12', level: 3, triggers: [] },
+      ]),
+    ).toEqual([
+      ['2020-01-01', 1],
+      ['2020-02-05', 1],
+      ['2020-02-12', 3],
+    ]);
   });
 });
 
@@ -94,7 +131,8 @@ describe('splitByHits', () => {
   it('ignores sentences that are not in the body or overlap an earlier one', () => {
     expect(splitByHits('abc def', ['xyz'])).toEqual([{ text: 'abc def', hit: false }]);
     expect(splitByHits('abc def', ['abc de', 'c def'])).toEqual([
-      { text: 'abc de', hit: true }, { text: 'f', hit: false },
+      { text: 'abc de', hit: true },
+      { text: 'f', hit: false },
     ]);
   });
 });

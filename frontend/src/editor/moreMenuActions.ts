@@ -52,25 +52,45 @@ export function buildMoreMenuActions(editor: Editor, offers: PasteOffers): MenuA
       title: '把文中的 $…$ / $$…$$ 渲染成公式（会跳过 $5、$10 这类价格）',
       enabled: mathOps.length > 0,
       // Re-scan on run: the counts were taken when the menu opened.
-      run: () => applyOps(editor, offers, collectMathOps(editor.state.doc), op => op.kind === 'block'
-        ? schema.nodes.blockMath.create({ latex: op.latex })
-        : schema.nodes.inlineMath.create({ latex: op.latex }), true),
+      run: () =>
+        applyOps(
+          editor,
+          offers,
+          collectMathOps(editor.state.doc),
+          op =>
+            op.kind === 'block'
+              ? schema.nodes.blockMath.create({ latex: op.latex })
+              : schema.nodes.inlineMath.create({ latex: op.latex }),
+          true,
+        ),
     },
     {
       id: 'fix-broken-code',
       label: brokenCodeOps.length > 0 ? `修复 ${brokenCodeOps.length} 个损坏的代码块` : '修复损坏的代码块',
       title: '修复从 Copilot「Plain Text」卡片粘贴后变成一行乱码的代码块',
       enabled: brokenCodeOps.length > 0,
-      run: () => applyOps(editor, offers, collectBrokenCodeOps(editor.state.doc),
-        op => schema.nodes.codeBlock.create(null, schema.text(op.text)), true),
+      run: () =>
+        applyOps(
+          editor,
+          offers,
+          collectBrokenCodeOps(editor.state.doc),
+          op => schema.nodes.codeBlock.create(null, schema.text(op.text)),
+          true,
+        ),
     },
     {
       id: 'convert-card-images',
       label: cardImageOps.length > 0 ? `将 ${cardImageOps.length} 张图片转为 Markdown` : '图片转为 Markdown',
       title: '把 AI 回答里 Markdown 卡片的截图换成它的 Markdown 源码',
       enabled: cardImageOps.length > 0,
-      run: () => applyOps(editor, offers, collectCardImageOps(editor.state.doc),
-        op => schema.nodes.codeBlock.create({ language: 'markdown' }, schema.text(op.text)), false),
+      run: () =>
+        applyOps(
+          editor,
+          offers,
+          collectCardImageOps(editor.state.doc),
+          op => schema.nodes.codeBlock.create({ language: 'markdown' }, schema.text(op.text)),
+          false,
+        ),
     },
   ];
 }

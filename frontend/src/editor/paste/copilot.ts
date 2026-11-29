@@ -13,13 +13,12 @@ export function transformCopilotCodeBlocks(html: string): { html: string; count:
   if (!html || !/<div/i.test(html)) return { html, count: 0 };
   const doc = new DOMParser().parseFromString(html, 'text/html');
 
-  const isEmptyP = (el: Element | null): boolean =>
-    !!el && el.tagName === 'P' && (el.textContent ?? '').trim() === '';
+  const isEmptyP = (el: Element | null): boolean => !!el && el.tagName === 'P' && (el.textContent ?? '').trim() === '';
   // A code line is a <div> whose only element children are <span>/<br>.
   const isCodeDiv = (el: Element | null): boolean => {
     if (!el || el.tagName !== 'DIV') return false;
     const els = Array.from(el.children);
-    return els.length > 0 && els.every((e) => e.tagName === 'SPAN' || e.tagName === 'BR');
+    return els.length > 0 && els.every(e => e.tagName === 'SPAN' || e.tagName === 'BR');
   };
 
   type Match = { opener: Element; closer: Element; divs: Element[] };
@@ -54,12 +53,10 @@ export function transformCopilotCodeBlocks(html: string): { html: string; count:
     const pre = doc.createElement('pre');
     const code = doc.createElement('code');
     // textContent decodes &lt;/&gt; and keeps leading spaces (the indentation).
-    code.textContent = (broken.get(opener) ?? divs
-      .map((d) => (d.querySelector('span') ?? d).textContent ?? '')
-      .join('\n'));
+    code.textContent = broken.get(opener) ?? divs.map(d => (d.querySelector('span') ?? d).textContent ?? '').join('\n');
     pre.appendChild(code);
     opener.parentNode?.insertBefore(pre, opener);
-    divs.forEach((d) => d.remove());
+    divs.forEach(d => d.remove());
     opener.remove();
     closer.remove();
   }
@@ -83,9 +80,7 @@ export function transformCopilotMath(html: string): { html: string; count: numbe
   const doc = new DOMParser().parseFromString(html, 'text/html');
   let count = 0;
   for (const span of Array.from(doc.querySelectorAll('span.katex'))) {
-    const latex = span
-      .querySelector('annotation[encoding="application/x-tex"]')
-      ?.textContent?.trim();
+    const latex = span.querySelector('annotation[encoding="application/x-tex"]')?.textContent?.trim();
     if (!latex) continue;
     const isBlock = span.querySelector('math')?.getAttribute('display') === 'block';
     const el = doc.createElement(isBlock ? 'div' : 'span');
@@ -123,6 +118,6 @@ const ESCAPED_LINES_RE = /<\/(?:span|div)>\s*<div\b/;
 export function repairEscapedCodeLines(raw: string): string | null {
   if (!ESCAPED_LINES_RE.test(raw)) return null;
   const parsed = new DOMParser().parseFromString(`<div><span>${raw}</span></div>`, 'text/html');
-  const lines = Array.from(parsed.body.children).map((d) => d.textContent ?? '');
+  const lines = Array.from(parsed.body.children).map(d => d.textContent ?? '');
   return lines.length < 2 ? null : '```' + lines.join('\n') + '```';
 }

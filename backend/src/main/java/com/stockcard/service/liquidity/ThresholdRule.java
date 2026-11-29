@@ -3,7 +3,10 @@ package com.stockcard.service.liquidity;
 /** A traffic-light rule for one series (design §3.4). */
 public record ThresholdRule(String code, Direction direction, double yellow, double red, boolean enabled) {
 
-    public enum Direction { HIGHER_IS_WORSE, LOWER_IS_WORSE }
+    public enum Direction {
+        HIGHER_IS_WORSE,
+        LOWER_IS_WORSE
+    }
 
     /** Evaluates the latest value; thresholds are inclusive (a value exactly at yellow / red already counts). */
     public LiquidityStatus evaluate(Double latest) {

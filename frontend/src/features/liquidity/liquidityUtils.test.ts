@@ -1,9 +1,23 @@
 import { describe, expect, it } from 'vitest';
 import type { LiquidityFetchLog, LiquiditySourceStatus, LiquidityWeeklyReport } from '../../api';
 import {
-  assignAxes, buildWeeklyMarkdown, businessDaysBetween, describeProgress, elapsedText, evaluateStatus,
-  formatAxisValue, formatChange, formatValue, isOrphanedRun, isSourceStale, parseObservationLines, parseTrendRange, rangeStart,
-  subtractMonths, trendRangeParam, weeklyFileName,
+  assignAxes,
+  buildWeeklyMarkdown,
+  businessDaysBetween,
+  describeProgress,
+  elapsedText,
+  evaluateStatus,
+  formatAxisValue,
+  formatChange,
+  formatValue,
+  isOrphanedRun,
+  isSourceStale,
+  parseObservationLines,
+  parseTrendRange,
+  rangeStart,
+  subtractMonths,
+  trendRangeParam,
+  weeklyFileName,
 } from './liquidityUtils';
 
 describe('sync helpers', () => {
@@ -16,10 +30,28 @@ describe('sync helpers', () => {
   });
 
   it('describes progress and flags a RUNNING row that nothing is working on', () => {
-    expect(describeProgress({ source: 'FRED', sourceIndex: 1, sourceCount: 3, step: 5, steps: 14, label: 'UST2Y', startedAt: '' }))
-      .toBe('FRED（1/3） · 步骤 5/14 · UST2Y');
-    expect(describeProgress({ source: 'FEDTEXT', sourceIndex: 3, sourceCount: 3, step: 0, steps: 0, label: null, startedAt: '' }))
-      .toBe('FEDTEXT（3/3）');
+    expect(
+      describeProgress({
+        source: 'FRED',
+        sourceIndex: 1,
+        sourceCount: 3,
+        step: 5,
+        steps: 14,
+        label: 'UST2Y',
+        startedAt: '',
+      }),
+    ).toBe('FRED（1/3） · 步骤 5/14 · UST2Y');
+    expect(
+      describeProgress({
+        source: 'FEDTEXT',
+        sourceIndex: 3,
+        sourceCount: 3,
+        step: 0,
+        steps: 0,
+        label: null,
+        startedAt: '',
+      }),
+    ).toBe('FEDTEXT（3/3）');
     expect(isOrphanedRun(log, false)).toBe(true);
     expect(isOrphanedRun(log, true)).toBe(false);
   });
@@ -121,8 +153,17 @@ describe('date ranges', () => {
   });
 
   it('flags a source stale after more than 3 business days, but not a skipped one without data', () => {
-    const src = (latestObsDate: string | null, lastStatus: LiquiditySourceStatus['lastStatus']): LiquiditySourceStatus =>
-      ({ source: 'NYFED', lastSuccessAt: null, lastStatus, latestObsDate, consecutiveFailures: 0, lastError: null });
+    const src = (
+      latestObsDate: string | null,
+      lastStatus: LiquiditySourceStatus['lastStatus'],
+    ): LiquiditySourceStatus => ({
+      source: 'NYFED',
+      lastSuccessAt: null,
+      lastStatus,
+      latestObsDate,
+      consecutiveFailures: 0,
+      lastError: null,
+    });
     expect(isSourceStale(src('2026-11-19', 'SUCCESS'), '2026-11-22')).toBe(false);
     expect(isSourceStale(src('2026-11-12', 'SUCCESS'), '2026-11-22')).toBe(true);
     expect(isSourceStale(src(null, 'FAILED'), '2026-11-22')).toBe(true);
@@ -146,7 +187,9 @@ describe('parseObservationLines', () => {
     const r = parseObservationLines('2026-11-18,305\n\n2026-11-19\t257.5\n2026-11-20 260');
     expect(r.errors).toEqual([]);
     expect(r.points).toEqual([
-      { date: '2026-11-18', value: 305 }, { date: '2026-11-19', value: 257.5 }, { date: '2026-11-20', value: 260 },
+      { date: '2026-11-18', value: 305 },
+      { date: '2026-11-19', value: 257.5 },
+      { date: '2026-11-20', value: 260 },
     ]);
   });
 
@@ -158,10 +201,14 @@ describe('parseObservationLines', () => {
   });
 
   it('accepts rows copied from Excel: a header, slash dates, thousands separators, percent and semicolons', () => {
-    const r = parseObservationLines('日期\t数值\n2026/1/5\t1,234.5\n2026.02.03\t14.9%\n2026-3-4;-0.5\n2026-03-05,2,345');
+    const r = parseObservationLines(
+      '日期\t数值\n2026/1/5\t1,234.5\n2026.02.03\t14.9%\n2026-3-4;-0.5\n2026-03-05,2,345',
+    );
     expect(r.errors).toEqual([]);
     expect(r.points).toEqual([
-      { date: '2026-01-05', value: 1234.5 }, { date: '2026-02-03', value: 14.9 }, { date: '2026-03-04', value: -0.5 },
+      { date: '2026-01-05', value: 1234.5 },
+      { date: '2026-02-03', value: 14.9 },
+      { date: '2026-03-04', value: -0.5 },
       { date: '2026-03-05', value: 2345 },
     ]);
     expect(parseObservationLines('2026/2/30\t1').errors).toHaveLength(1);
@@ -170,36 +217,74 @@ describe('parseObservationLines', () => {
 
 describe('buildWeeklyMarkdown', () => {
   const report: LiquidityWeeklyReport = {
-    weekStart: '2026-11-16', weekEnd: '2026-11-20', dataAsOf: '2026-11-20', overallStatus: 'RED',
+    weekStart: '2026-11-16',
+    weekEnd: '2026-11-20',
+    dataAsOf: '2026-11-20',
+    overallStatus: 'RED',
     rows: [
-      { key: 'SOFR_EFFR_AVG', label: 'SOFR − EFFR（周均）', unit: 'bp', basis: '周均', current: 2, previous: 9, change: -7, status: 'YELLOW', dataDate: '2026-11-19', note: null },
-      { key: 'RESERVES', label: '准备金', unit: 'bn', basis: '', current: 2965.4, previous: 2950, change: 15.4, status: 'NONE', dataDate: '2026-11-11', note: '未更新，沿用 2026-11-11 的数据' },
-      { key: 'SRF_MAX', label: 'SRF | 单日最高', unit: 'bn', basis: '', current: null, previous: null, change: null, status: 'NONE', dataDate: null, note: null },
+      {
+        key: 'SOFR_EFFR_AVG',
+        label: 'SOFR − EFFR（周均）',
+        unit: 'bp',
+        basis: '周均',
+        current: 2,
+        previous: 9,
+        change: -7,
+        status: 'YELLOW',
+        dataDate: '2026-11-19',
+        note: null,
+      },
+      {
+        key: 'RESERVES',
+        label: '准备金',
+        unit: 'bn',
+        basis: '',
+        current: 2965.4,
+        previous: 2950,
+        change: 15.4,
+        status: 'NONE',
+        dataDate: '2026-11-11',
+        note: '未更新，沿用 2026-11-11 的数据',
+      },
+      {
+        key: 'SRF_MAX',
+        label: 'SRF | 单日最高',
+        unit: 'bn',
+        basis: '',
+        current: null,
+        previous: null,
+        change: null,
+        status: 'NONE',
+        dataDate: null,
+        note: null,
+      },
     ],
     observations: ['SOFR 本周有 3 天高于 IORB，最高 +5.0bp。', 'TGA 较上周增加 520 亿美元，抽走准备金。'],
   };
 
   it('renders the documented layout', () => {
     const md = buildWeeklyMarkdown(report, '  本周重点看回购市场。 ');
-    expect(md).toBe([
-      '# 美元环流周报 2026-11-16 ~ 2026-11-20',
-      '',
-      '> 综合状态：🔴 红 ｜ 数据截至 2026-11-20',
-      '',
-      '| 指标 | 本周 | 上周 | 变化 | 状态 |',
-      '|---|---|---|---|---|',
-      '| SOFR − EFFR（周均） | +2.0 bp | +9.0 bp | −7.0 bp | 🟡 |',
-      '| 准备金（未更新，沿用 2026-11-11 的数据） | 2.97 万亿美元 | 2.95 万亿美元 | +15.4 十亿美元 |  |',
-      '| SRF \\| 单日最高 | — | — | — |  |',
-      '',
-      '## 观察要点',
-      '- SOFR 本周有 3 天高于 IORB，最高 +5.0bp。',
-      '- TGA 较上周增加 520 亿美元，抽走准备金。',
-      '',
-      '## 我的点评',
-      '本周重点看回购市场。',
-      '',
-    ].join('\n'));
+    expect(md).toBe(
+      [
+        '# 美元环流周报 2026-11-16 ~ 2026-11-20',
+        '',
+        '> 综合状态：🔴 红 ｜ 数据截至 2026-11-20',
+        '',
+        '| 指标 | 本周 | 上周 | 变化 | 状态 |',
+        '|---|---|---|---|---|',
+        '| SOFR − EFFR（周均） | +2.0 bp | +9.0 bp | −7.0 bp | 🟡 |',
+        '| 准备金（未更新，沿用 2026-11-11 的数据） | 2.97 万亿美元 | 2.95 万亿美元 | +15.4 十亿美元 |  |',
+        '| SRF \\| 单日最高 | — | — | — |  |',
+        '',
+        '## 观察要点',
+        '- SOFR 本周有 3 天高于 IORB，最高 +5.0bp。',
+        '- TGA 较上周增加 520 亿美元，抽走准备金。',
+        '',
+        '## 我的点评',
+        '本周重点看回购市场。',
+        '',
+      ].join('\n'),
+    );
   });
 
   it('omits the commentary section when there is none', () => {
@@ -212,21 +297,38 @@ describe('buildWeeklyMarkdown', () => {
   });
 
   it('lists the year of radar stages when the report carries them', () => {
-    const md = buildWeeklyMarkdown({
-      ...report,
-      radar: {
-        asOf: '2026-11-20', level: 1, name: '中性', since: '2026-09-09', likelihood: 'MEDIUM', groups: [],
-        history: [{ from: '2025-11-19', to: '2026-09-02', level: 2 }, { from: '2026-09-09', to: '2026-11-18', level: 1 }],
+    const md = buildWeeklyMarkdown(
+      {
+        ...report,
+        radar: {
+          asOf: '2026-11-20',
+          level: 1,
+          name: '中性',
+          since: '2026-09-09',
+          likelihood: 'MEDIUM',
+          groups: [],
+          history: [
+            { from: '2025-11-19', to: '2026-09-02', level: 2 },
+            { from: '2026-09-09', to: '2026-11-18', level: 1 },
+          ],
+        },
       },
-    }, null);
-    expect(md).toContain('## 放水阶段（近一年）\n- 2025-11-19 ~ 2026-09-02：L2 技术性扩表\n- 2026-09-09 ~ 2026-11-20：L1 中性\n');
+      null,
+    );
+    expect(md).toContain(
+      '## 放水阶段（近一年）\n- 2025-11-19 ~ 2026-09-02：L2 技术性扩表\n- 2026-09-09 ~ 2026-11-20：L1 中性\n',
+    );
   });
 });
 
 describe('trend range in the URL', () => {
   it('reads presets and custom ranges and falls back to 1Y for anything else', () => {
     expect(parseTrendRange('3M')).toEqual({ preset: '3M' });
-    expect(parseTrendRange('2025-01-01~2026-06-30')).toEqual({ preset: 'CUSTOM', from: '2025-01-01', to: '2026-06-30' });
+    expect(parseTrendRange('2025-01-01~2026-06-30')).toEqual({
+      preset: 'CUSTOM',
+      from: '2025-01-01',
+      to: '2026-06-30',
+    });
     expect(parseTrendRange(null)).toEqual({ preset: '1Y' });
     expect(parseTrendRange('2025-01~x')).toEqual({ preset: '1Y' });
   });
@@ -234,7 +336,10 @@ describe('trend range in the URL', () => {
   it('writes the default as no parameter and round-trips the rest', () => {
     expect(trendRangeParam({ preset: '1Y' })).toBeNull();
     expect(trendRangeParam({ preset: 'ALL' })).toBe('ALL');
-    expect(parseTrendRange(trendRangeParam({ preset: 'CUSTOM', from: '2024-03-01', to: '2024-09-30' })))
-      .toEqual({ preset: 'CUSTOM', from: '2024-03-01', to: '2024-09-30' });
+    expect(parseTrendRange(trendRangeParam({ preset: 'CUSTOM', from: '2024-03-01', to: '2024-09-30' }))).toEqual({
+      preset: 'CUSTOM',
+      from: '2024-03-01',
+      to: '2024-09-30',
+    });
   });
 });

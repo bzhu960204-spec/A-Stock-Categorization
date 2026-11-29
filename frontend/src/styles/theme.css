@@ -4,7 +4,7 @@
    --border, --border-mid, --panel-bg and --panel-bg-2 for the liquidity / market-valuation charts and silently
    falls back to default colours when one is missing - don't rename them without updating it. */
 
-[data-theme="light"] {
+[data-theme='light'] {
   --bg: #f0ede5;
   --panel-bg: #e8e5dd;
   --panel-bg-2: #dedad2;
@@ -36,7 +36,7 @@
 
 /* ===== Nord — cool polar dark ===== */
 
-[data-theme="nord"] {
+[data-theme='nord'] {
   --bg: #242933;
   --panel-bg: #2e3440;
   --panel-bg-2: #3b4252;
@@ -68,7 +68,7 @@
 
 /* ===== Midnight — deep navy dark ===== */
 
-[data-theme="midnight"] {
+[data-theme='midnight'] {
   --bg: #0a0e1a;
   --panel-bg: #101627;
   --panel-bg-2: #161e33;
@@ -100,7 +100,7 @@
 
 /* ===== Pure — clean minimal white (light) ===== */
 
-[data-theme="pure"] {
+[data-theme='pure'] {
   --bg: #f8fafc;
   --panel-bg: #ffffff;
   --panel-bg-2: #f1f5f9;
@@ -112,12 +112,12 @@
   --text-muted: #94a3b8;
   --star-empty: #cbd5e1;
   --accent: #2563eb;
-  --accent-dim: rgba(37, 99, 235, 0.10);
+  --accent-dim: rgba(37, 99, 235, 0.1);
   --accent-hover: #3b82f6;
   --accent-2: #0891b2;
   --accent-3: #059669;
   --danger: #e11d48;
-  --danger-dim: rgba(225, 29, 72, 0.10);
+  --danger-dim: rgba(225, 29, 72, 0.1);
   --code-color: #7c3aed;
   --input-bg: #ffffff;
   --hover-bg: #f1f5f9;
@@ -132,7 +132,7 @@
 
 /* ===== Solarized — classic easy-on-eyes light ===== */
 
-[data-theme="solarized"] {
+[data-theme='solarized'] {
   --bg: #fdf6e3;
   --panel-bg: #f7f0dc;
   --panel-bg-2: #eee8d5;
@@ -156,7 +156,7 @@
   --table-stripe: #f5eed6;
   --table-border: #cec6a5;
   --table-header-bg: #e9e2cb;
-  --modal-overlay: rgba(7, 54, 66, 0.40);
+  --modal-overlay: rgba(7, 54, 66, 0.4);
   --scrollbar-thumb: #d3cbaa;
   --bg-primary: #f7f0dc;
   --bg-secondary: #eee8d5;
@@ -164,17 +164,17 @@
 
 /* Importance colours for market events (calendar) */
 
-[data-theme="nord"],
-[data-theme="midnight"] {
-  --cal-high:   #e05252;
+[data-theme='nord'],
+[data-theme='midnight'] {
+  --cal-high: #e05252;
   --cal-medium: #e8a000;
-  --cal-low:    #4ec9b0;
+  --cal-low: #4ec9b0;
 }
 
-[data-theme="light"],
-[data-theme="pure"],
-[data-theme="solarized"] {
-  --cal-high:   #c62828;
+[data-theme='light'],
+[data-theme='pure'],
+[data-theme='solarized'] {
+  --cal-high: #c62828;
   --cal-medium: #b07200;
-  --cal-low:    #006a5e;
+  --cal-low: #006a5e;
 }

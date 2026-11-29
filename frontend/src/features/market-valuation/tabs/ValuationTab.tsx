@@ -46,25 +46,51 @@ export function ValuationTab({ focusPanel, customCodes, onFocusPanel, onCustomCh
 
   return (
     <div className={styles.trends}>
-      <PanelToc items={TOC} activeId={focusPanel} isCollapsed={layout.isCollapsed}
-                onSelect={id => (id === focusPanel ? flashPanel(id) : onFocusPanel(id))}
-                onExpandAll={layout.expandAll} onCollapseAll={() => layout.collapseAll(ALL_PANEL_IDS)} />
+      <PanelToc
+        items={TOC}
+        activeId={focusPanel}
+        isCollapsed={layout.isCollapsed}
+        onSelect={id => (id === focusPanel ? flashPanel(id) : onFocusPanel(id))}
+        onExpandAll={layout.expandAll}
+        onCollapseAll={() => layout.collapseAll(ALL_PANEL_IDS)}
+      />
       <RangeBar range={range} onChange={setRange}>
         <label className={styles.check}>
           <input type="checkbox" checked={showEvents} onChange={e => setShowEvents(e.target.checked)} />
           叠加市场事件
         </label>
       </RangeBar>
-      <CustomSeriesPanel codes={customCodes} onChange={onCustomChange} catalog={catalog} groups={MV_PICKER_GROUPS}
-                         query={{ ...customQuery, data: customQuery.data?.series }} events={events}
-                         collapsed={layout.isCollapsed(CUSTOM_PANEL_ID)} onToggle={layout.toggle}
-                         action={<ExportCsvButton fetchCsv={() => exportMvSeriesCsv(customCodes, from, today)}
-                                                  fileName={`valuation-custom-${from}_${today}.csv`} />} />
+      <CustomSeriesPanel
+        codes={customCodes}
+        onChange={onCustomChange}
+        catalog={catalog}
+        groups={MV_PICKER_GROUPS}
+        query={{ ...customQuery, data: customQuery.data?.series }}
+        events={events}
+        collapsed={layout.isCollapsed(CUSTOM_PANEL_ID)}
+        onToggle={layout.toggle}
+        action={
+          <ExportCsvButton
+            fetchCsv={() => exportMvSeriesCsv(customCodes, from, today)}
+            fileName={`valuation-custom-${from}_${today}.csv`}
+          />
+        }
+      />
       {VALUATION_PANELS.map(def => (
-        <CollapsiblePanel key={def.id} id={def.id} title={def.title} note={def.note}
-                          collapsed={layout.isCollapsed(def.id)} onToggle={layout.toggle}
-                          action={<ExportCsvButton fetchCsv={() => exportMvSeriesCsv(panelCodes(def, byCode, longRange), from, today)}
-                                                   fileName={`valuation-${def.id}-${from}_${today}.csv`} />}>
+        <CollapsiblePanel
+          key={def.id}
+          id={def.id}
+          title={def.title}
+          note={def.note}
+          collapsed={layout.isCollapsed(def.id)}
+          onToggle={layout.toggle}
+          action={
+            <ExportCsvButton
+              fetchCsv={() => exportMvSeriesCsv(panelCodes(def, byCode, longRange), from, today)}
+              fileName={`valuation-${def.id}-${from}_${today}.csv`}
+            />
+          }
+        >
           <SeriesChart def={def} from={from} to={today} pctWindow={pctWindow} catalog={byCode} events={events} />
         </CollapsiblePanel>
       ))}

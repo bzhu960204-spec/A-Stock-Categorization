@@ -3,8 +3,21 @@ import type { EarningsEntry } from '../../api';
 import { epsResult, filterBySector, monthSectors, nearestUpcomingDate, shiftMonth } from './earningsUtils';
 
 const entry = (p: Partial<EarningsEntry>): EarningsEntry => ({
-  id: 1, ticker: 'AAPL', name: 'Apple', entryDate: '2026-11-20', reportTime: '盘后', marketCap: '~3T', marketCapRaw: 3e12,
-  sp500: true, sector: 'Tech', epsForecast: '', epsActual: '', surprise: '', numEstimates: 30, confirmed: true, reported: false,
+  id: 1,
+  ticker: 'AAPL',
+  name: 'Apple',
+  entryDate: '2026-11-20',
+  reportTime: '盘后',
+  marketCap: '~3T',
+  marketCapRaw: 3e12,
+  sp500: true,
+  sector: 'Tech',
+  epsForecast: '',
+  epsActual: '',
+  surprise: '',
+  numEstimates: 30,
+  confirmed: true,
+  reported: false,
   ...p,
 });
 
@@ -49,12 +62,19 @@ describe('epsResult', () => {
   const now = new Date(2026, 10, 28);
 
   it('compares numeric EPS figures', () => {
-    expect(epsResult(entry({ reported: true, epsForecast: '$1.00', epsActual: '$1.20' }), now)).toEqual({ kind: 'beat' });
-    expect(epsResult(entry({ reported: true, epsForecast: '$1.00', epsActual: '$0.90' }), now)).toEqual({ kind: 'miss' });
+    expect(epsResult(entry({ reported: true, epsForecast: '$1.00', epsActual: '$1.20' }), now)).toEqual({
+      kind: 'beat',
+    });
+    expect(epsResult(entry({ reported: true, epsForecast: '$1.00', epsActual: '$0.90' }), now)).toEqual({
+      kind: 'miss',
+    });
   });
 
   it('falls back to "reported" when figures are missing, and shows nothing for future dates', () => {
-    expect(epsResult(entry({ reported: true, epsActual: '$1.20' }), now)).toEqual({ kind: 'reported', actual: '$1.20' });
+    expect(epsResult(entry({ reported: true, epsActual: '$1.20' }), now)).toEqual({
+      kind: 'reported',
+      actual: '$1.20',
+    });
     expect(epsResult(entry({ reported: false, entryDate: '2026-11-20' }), now)).toEqual({ kind: 'reported' });
     expect(epsResult(entry({ reported: false, entryDate: '2026-12-20' }), now)).toEqual({ kind: 'none' });
   });

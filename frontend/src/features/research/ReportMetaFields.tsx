@@ -12,7 +12,13 @@ interface ReportMetaFieldsProps {
 }
 
 /** Source / date / category / sector inputs of the report edit modal. */
-export function ReportMetaFields({ form, setField, categories, sectors, showSectorPicker }: Readonly<ReportMetaFieldsProps>) {
+export function ReportMetaFields({
+  form,
+  setField,
+  categories,
+  sectors,
+  showSectorPicker,
+}: Readonly<ReportMetaFieldsProps>) {
   return (
     <>
       <input
@@ -35,7 +41,11 @@ export function ReportMetaFields({ form, setField, categories, sectors, showSect
         onChange={e => setField('category', e.target.value)}
       />
       <datalist id="rp-category-presets">
-        {categories.filter(c => c !== ALL_REPORT_CATEGORIES).map(c => <option key={c} value={c} />)}
+        {categories
+          .filter(c => c !== ALL_REPORT_CATEGORIES)
+          .map(c => (
+            <option key={c} value={c} />
+          ))}
       </datalist>
       {showSectorPicker && (
         <select
@@ -46,7 +56,11 @@ export function ReportMetaFields({ form, setField, categories, sectors, showSect
         >
           {sectors
             .filter(s => !s.archived || s.id === form.sectorId)
-            .map(s => <option key={s.id} value={s.id}>{s.name}</option>)}
+            .map(s => (
+              <option key={s.id} value={s.id}>
+                {s.name}
+              </option>
+            ))}
         </select>
       )}
     </>

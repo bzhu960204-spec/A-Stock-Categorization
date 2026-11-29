@@ -1,6 +1,8 @@
 function escapeHtml(s: string) {
-  return s.replace(/[&<>"']/g, c =>
-    ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c] as string));
+  return s.replace(
+    /[&<>"']/g,
+    c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c] as string,
+  );
 }
 
 // 阅读模式：固定白底深字，专注长文阅读，不跟随 App 主题。
@@ -34,10 +36,11 @@ const PREVIEW_STYLE = `
 /** 把笔记 HTML 包成独立文档，在新标签页打开（固定白底阅读模式）。返回 false 表示弹窗被拦截。 */
 export function openHtmlPreview(title: string, html: string): boolean {
   const body = html && html.trim() ? html : '<p><em>（空）</em></p>';
-  const doc = `<!DOCTYPE html><html data-theme="light"><head>`
-    + `<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">`
-    + `<title>${escapeHtml(title)}</title><style>${PREVIEW_STYLE}</style></head>`
-    + `<body><article class="doc">${body}</article></body></html>`;
+  const doc =
+    `<!DOCTYPE html><html data-theme="light"><head>` +
+    `<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">` +
+    `<title>${escapeHtml(title)}</title><style>${PREVIEW_STYLE}</style></head>` +
+    `<body><article class="doc">${body}</article></body></html>`;
   const url = URL.createObjectURL(new Blob([doc], { type: 'text/html' }));
   const win = window.open(url, '_blank');
   if (!win) {

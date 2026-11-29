@@ -42,15 +42,13 @@ describe('collectMathOps', () => {
   });
 
   it('skips prices, code blocks and inline code', () => {
-    const doc = toDoc(
-      '<p>Price $5 to $10</p><pre><code>echo $a$</code></pre><p>use <code>$b$</code> here</p>',
-    );
+    const doc = toDoc('<p>Price $5 to $10</p><pre><code>echo $a$</code></pre><p>use <code>$b$</code> here</p>');
     expect(collectMathOps(doc)).toEqual([]);
   });
 
   it('does not slice $$…$$ inside a sentence into inline math', () => {
     const doc = toDoc('<p>see $$ y $$ and $z$</p>');
-    expect(collectMathOps(doc).map((o) => o.latex)).toEqual(['z']);
+    expect(collectMathOps(doc).map(o => o.latex)).toEqual(['z']);
   });
 });
 

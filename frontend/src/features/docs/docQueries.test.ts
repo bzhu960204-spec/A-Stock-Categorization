@@ -2,7 +2,14 @@ import { describe, expect, it, vi } from 'vitest';
 import { ALL_SUB_CATEGORIES, filterDocs, resolveCategoryId, subCategoryOptions, type DocItem } from './docQueries';
 
 const doc = (id: number, subCategory?: string, rating = 0): DocItem => ({
-  id, categoryId: null, categoryName: null, subCategory, title: `t${id}`, content: '', rating, createdAt: '2026-01-01',
+  id,
+  categoryId: null,
+  categoryName: null,
+  subCategory,
+  title: `t${id}`,
+  content: '',
+  rating,
+  createdAt: '2026-01-01',
 });
 
 describe('subCategoryOptions', () => {

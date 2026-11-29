@@ -1,12 +1,12 @@
 package com.stockcard.controller;
 
-import tools.jackson.databind.JsonNode;
 import com.stockcard.entity.LiquidityManualSeries;
 import com.stockcard.service.common.Freshness;
 import com.stockcard.service.common.MarketDates;
 import com.stockcard.service.common.ObservationInput;
 import com.stockcard.service.common.SeriesCsv;
 import com.stockcard.service.common.SeriesDownsampler;
+import com.stockcard.service.common.SeriesPoint;
 import com.stockcard.service.liquidity.LiquidityCalcService;
 import com.stockcard.service.liquidity.LiquidityDashboardService;
 import com.stockcard.service.liquidity.LiquidityManualService;
@@ -14,16 +14,9 @@ import com.stockcard.service.liquidity.LiquiditySource;
 import com.stockcard.service.liquidity.LiquiditySyncService;
 import com.stockcard.service.liquidity.LiquidityThresholdService;
 import com.stockcard.service.liquidity.LiquidityWeeklyService;
-import com.stockcard.service.common.SeriesPoint;
 import com.stockcard.service.liquidity.ThresholdRule;
 import jakarta.validation.Valid;
 import jakarta.validation.constraints.NotNull;
-import lombok.RequiredArgsConstructor;
-import org.springframework.format.annotation.DateTimeFormat;
-import org.springframework.http.HttpStatus;
-import org.springframework.http.ResponseEntity;
-import org.springframework.web.bind.annotation.*;
-
 import java.time.Clock;
 import java.time.LocalDate;
 import java.util.ArrayList;
@@ -33,6 +26,12 @@ import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
+import lombok.RequiredArgsConstructor;
+import org.springframework.format.annotation.DateTimeFormat;
+import org.springframework.http.HttpStatus;
+import org.springframework.http.ResponseEntity;
+import org.springframework.web.bind.annotation.*;
+import tools.jackson.databind.JsonNode;
 
 @RestController
 @RequestMapping("/api/liquidity")
@@ -71,9 +70,10 @@ public class LiquidityController {
 
     /** GET /series?codes=A,B&from=&to= — {@code {"A": [["2026-11-19", 3.91], ...]}}; from defaults to one year ago; spans over 10 years are thinned. */
     @GetMapping("/series")
-    public Map<String, List<Object[]>> series(@RequestParam String codes,
-                                              @RequestParam(required = false) @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate from,
-                                              @RequestParam(required = false) @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate to) {
+    public Map<String, List<Object[]>> series(
+            @RequestParam String codes,
+            @RequestParam(required = false) @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate from,
+            @RequestParam(required = false) @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate to) {
         Set<String> codeSet = parseCodes(codes);
         LocalDate end = to != null ? to : MarketDates.today(clock);
         LocalDate start = from != null ? from : end.minusYears(1);
@@ -82,7 +82,8 @@ public class LiquidityController {
         Map<String, List<Object[]>> out = new LinkedHashMap<>();
         calcService.getSeries(codeSet, start, end).forEach((code, points) -> {
             List<Object[]> rows = new ArrayList<>(points.size());
-            for (SeriesPoint p : SeriesDownsampler.downsample(points)) rows.add(new Object[]{p.date().toString(), p.value()});
+            for (SeriesPoint p : SeriesDownsampler.downsample(points))
+                rows.add(new Object[] {p.date().toString(), p.value()});
             out.put(code, rows);
         });
         return out;
@@ -90,9 +91,10 @@ public class LiquidityController {
 
     /** GET /series.csv?codes=A,B&from=&to= — the same series as a wide CSV download, never thinned; {@code from} defaults to 2007. */
     @GetMapping("/series.csv")
-    public ResponseEntity<byte[]> seriesCsv(@RequestParam String codes,
-                                            @RequestParam(required = false) @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate from,
-                                            @RequestParam(required = false) @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate to) {
+    public ResponseEntity<byte[]> seriesCsv(
+            @RequestParam String codes,
+            @RequestParam(required = false) @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate from,
+            @RequestParam(required = false) @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate to) {
         Set<String> codeSet = parseCodes(codes);
         LocalDate end = to != null ? to : MarketDates.today(clock);
         LocalDate start = from != null ? from : CSV_EARLIEST;
@@ -108,7 +110,10 @@ public class LiquidityController {
     }
 
     private static Set<String> parseCodes(String codes) {
-        Set<String> codeSet = new LinkedHashSet<>(Arrays.stream(codes.split(",")).map(String::trim).filter(s -> !s.isEmpty()).toList());
+        Set<String> codeSet = new LinkedHashSet<>(Arrays.stream(codes.split(","))
+                .map(String::trim)
+                .filter(s -> !s.isEmpty())
+                .toList());
         if (codeSet.isEmpty()) throw new IllegalArgumentException("codes 不能为空");
         if (codeSet.size() > MAX_SERIES) throw new IllegalArgumentException("codes 最多 " + MAX_SERIES + " 个");
         return codeSet;
@@ -148,7 +153,8 @@ public class LiquidityController {
     }
 
     @PutMapping("/weekly/snapshots/{id}")
-    public LiquidityWeeklyService.SnapshotDetail updateSnapshot(@PathVariable Long id, @RequestBody CommentaryRequest request) {
+    public LiquidityWeeklyService.SnapshotDetail updateSnapshot(
+            @PathVariable Long id, @RequestBody CommentaryRequest request) {
         return weeklyService.updateCommentary(id, request.commentary());
     }
 
@@ -161,10 +167,12 @@ public class LiquidityController {
     // ---- sync ----
 
     @PostMapping("/sync")
-    public ResponseEntity<Map<String, String>> sync(@RequestParam(defaultValue = "INCREMENTAL") LiquiditySyncService.Mode mode,
-                                                    @RequestParam(required = false) LiquiditySource source) {
+    public ResponseEntity<Map<String, String>> sync(
+            @RequestParam(defaultValue = "INCREMENTAL") LiquiditySyncService.Mode mode,
+            @RequestParam(required = false) LiquiditySource source) {
         String runId = syncService.triggerAsync(mode, source);
-        return ResponseEntity.status(HttpStatus.ACCEPTED).body(Map.of("status", "started", "mode", mode.name(), "runId", runId));
+        return ResponseEntity.status(HttpStatus.ACCEPTED)
+                .body(Map.of("status", "started", "mode", mode.name(), "runId", runId));
     }
 
     @GetMapping("/sync/status")
@@ -173,15 +181,19 @@ public class LiquidityController {
         status.put("running", syncService.isRunning());
         status.put("current", syncService.currentProgress());
         status.put("lastLogs", syncService.recentLogs());
-        // C3: the run in progress, otherwise the last one, with every source's outcome (null before the first run with an id).
+        // C3: the run in progress, otherwise the last one, with every source's outcome (null before the first run with
+        // an id).
         status.put("run", syncService.currentRun());
         return status;
     }
 
     // ---- thresholds ----
 
-    public record ThresholdRequest(@NotNull ThresholdRule.Direction direction, @NotNull Double yellow, @NotNull Double red,
-                                   @NotNull Boolean enabled) {}
+    public record ThresholdRequest(
+            @NotNull ThresholdRule.Direction direction,
+            @NotNull Double yellow,
+            @NotNull Double red,
+            @NotNull Boolean enabled) {}
 
     @GetMapping("/thresholds")
     public List<LiquidityThresholdService.ThresholdView> thresholds() {
@@ -207,8 +219,11 @@ public class LiquidityController {
         return manualService.latestObservations(code, limit);
     }
 
-
-    public record ManualSeriesRequest(@NotNull String code, @NotNull String name, @NotNull String unit, String description) {}
+    public record ManualSeriesRequest(
+            @NotNull String code,
+            @NotNull String name,
+            @NotNull String unit,
+            String description) {}
 
     @GetMapping("/manual-series")
     public List<LiquidityManualSeries> manualSeries() {
@@ -230,14 +245,14 @@ public class LiquidityController {
     @PostMapping("/manual-series/{code}/observations")
     public Map<String, Integer> saveObservations(@PathVariable String code, @RequestBody JsonNode body) {
         // "Today" is the user's (server's) date, which is never behind the US date.
-        return Map.of("saved", manualService.upsertObservations(code, ObservationInput.parse(body, LocalDate.now(clock))));
+        return Map.of(
+                "saved", manualService.upsertObservations(code, ObservationInput.parse(body, LocalDate.now(clock))));
     }
 
     @DeleteMapping("/manual-series/{code}/observations/{date}")
-    public ResponseEntity<Void> deleteObservation(@PathVariable String code,
-                                                  @PathVariable @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate date) {
+    public ResponseEntity<Void> deleteObservation(
+            @PathVariable String code, @PathVariable @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate date) {
         manualService.deleteObservation(code, date);
         return ResponseEntity.noContent().build();
     }
-
 }

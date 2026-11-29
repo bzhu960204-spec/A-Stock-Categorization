@@ -1,6 +1,5 @@
 package com.stockcard.service.common;
 
-
 import java.time.LocalDate;
 import java.time.temporal.ChronoUnit;
 import java.time.temporal.IsoFields;
@@ -18,8 +17,7 @@ public final class SeriesDownsampler {
     static final long WEEKLY_AFTER_YEARS = 10;
     static final long MONTHLY_AFTER_YEARS = 30;
 
-    private SeriesDownsampler() {
-    }
+    private SeriesDownsampler() {}
 
     /** {@code points} must be sorted by date. */
     public static List<SeriesPoint> downsample(List<SeriesPoint> points) {
@@ -29,7 +27,8 @@ public final class SeriesDownsampler {
         long years = ChronoUnit.YEARS.between(first, last);
         if (years >= MONTHLY_AFTER_YEARS) return lastPerBucket(points, d -> d.getYear() * 100L + d.getMonthValue());
         if (years >= WEEKLY_AFTER_YEARS) {
-            return lastPerBucket(points, d -> d.get(IsoFields.WEEK_BASED_YEAR) * 100L + d.get(IsoFields.WEEK_OF_WEEK_BASED_YEAR));
+            return lastPerBucket(
+                    points, d -> d.get(IsoFields.WEEK_BASED_YEAR) * 100L + d.get(IsoFields.WEEK_OF_WEEK_BASED_YEAR));
         }
         return points;
     }
@@ -38,7 +37,8 @@ public final class SeriesDownsampler {
         List<SeriesPoint> out = new ArrayList<>();
         for (int i = 0; i < points.size(); i++) {
             boolean lastOfBucket = i == points.size() - 1
-                    || !bucketOf.apply(points.get(i).date()).equals(bucketOf.apply(points.get(i + 1).date()));
+                    || !bucketOf.apply(points.get(i).date())
+                            .equals(bucketOf.apply(points.get(i + 1).date()));
             if (lastOfBucket) out.add(points.get(i));
         }
         return out;

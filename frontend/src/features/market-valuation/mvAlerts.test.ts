@@ -10,7 +10,9 @@ describe('valuation alert wording', () => {
 
   it('describes the confirmed state and a change waiting for its second day', () => {
     expect(stateText({ ruleType: 'ABOVE', state: null, pendingState: null })).toBe('待首次评估');
-    expect(stateText({ ruleType: 'ABOVE', state: 'ON', pendingState: 'OFF|2026-11-24' })).toBe('已触发（2026-11-24 起待确认：解除）');
+    expect(stateText({ ruleType: 'ABOVE', state: 'ON', pendingState: 'OFF|2026-11-24' })).toBe(
+      '已触发（2026-11-24 起待确认：解除）',
+    );
     expect(stateText({ ruleType: 'LEVEL_CHANGE', state: '昂贵', pendingState: null })).toBe('昂贵');
   });
 });

@@ -8,9 +8,7 @@ export function AppProviders({ children }: { children: ReactNode }) {
   return (
     <QueryClientProvider client={queryClient}>
       <BrowserRouter>
-        <FeedbackProvider>
-          {children}
-        </FeedbackProvider>
+        <FeedbackProvider>{children}</FeedbackProvider>
       </BrowserRouter>
     </QueryClientProvider>
   );

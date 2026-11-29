@@ -71,7 +71,9 @@
   cursor: grabbing;
 }
 
-.hWrapper::-webkit-scrollbar { height: 4px; }
+.hWrapper::-webkit-scrollbar {
+  height: 4px;
+}
 
 .hWrapper::-webkit-scrollbar-thumb {
   background: var(--border-mid);
@@ -92,7 +94,8 @@
   left: 0;
   right: 0;
   height: 2px;
-  background: linear-gradient(90deg,
+  background: linear-gradient(
+    90deg,
     color-mix(in srgb, var(--accent) 20%, transparent),
     color-mix(in srgb, var(--accent) 55%, color-mix(in srgb, var(--accent-2) 30%, transparent)),
     color-mix(in srgb, var(--accent-2) 20%, transparent)
@@ -113,7 +116,9 @@
   transition: transform 0.15s;
 }
 
-.hNode:hover { transform: translateY(-2px); }
+.hNode:hover {
+  transform: translateY(-2px);
+}
 
 .hDot {
   width: 14px;
@@ -122,7 +127,9 @@
   border: 2px solid var(--accent);
   background: var(--panel-bg);
   margin-bottom: 10px;
-  transition: background 0.15s, box-shadow 0.15s;
+  transition:
+    background 0.15s,
+    box-shadow 0.15s;
 }
 
 .hNode:global(.active) .hDot {
@@ -151,7 +158,9 @@
   transition: color 0.15s;
 }
 
-.hNode:global(.active) .hMonth { color: var(--accent); }
+.hNode:global(.active) .hMonth {
+  color: var(--accent);
+}
 
 .hYear {
   font-size: 0.63rem;

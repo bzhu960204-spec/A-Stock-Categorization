@@ -11,10 +11,6 @@ import com.stockcard.repository.EarningsReportRepository;
 import com.stockcard.repository.StockDocumentRepository;
 import com.stockcard.repository.StockRepository;
 import com.stockcard.repository.StockTimelineRepository;
-import lombok.RequiredArgsConstructor;
-import org.springframework.stereotype.Service;
-import org.springframework.transaction.annotation.Transactional;
-
 import java.util.ArrayList;
 import java.util.Collection;
 import java.util.HashMap;
@@ -25,6 +21,9 @@ import java.util.Objects;
 import java.util.Optional;
 import java.util.Set;
 import java.util.stream.Collectors;
+import lombok.RequiredArgsConstructor;
+import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
 
 /** Business logic for stocks: persistence, timeline auditing, and search orchestration. */
 @Service
@@ -94,9 +93,8 @@ public class StockService {
             }
 
             Stock saved = stockRepository.save(stock);
-            String description = changedFields.isEmpty()
-                    ? "更新公司信息（字段未变化）"
-                    : "更新公司信息：" + String.join("、", changedFields);
+            String description =
+                    changedFields.isEmpty() ? "更新公司信息（字段未变化）" : "更新公司信息：" + String.join("、", changedFields);
             recordTimeline(saved, "UPDATE", description);
             return saved;
         });
@@ -104,12 +102,16 @@ public class StockService {
 
     @Transactional
     public boolean delete(Long id) {
-        return stockRepository.findById(id).map(stock -> {
-            recordTimeline(stock, "DELETE", "删除股票记录");
-            // Documents, industry chains and earnings reports go with it (ON DELETE CASCADE, V10); the timeline stays.
-            stockRepository.delete(stock);
-            return true;
-        }).orElse(false);
+        return stockRepository
+                .findById(id)
+                .map(stock -> {
+                    recordTimeline(stock, "DELETE", "删除股票记录");
+                    // Documents, industry chains and earnings reports go with it (ON DELETE CASCADE, V10); the timeline
+                    // stays.
+                    stockRepository.delete(stock);
+                    return true;
+                })
+                .orElse(false);
     }
 
     // ── Documents ─────────────────────────────────────────────────────────────
@@ -130,7 +132,8 @@ public class StockService {
             document.setStockName(stock.getName());
             document.setTitle(payload.getTitle().trim());
             document.setContent(payload.getContent().trim());
-            document.setCategory(payload.getCategory() != null ? payload.getCategory().trim() : null);
+            document.setCategory(
+                    payload.getCategory() != null ? payload.getCategory().trim() : null);
 
             StockDocument saved = stockDocumentRepository.save(document);
             recordTimeline(stock, "DOCUMENT", "新增文档：《" + saved.getTitle() + "》");
@@ -140,29 +143,37 @@ public class StockService {
 
     @Transactional
     public Optional<StockDocument> updateDocument(Long stockId, Long docId, StockDocument payload) {
-        return stockDocumentRepository.findById(docId)
+        return stockDocumentRepository
+                .findById(docId)
                 .filter(doc -> doc.getStockId().equals(stockId))
                 .map(doc -> {
                     doc.setTitle(payload.getTitle().trim());
                     doc.setContent(payload.getContent().trim());
-                    doc.setCategory(payload.getCategory() != null ? payload.getCategory().trim() : null);
+                    doc.setCategory(
+                            payload.getCategory() != null
+                                    ? payload.getCategory().trim()
+                                    : null);
                     StockDocument saved = stockDocumentRepository.save(doc);
-                    stockRepository.findById(stockId).ifPresent(stock ->
-                            recordTimeline(stock, "DOCUMENT", "编辑文档：《" + saved.getTitle() + "》"));
+                    stockRepository
+                            .findById(stockId)
+                            .ifPresent(stock -> recordTimeline(stock, "DOCUMENT", "编辑文档：《" + saved.getTitle() + "》"));
                     return saved;
                 });
     }
 
     @Transactional
     public boolean deleteDocument(Long stockId, Long docId) {
-        return stockDocumentRepository.findById(docId)
+        return stockDocumentRepository
+                .findById(docId)
                 .filter(doc -> doc.getStockId().equals(stockId))
                 .map(doc -> {
                     stockDocumentRepository.delete(doc);
-                    stockRepository.findById(stockId).ifPresent(stock ->
-                            recordTimeline(stock, "DOCUMENT", "删除文档：《" + doc.getTitle() + "》"));
+                    stockRepository
+                            .findById(stockId)
+                            .ifPresent(stock -> recordTimeline(stock, "DOCUMENT", "删除文档：《" + doc.getTitle() + "》"));
                     return true;
-                }).orElse(false);
+                })
+                .orElse(false);
     }
 
     // ── Earnings Reports ──────────────────────────────────────────────────────
@@ -185,7 +196,8 @@ public class StockService {
             report.setFiscalPeriod(payload.getFiscalPeriod());
             report.setResult(payload.getResult());
             report.setReportDate(payload.getReportDate());
-            report.setContent(payload.getContent() != null ? payload.getContent().trim() : "");
+            report.setContent(
+                    payload.getContent() != null ? payload.getContent().trim() : "");
             EarningsReport saved = earningsReportRepository.save(report);
             recordTimeline(stock, "EARNINGS", "新增财报记录：" + saved.getTitle());
             return saved;
@@ -194,31 +206,37 @@ public class StockService {
 
     @Transactional
     public Optional<EarningsReport> updateEarnings(Long stockId, Long reportId, EarningsReport payload) {
-        return earningsReportRepository.findById(reportId)
+        return earningsReportRepository
+                .findById(reportId)
                 .filter(r -> r.getStockId().equals(stockId))
                 .map(r -> {
                     r.setTitle(payload.getTitle().trim());
                     r.setFiscalPeriod(payload.getFiscalPeriod());
                     r.setResult(payload.getResult());
                     r.setReportDate(payload.getReportDate());
-                    r.setContent(payload.getContent() != null ? payload.getContent().trim() : "");
+                    r.setContent(
+                            payload.getContent() != null ? payload.getContent().trim() : "");
                     EarningsReport saved = earningsReportRepository.save(r);
-                    stockRepository.findById(stockId).ifPresent(stock ->
-                            recordTimeline(stock, "EARNINGS", "编辑财报记录：" + saved.getTitle()));
+                    stockRepository
+                            .findById(stockId)
+                            .ifPresent(stock -> recordTimeline(stock, "EARNINGS", "编辑财报记录：" + saved.getTitle()));
                     return saved;
                 });
     }
 
     @Transactional
     public boolean deleteEarnings(Long stockId, Long reportId) {
-        return earningsReportRepository.findById(reportId)
+        return earningsReportRepository
+                .findById(reportId)
                 .filter(r -> r.getStockId().equals(stockId))
                 .map(r -> {
                     earningsReportRepository.delete(r);
-                    stockRepository.findById(stockId).ifPresent(stock ->
-                            recordTimeline(stock, "EARNINGS", "删除财报记录：" + r.getTitle()));
+                    stockRepository
+                            .findById(stockId)
+                            .ifPresent(stock -> recordTimeline(stock, "EARNINGS", "删除财报记录：" + r.getTitle()));
                     return true;
-                }).orElse(false);
+                })
+                .orElse(false);
     }
 
     // ── Misc updates ──────────────────────────────────────────────────────────
@@ -242,10 +260,11 @@ public class StockService {
             Stock saved = stockRepository.save(stock);
             String categoryText = categories.isEmpty()
                     ? "清空分类"
-                    : "更新分类为：" + categories.stream()
-                            .map(Category::getName)
-                            .sorted()
-                            .collect(Collectors.joining("、"));
+                    : "更新分类为："
+                            + categories.stream()
+                                    .map(Category::getName)
+                                    .sorted()
+                                    .collect(Collectors.joining("、"));
             recordTimeline(saved, "CATEGORY", categoryText);
             return saved;
         });

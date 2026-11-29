@@ -16,6 +16,4 @@ public record SectorReportRequest(
         @Size(max = 255) String reportDate,
         @Size(max = 100) String category,
         @Min(0) @Max(5) Integer rating,
-        Long targetSectorId
-) {
-}
+        Long targetSectorId) {}

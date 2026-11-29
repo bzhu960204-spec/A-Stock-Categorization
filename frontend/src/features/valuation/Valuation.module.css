@@ -13,7 +13,9 @@
   background: var(--bg-primary, var(--bg));
   z-index: 1;
 }
-.row:hover .tdActions { background: var(--hover-bg); }
+.row:hover .tdActions {
+  background: var(--hover-bg);
+}
 .actionIconBtn {
   display: inline-flex;
   align-items: center;
@@ -27,7 +29,10 @@
   font-size: 0.9rem;
   line-height: 1;
   cursor: pointer;
-  transition: background 0.1s, color 0.1s, border-color 0.1s;
+  transition:
+    background 0.1s,
+    color 0.1s,
+    border-color 0.1s;
   padding: 0;
 }
 .actionIconBtn:hover {
@@ -36,7 +41,7 @@
   color: var(--accent);
 }
 .actionIconBtn:global(.danger):hover {
-  background: var(--danger-dim, rgba(231,76,60,0.12));
+  background: var(--danger-dim, rgba(231, 76, 60, 0.12));
   border-color: var(--danger, #e74c3c);
   color: var(--danger, #e74c3c);
 }
@@ -60,9 +65,13 @@
   font-size: 0.875rem;
   font-family: inherit;
   cursor: pointer;
-  transition: color 0.12s, border-color 0.12s;
+  transition:
+    color 0.12s,
+    border-color 0.12s;
 }
-.tabBtn:hover { color: var(--text-primary); }
+.tabBtn:hover {
+  color: var(--text-primary);
+}
 .tabBtn:global(.active) {
   border-bottom-color: var(--accent);
   color: var(--text-primary);
@@ -90,16 +99,24 @@
   font-size: 0.82rem;
   color: var(--text-secondary);
   font-family: inherit;
-  transition: background 0.12s, color 0.12s, border-color 0.12s;
+  transition:
+    background 0.12s,
+    color 0.12s,
+    border-color 0.12s;
 }
-.filterChip:hover { border-color: var(--accent); color: var(--accent); }
+.filterChip:hover {
+  border-color: var(--accent);
+  color: var(--accent);
+}
 .filterChip:global(.active) {
   background: var(--accent);
   border-color: var(--accent);
   color: #fff;
 }
 /* ── Snapshot table ─────────────────────────────────────────────── */
-.tableWrap { overflow-x: auto; }
+.tableWrap {
+  overflow-x: auto;
+}
 .table {
   width: 100%;
   border-collapse: collapse;
@@ -118,10 +135,12 @@
 }
 .table td {
   padding: 9px 10px;
-  border-bottom: 1px solid var(--border-bright, rgba(255,255,255,0.06));
+  border-bottom: 1px solid var(--border-bright, rgba(255, 255, 255, 0.06));
   vertical-align: middle;
 }
-.row:hover td { background: var(--hover-bg); }
+.row:hover td {
+  background: var(--hover-bg);
+}
 .num {
   text-align: right;
   font-variant-numeric: tabular-nums;
@@ -146,7 +165,9 @@
   opacity: 0;
   transition: opacity 0.1s;
 }
-.row:hover .rowActions { opacity: 1; }
+.row:hover .rowActions {
+  opacity: 1;
+}
 .actionBtn {
   height: 24px;
   padding: 0 8px;
@@ -157,7 +178,10 @@
   font-size: 0.75rem;
   font-family: inherit;
   cursor: pointer;
-  transition: background 0.1s, color 0.1s, border-color 0.1s;
+  transition:
+    background 0.1s,
+    color 0.1s,
+    border-color 0.1s;
   white-space: nowrap;
 }
 .actionBtn:hover {
@@ -166,7 +190,7 @@
   color: var(--accent);
 }
 .actionBtn:global(.danger):hover {
-  background: var(--danger-dim, rgba(231,76,60,0.12));
+  background: var(--danger-dim, rgba(231, 76, 60, 0.12));
   border-color: var(--danger, #e74c3c);
   color: var(--danger, #e74c3c);
 }
@@ -202,7 +226,10 @@
   cursor: pointer;
   transition: color 0.1s;
 }
-.clearBtn:hover { color: var(--danger, #e74c3c); border-color: var(--danger, #e74c3c); }
+.clearBtn:hover {
+  color: var(--danger, #e74c3c);
+  border-color: var(--danger, #e74c3c);
+}
 .cmpTable {
   border-collapse: collapse;
   font-size: 0.875rem;
@@ -261,7 +288,9 @@
   color: #166534;
   font-weight: 700;
 }
-[data-theme="light"] .cmpCell.best { color: #14532d; }
+[data-theme='light'] .cmpCell.best {
+  color: #14532d;
+}
 /* ── Form modal ─────────────────────────────────────────────────── */
 .formOverlay {
   position: fixed;
@@ -298,7 +327,9 @@
   flex-direction: column;
   gap: 5px;
 }
-.formGroup:global(.full) { grid-column: 1 / -1; }
+.formGroup:global(.full) {
+  grid-column: 1 / -1;
+}
 .formLabel {
   font-size: 0.78rem;
   color: var(--text-secondary);
@@ -319,7 +350,10 @@
   outline: none;
   border-color: var(--accent);
 }
-textarea.formInput { resize: vertical; line-height: 1.5; }
+textarea.formInput {
+  resize: vertical;
+  line-height: 1.5;
+}
 .formActions {
   display: flex;
   justify-content: flex-end;
@@ -339,13 +373,17 @@ textarea.formInput { resize: vertical; line-height: 1.5; }
   font-size: 0.82rem;
   font-family: inherit;
   cursor: pointer;
-  transition: color 0.12s, border-color 0.12s;
+  transition:
+    color 0.12s,
+    border-color 0.12s;
 }
 .importBtn:hover {
   color: var(--accent);
   border-color: var(--accent);
 }
-.importModal { width: 620px; }
+.importModal {
+  width: 620px;
+}
 .importHint {
   font-size: 0.82rem;
   color: var(--text-secondary);
@@ -412,7 +450,9 @@ textarea.formInput { resize: vertical; line-height: 1.5; }
   font-family: inherit;
   outline: none;
 }
-.searchInput::placeholder { color: var(--text-muted); }
+.searchInput::placeholder {
+  color: var(--text-muted);
+}
 .searchClear {
   border: none;
   background: transparent;
@@ -424,7 +464,9 @@ textarea.formInput { resize: vertical; line-height: 1.5; }
   line-height: 1;
   flex-shrink: 0;
 }
-.searchClear:hover { color: var(--text-primary); }
+.searchClear:hover {
+  color: var(--text-primary);
+}
 .searchCount {
   font-size: 0.75rem;
   color: var(--text-muted);
@@ -470,7 +512,7 @@ textarea.formInput { resize: vertical; line-height: 1.5; }
   z-index: 9999;
   text-align: left;
   color: var(--text-secondary);
-  box-shadow: 0 6px 20px rgba(0,0,0,0.35);
+  box-shadow: 0 6px 20px rgba(0, 0, 0, 0.35);
   font-family: 'JetBrains Mono', monospace;
   font-size: 0.78rem;
   line-height: 1;
@@ -485,7 +527,9 @@ textarea.formInput { resize: vertical; line-height: 1.5; }
   padding: 3px 0;
   border-bottom: 1px solid var(--border);
 }
-.niTipFixed span:last-child { border-bottom: none; }
+.niTipFixed span:last-child {
+  border-bottom: none;
+}
 /* ── Form section label ─────────────────────────────────────────── */
 .formSectionLabel {
   font-size: 0.75rem;
@@ -498,8 +542,12 @@ textarea.formInput { resize: vertical; line-height: 1.5; }
   margin-top: 2px;
 }
 /* ── Row clickable ──────────────────────────────────────────────── */
-.rowClickable { cursor: pointer; }
-.rowClickable:hover td { background: var(--hover-bg); }
+.rowClickable {
+  cursor: pointer;
+}
+.rowClickable:hover td {
+  background: var(--hover-bg);
+}
 /* ── Detail modal ───────────────────────────────────────────────── */
 .detailModal {
   background: var(--panel-bg);
@@ -520,7 +568,11 @@ textarea.formInput { resize: vertical; line-height: 1.5; }
   padding-bottom: 16px;
   border-bottom: 1px solid var(--border);
 }
-.detailId { display: flex; flex-direction: column; gap: 4px; }
+.detailId {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
 .detailTicker {
   font-size: 1.5rem;
   font-weight: 800;
@@ -567,7 +619,9 @@ textarea.formInput { resize: vertical; line-height: 1.5; }
   color: var(--text-primary);
 }
 /* Sections */
-.detailSection { margin-bottom: 18px; }
+.detailSection {
+  margin-bottom: 18px;
+}
 .detailSectionTitle {
   font-size: 0.72rem;
   font-weight: 700;
@@ -606,7 +660,9 @@ textarea.formInput { resize: vertical; line-height: 1.5; }
   font-family: 'JetBrains Mono', monospace;
   color: var(--text-primary);
 }
-.detailQuarterAvg .detailQuarterValue { color: var(--accent); }
+.detailQuarterAvg .detailQuarterValue {
+  color: var(--accent);
+}
 /* Notes */
 .detailNotes {
   font-size: 0.875rem;
@@ -636,7 +692,9 @@ textarea.formInput { resize: vertical; line-height: 1.5; }
   font-size: 0.82rem;
   font-family: inherit;
   cursor: pointer;
-  transition: background 0.12s, color 0.12s;
+  transition:
+    background 0.12s,
+    color 0.12s;
   font-weight: 500;
 }
 .importModeBtn + .importModeBtn {
@@ -684,7 +742,9 @@ textarea.formInput { resize: vertical; line-height: 1.5; }
   cursor: pointer;
   flex-shrink: 0;
 }
-.filterAddBtn:hover { background: var(--hover-bg); }
+.filterAddBtn:hover {
+  background: var(--hover-bg);
+}
 .filterBar {
   display: flex;
   flex-direction: column;
@@ -740,7 +800,10 @@ textarea.formInput { resize: vertical; line-height: 1.5; }
   font-size: 0.8rem;
   font-family: inherit;
 }
-.filterInput:focus { outline: none; border-color: var(--accent); }
+.filterInput:focus {
+  outline: none;
+  border-color: var(--accent);
+}
 .filterRemove {
   padding: 2px 6px;
   border: none;
@@ -750,7 +813,10 @@ textarea.formInput { resize: vertical; line-height: 1.5; }
   cursor: pointer;
   border-radius: 3px;
 }
-.filterRemove:hover { color: #e05; background: var(--hover-bg); }
+.filterRemove:hover {
+  color: #e05;
+  background: var(--hover-bg);
+}
 .filterClear {
   align-self: flex-start;
   margin-top: 2px;
@@ -763,4 +829,7 @@ textarea.formInput { resize: vertical; line-height: 1.5; }
   font-family: inherit;
   cursor: pointer;
 }
-.filterClear:hover { color: var(--text-primary); background: var(--hover-bg); }
+.filterClear:hover {
+  color: var(--text-primary);
+  background: var(--hover-bg);
+}

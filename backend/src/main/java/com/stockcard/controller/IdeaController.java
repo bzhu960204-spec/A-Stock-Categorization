@@ -7,6 +7,10 @@ import com.stockcard.entity.IdeaComment;
 import com.stockcard.service.IdeaService;
 import jakarta.validation.Valid;
 import jakarta.validation.constraints.Size;
+import java.io.IOException;
+import java.nio.charset.StandardCharsets;
+import java.util.List;
+import java.util.stream.Collectors;
 import lombok.Data;
 import lombok.NoArgsConstructor;
 import lombok.RequiredArgsConstructor;
@@ -16,11 +20,6 @@ import org.springframework.http.MediaType;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
 import org.springframework.web.multipart.MultipartFile;
-
-import java.io.IOException;
-import java.nio.charset.StandardCharsets;
-import java.util.List;
-import java.util.stream.Collectors;
 
 @RestController
 @RequestMapping("/api/ideas")
@@ -42,10 +41,13 @@ public class IdeaController {
     @NoArgsConstructor
     static class IdeaPayload {
         private Long categoryId;
+
         @Size(max = 100)
         private String subCategory;
+
         @Size(max = 200)
         private String title;
+
         private String content;
         private Integer rating;
     }
@@ -93,14 +95,17 @@ public class IdeaController {
         if (payload.getName() == null || payload.getName().isBlank()) {
             return ResponseEntity.badRequest().build();
         }
-        return ideaService.createCategory(payload.getName().trim())
+        return ideaService
+                .createCategory(payload.getName().trim())
                 .map(ResponseEntity::ok)
                 .orElseGet(() -> ResponseEntity.status(409).build());
     }
 
     @PutMapping("/categories/{id}")
-    public ResponseEntity<IdeaCategory> updateCategory(@PathVariable Long id, @Valid @RequestBody CategoryPayload payload) {
-        return ideaService.updateCategory(id, payload.getName())
+    public ResponseEntity<IdeaCategory> updateCategory(
+            @PathVariable Long id, @Valid @RequestBody CategoryPayload payload) {
+        return ideaService
+                .updateCategory(id, payload.getName())
                 .map(ResponseEntity::ok)
                 .orElseGet(() -> ResponseEntity.notFound().build());
     }
@@ -116,14 +121,16 @@ public class IdeaController {
 
     @PatchMapping("/categories/{id}/archive")
     public ResponseEntity<IdeaCategory> archiveCategory(@PathVariable Long id) {
-        return ideaService.archiveCategory(id)
+        return ideaService
+                .archiveCategory(id)
                 .map(ResponseEntity::ok)
                 .orElseGet(() -> ResponseEntity.notFound().build());
     }
 
     @PatchMapping("/categories/{id}/unarchive")
     public ResponseEntity<IdeaCategory> unarchiveCategory(@PathVariable Long id) {
-        return ideaService.unarchiveCategory(id)
+        return ideaService
+                .unarchiveCategory(id)
                 .map(ResponseEntity::ok)
                 .orElseGet(() -> ResponseEntity.notFound().build());
     }
@@ -146,15 +153,25 @@ public class IdeaController {
         if (payload.getTitle() == null || payload.getTitle().isBlank()) {
             return ResponseEntity.badRequest().build();
         }
-        Idea saved = ideaService.create(payload.getTitle(), payload.getContent(),
-                payload.getSubCategory(), payload.getRating(), payload.getCategoryId());
+        Idea saved = ideaService.create(
+                payload.getTitle(),
+                payload.getContent(),
+                payload.getSubCategory(),
+                payload.getRating(),
+                payload.getCategoryId());
         return ResponseEntity.ok(IdeaDto.from(saved));
     }
 
     @PutMapping("/{id}")
     public ResponseEntity<IdeaDto> updateIdea(@PathVariable Long id, @Valid @RequestBody IdeaPayload payload) {
-        return ideaService.update(id, payload.getTitle(), payload.getContent(),
-                        payload.getSubCategory(), payload.getRating(), payload.getCategoryId())
+        return ideaService
+                .update(
+                        id,
+                        payload.getTitle(),
+                        payload.getContent(),
+                        payload.getSubCategory(),
+                        payload.getRating(),
+                        payload.getCategoryId())
                 .map(idea -> ResponseEntity.ok(IdeaDto.from(idea)))
                 .orElseGet(() -> ResponseEntity.notFound().build());
     }
@@ -170,7 +187,8 @@ public class IdeaController {
         if (body.getRating() == null || body.getRating() < 0 || body.getRating() > 5) {
             return ResponseEntity.badRequest().build();
         }
-        return ideaService.updateRating(id, body.getRating())
+        return ideaService
+                .updateRating(id, body.getRating())
                 .map(idea -> ResponseEntity.ok(IdeaDto.from(idea)))
                 .orElseGet(() -> ResponseEntity.notFound().build());
     }
@@ -191,14 +209,16 @@ public class IdeaController {
 
     @PatchMapping("/{id}/archive")
     public ResponseEntity<IdeaDto> archiveIdea(@PathVariable Long id) {
-        return ideaService.setArchived(id, true)
+        return ideaService
+                .setArchived(id, true)
                 .map(idea -> ResponseEntity.ok(IdeaDto.from(idea)))
                 .orElseGet(() -> ResponseEntity.notFound().build());
     }
 
     @PatchMapping("/{id}/unarchive")
     public ResponseEntity<IdeaDto> unarchiveIdea(@PathVariable Long id) {
-        return ideaService.setArchived(id, false)
+        return ideaService
+                .setArchived(id, false)
                 .map(idea -> ResponseEntity.ok(IdeaDto.from(idea)))
                 .orElseGet(() -> ResponseEntity.notFound().build());
     }
@@ -228,15 +248,16 @@ public class IdeaController {
 
     @GetMapping("/{ideaId}/attachments")
     public ResponseEntity<List<AttachmentDto>> listAttachments(@PathVariable Long ideaId) {
-        return ideaService.listAttachments(ideaId)
-                .map(list -> ResponseEntity.ok(list.stream().map(AttachmentDto::from).collect(Collectors.toList())))
+        return ideaService
+                .listAttachments(ideaId)
+                .map(list ->
+                        ResponseEntity.ok(list.stream().map(AttachmentDto::from).collect(Collectors.toList())))
                 .orElseGet(() -> ResponseEntity.notFound().build());
     }
 
     @PostMapping(value = "/{ideaId}/attachments", consumes = MediaType.MULTIPART_FORM_DATA_VALUE)
     public ResponseEntity<AttachmentDto> uploadAttachment(
-            @PathVariable Long ideaId,
-            @RequestParam("file") MultipartFile file) throws IOException {
+            @PathVariable Long ideaId, @RequestParam("file") MultipartFile file) throws IOException {
         if (!ideaService.ideaExists(ideaId)) {
             return ResponseEntity.notFound().build();
         }
@@ -245,17 +266,18 @@ public class IdeaController {
         }
         String fileName = file.getOriginalFilename() != null ? file.getOriginalFilename() : "unnamed";
         String contentType = file.getContentType() != null ? file.getContentType() : "application/octet-stream";
-        IdeaAttachment saved = ideaService.saveAttachment(ideaId, fileName, contentType, file.getSize(), file.getBytes());
+        IdeaAttachment saved =
+                ideaService.saveAttachment(ideaId, fileName, contentType, file.getSize(), file.getBytes());
         return ResponseEntity.ok(AttachmentDto.from(saved));
     }
 
     @GetMapping("/{ideaId}/attachments/{attachmentId}/download")
-    public ResponseEntity<byte[]> downloadAttachment(
-            @PathVariable Long ideaId,
-            @PathVariable Long attachmentId) {
-        return ideaService.getAttachment(ideaId, attachmentId)
+    public ResponseEntity<byte[]> downloadAttachment(@PathVariable Long ideaId, @PathVariable Long attachmentId) {
+        return ideaService
+                .getAttachment(ideaId, attachmentId)
                 .map(a -> {
-                    String fileName = a.getFileName() == null || a.getFileName().isBlank() ? "attachment" : a.getFileName();
+                    String fileName =
+                            a.getFileName() == null || a.getFileName().isBlank() ? "attachment" : a.getFileName();
                     ContentDisposition disposition = ContentDisposition.attachment()
                             .filename(fileName, StandardCharsets.UTF_8)
                             .build();
@@ -269,9 +291,7 @@ public class IdeaController {
     }
 
     @DeleteMapping("/{ideaId}/attachments/{attachmentId}")
-    public ResponseEntity<Void> deleteAttachment(
-            @PathVariable Long ideaId,
-            @PathVariable Long attachmentId) {
+    public ResponseEntity<Void> deleteAttachment(@PathVariable Long ideaId, @PathVariable Long attachmentId) {
         return ideaService.deleteAttachment(ideaId, attachmentId)
                 ? ResponseEntity.ok().build()
                 : ResponseEntity.notFound().build();
@@ -306,15 +326,15 @@ public class IdeaController {
 
     @GetMapping("/{ideaId}/comments")
     public ResponseEntity<List<CommentDto>> listComments(@PathVariable Long ideaId) {
-        return ideaService.listComments(ideaId)
-                .map(list -> ResponseEntity.ok(list.stream().map(CommentDto::from).collect(Collectors.toList())))
+        return ideaService
+                .listComments(ideaId)
+                .map(list ->
+                        ResponseEntity.ok(list.stream().map(CommentDto::from).collect(Collectors.toList())))
                 .orElseGet(() -> ResponseEntity.notFound().build());
     }
 
     @PostMapping("/{ideaId}/comments")
-    public ResponseEntity<CommentDto> createComment(
-            @PathVariable Long ideaId,
-            @RequestBody CommentPayload payload) {
+    public ResponseEntity<CommentDto> createComment(@PathVariable Long ideaId, @RequestBody CommentPayload payload) {
         if (!ideaService.ideaExists(ideaId)) {
             return ResponseEntity.notFound().build();
         }
@@ -326,21 +346,17 @@ public class IdeaController {
 
     @PutMapping("/{ideaId}/comments/{commentId}")
     public ResponseEntity<CommentDto> updateComment(
-            @PathVariable Long ideaId,
-            @PathVariable Long commentId,
-            @RequestBody CommentPayload payload) {
-        return ideaService.updateComment(ideaId, commentId, payload.getContent())
+            @PathVariable Long ideaId, @PathVariable Long commentId, @RequestBody CommentPayload payload) {
+        return ideaService
+                .updateComment(ideaId, commentId, payload.getContent())
                 .map(c -> ResponseEntity.ok(CommentDto.from(c)))
                 .orElseGet(() -> ResponseEntity.notFound().build());
     }
 
     @DeleteMapping("/{ideaId}/comments/{commentId}")
-    public ResponseEntity<Void> deleteComment(
-            @PathVariable Long ideaId,
-            @PathVariable Long commentId) {
+    public ResponseEntity<Void> deleteComment(@PathVariable Long ideaId, @PathVariable Long commentId) {
         return ideaService.deleteComment(ideaId, commentId)
                 ? ResponseEntity.ok().build()
                 : ResponseEntity.notFound().build();
     }
-
 }

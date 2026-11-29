@@ -20,6 +20,7 @@ export function attemptText(a: ProxyAttempt | null): string {
 export function proxySummary(s: ProxySettings | null): string {
   if (!s) return '';
   const routed = s.targets.filter(t => t.viaProxy);
-  if (!s.enabled || !s.address) return `未启用${routed.length > 0 ? `（已选 ${routed.length} 个数据源，启用后生效）` : ''}`;
+  if (!s.enabled || !s.address)
+    return `未启用${routed.length > 0 ? `（已选 ${routed.length} 个数据源，启用后生效）` : ''}`;
   return `已启用 ${s.address} · ${routed.length > 0 ? routed.map(t => t.label).join('、') : '没有数据源'}走代理`;
 }

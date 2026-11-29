@@ -1,11 +1,10 @@
 package com.stockcard.entity;
 
 import jakarta.persistence.*;
-import lombok.Data;
-import lombok.NoArgsConstructor;
-
 import java.time.LocalDate;
 import java.time.LocalDateTime;
+import lombok.Data;
+import lombok.NoArgsConstructor;
 
 /** Books one FactSet Earnings Insight week so the back-fill knows what has been processed. */
 @Entity

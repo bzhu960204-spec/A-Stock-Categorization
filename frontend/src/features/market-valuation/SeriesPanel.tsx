@@ -18,11 +18,25 @@ export function PanelShell({ title, note, children }: { title: string; note?: st
   );
 }
 
-export function RangeBar({ range, onChange, children }: { range: ChartRange; onChange: (range: ChartRange) => void; children?: ReactNode }) {
+export function RangeBar({
+  range,
+  onChange,
+  children,
+}: {
+  range: ChartRange;
+  onChange: (range: ChartRange) => void;
+  children?: ReactNode;
+}) {
   return (
     <div className={styles.rangeBar}>
       {CHART_RANGES.map(r => (
-        <button key={r.id} type="button" className={styles.chip} data-active={range === r.id} onClick={() => onChange(r.id)}>
+        <button
+          key={r.id}
+          type="button"
+          className={styles.chip}
+          data-active={range === r.id}
+          onClick={() => onChange(r.id)}
+        >
           {r.label}
         </button>
       ))}
@@ -50,8 +64,17 @@ export function SeriesChart({ def, from, to, pctWindow, catalog, events }: Props
     [def, query.data, catalog, longRange, pctWindow],
   );
 
-  if (query.isError) return <InlineError message={getErrorMessage(query.error, `${def.title} 加载失败`)} onRetry={() => void query.refetch()} />;
+  if (query.isError)
+    return (
+      <InlineError
+        message={getErrorMessage(query.error, `${def.title} 加载失败`)}
+        onRetry={() => void query.refetch()}
+      />
+    );
   if (query.isLoading || !built) return <SkeletonBlock />;
-  if (built.series.length === 0) return <div className={styles.notice}>该区间内暂无数据（可能仍在初始化，或需要先配置 FRED Key）</div>;
-  return <TimeSeriesChart series={built.series} markLines={built.markLines} events={events} label={def.title} endLabels />;
+  if (built.series.length === 0)
+    return <div className={styles.notice}>该区间内暂无数据（可能仍在初始化，或需要先配置 FRED Key）</div>;
+  return (
+    <TimeSeriesChart series={built.series} markLines={built.markLines} events={events} label={def.title} endLabels />
+  );
 }

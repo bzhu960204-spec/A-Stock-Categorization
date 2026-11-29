@@ -36,16 +36,16 @@ function PeriodSection({ title, values, average }: { title: string; values: Peri
 
 export function ValuationDetailModal({ snapshot: s, onClose, onEdit, onDelete }: Props) {
   const metrics = [
-    { label: 'PE',               value: fmtNum(s.pe) },
-    { label: 'PS',               value: fmtNum(s.ps) },
-    { label: 'NTM PE',           value: fmtNum(s.ntmPe) },
-    { label: 'NTM PS',           value: fmtNum(s.ntmPs) },
-    { label: 'FCF Mul',          value: fmtNum(s.fcfMultiple) },
-    { label: 'Fwd FCF Mul',      value: fmtNum(s.fwdFcfMultiple) },
-    { label: '毛利率',           value: fmtNum(s.grossMargin, true) },
-    { label: '净利率',           value: fmtNum(s.netMargin, true) },
-    { label: 'Non-GAAP 净利率',  value: fmtNum(s.nonGaapNetMargin, true) },
-    { label: 'TTM ROIC',         value: fmtNum(s.ttmRoicY4, true) },
+    { label: 'PE', value: fmtNum(s.pe) },
+    { label: 'PS', value: fmtNum(s.ps) },
+    { label: 'NTM PE', value: fmtNum(s.ntmPe) },
+    { label: 'NTM PS', value: fmtNum(s.ntmPs) },
+    { label: 'FCF Mul', value: fmtNum(s.fcfMultiple) },
+    { label: 'Fwd FCF Mul', value: fmtNum(s.fwdFcfMultiple) },
+    { label: '毛利率', value: fmtNum(s.grossMargin, true) },
+    { label: '净利率', value: fmtNum(s.netMargin, true) },
+    { label: 'Non-GAAP 净利率', value: fmtNum(s.nonGaapNetMargin, true) },
+    { label: 'TTM ROIC', value: fmtNum(s.ttmRoicY4, true) },
   ];
 
   return (
@@ -72,8 +72,8 @@ export function ValuationDetailModal({ snapshot: s, onClose, onEdit, onDelete }:
           title="过去四季度毛利率"
           values={[
             { label: 'Q1（最早）', val: s.grossMarginQ1 },
-            { label: 'Q2',        val: s.grossMarginQ2 },
-            { label: 'Q3',        val: s.grossMarginQ3 },
+            { label: 'Q2', val: s.grossMarginQ2 },
+            { label: 'Q3', val: s.grossMarginQ3 },
             { label: 'Q4（最新）', val: s.grossMarginQ4 },
           ]}
           average={avgGrossMargin(s)}
@@ -83,8 +83,8 @@ export function ValuationDetailModal({ snapshot: s, onClose, onEdit, onDelete }:
           title="过去四季度净利率"
           values={[
             { label: 'Q1（最早）', val: s.netMarginQ1 },
-            { label: 'Q2',        val: s.netMarginQ2 },
-            { label: 'Q3',        val: s.netMarginQ3 },
+            { label: 'Q2', val: s.netMarginQ2 },
+            { label: 'Q3', val: s.netMarginQ3 },
             { label: 'Q4（最新）', val: s.netMarginQ4 },
           ]}
           average={avgNetIncome(s)}
@@ -94,8 +94,8 @@ export function ValuationDetailModal({ snapshot: s, onClose, onEdit, onDelete }:
           title="近四年 TTM ROIC（Y1=最早，Y4=最新）"
           values={[
             { label: 'Y1（最早）', val: s.ttmRoicY1 },
-            { label: 'Y2',        val: s.ttmRoicY2 },
-            { label: 'Y3',        val: s.ttmRoicY3 },
+            { label: 'Y2', val: s.ttmRoicY2 },
+            { label: 'Y3', val: s.ttmRoicY3 },
             { label: 'Y4（最新）', val: s.ttmRoicY4 },
           ]}
         />
@@ -108,10 +108,16 @@ export function ValuationDetailModal({ snapshot: s, onClose, onEdit, onDelete }:
         )}
 
         <div className={styles.formActions}>
-          <button className={`${styles.actionBtn} danger`} onClick={onDelete}>删除</button>
+          <button className={`${styles.actionBtn} danger`} onClick={onDelete}>
+            删除
+          </button>
           <div style={{ flex: 1 }} />
-          <button className="cancel-btn" onClick={onClose}>关闭</button>
-          <button className="confirm-btn" onClick={onEdit}>编辑</button>
+          <button className="cancel-btn" onClick={onClose}>
+            关闭
+          </button>
+          <button className="confirm-btn" onClick={onEdit}>
+            编辑
+          </button>
         </div>
       </div>
     </div>

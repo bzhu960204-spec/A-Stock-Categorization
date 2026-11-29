@@ -33,7 +33,12 @@ interface Props {
 }
 
 const ACCENT: Record<Tone, CardAccent> = {
-  red: 'red', orange: 'orange', grey: 'grey', lightgreen: 'lime', green: 'green', none: 'none',
+  red: 'red',
+  orange: 'orange',
+  grey: 'grey',
+  lightgreen: 'lime',
+  green: 'green',
+  none: 'none',
 };
 
 function changeTitle(card: CardModel, higherIsWorse: boolean | null): string | undefined {
@@ -42,7 +47,7 @@ function changeTitle(card: CardModel, higherIsWorse: boolean | null): string | u
   const tone = changeTone(card.change, higherIsWorse);
   if (tone === 'neutral') return from;
   const valuation = card.direction !== 'NONE';
-  const verdict = tone === 'worse' ? (valuation ? '估值变贵' : '不利') : (valuation ? '估值变便宜' : '有利');
+  const verdict = tone === 'worse' ? (valuation ? '估值变贵' : '不利') : valuation ? '估值变便宜' : '有利';
   return `${from} · ${verdict}`;
 }
 
@@ -56,42 +61,63 @@ function estimateTitle(card: Pick<CardModel, 'anchorDate'>): string {
 export function ValuationCard({ card, initializing, onOpen }: Props) {
   const tone = percentileTone(card.percentile);
   const higherIsWorse = mvHigherIsWorse(card);
-  const placeholder = card.missing === 'NO_FRED_KEY' ? '需要 FRED API Key → 去首页 ⚙ 设置'
-    : initializing ? '正在初始化历史数据…'
-    : card.value == null ? '暂无数据'
-    : null;
+  const placeholder =
+    card.missing === 'NO_FRED_KEY'
+      ? '需要 FRED API Key → 去首页 ⚙ 设置'
+      : initializing
+        ? '正在初始化历史数据…'
+        : card.value == null
+          ? '暂无数据'
+          : null;
 
   return (
     <MetricCard
       code={card.code}
       name={card.name}
       accent={ACCENT[tone]}
-      badges={(
+      badges={
         <>
           {card.tag && <span className={styles.badge}>{card.tag}</span>}
-          {card.estimate && placeholder == null && <span className={styles.badge} data-kind="estimate" title={estimateTitle(card)}>估算</span>}
+          {card.estimate && placeholder == null && (
+            <span className={styles.badge} data-kind="estimate" title={estimateTitle(card)}>
+              估算
+            </span>
+          )}
         </>
-      )}
+      }
       info={mvInfo(card)}
       placeholder={placeholder}
       value={formatMvValue(card.value, card.unit, card.signed)}
-      change={card.change == null ? null : {
-        text: formatMvChange(card.change, card.unit),
-        arrow: changeArrow(card.change),
-        basis: changeBasisText(card.changeBasis),
-        tone: changeTone(card.change, higherIsWorse),
-        title: changeTitle(card, higherIsWorse),
-      }}
+      change={
+        card.change == null
+          ? null
+          : {
+              text: formatMvChange(card.change, card.unit),
+              arrow: changeArrow(card.change),
+              basis: changeBasisText(card.changeBasis),
+              tone: changeTone(card.change, higherIsWorse),
+              title: changeTitle(card, higherIsWorse),
+            }
+      }
       date={card.date}
       freshness={card.freshness}
-      foot={card.percentile == null ? null : (
-        <span className={styles.cardPercentile} data-tone={tone} title={card.estimate ? estimateTitle(card) : undefined}>
-          分位 {formatPercentile(card.percentile)}{card.estimate ? '（估算）' : ''}
-        </span>
-      )}
-      spark={card.spark.length > 1
-        ? <Sparkline points={card.spark.map(([date, value]) => ({ date, value }))} color={TONE_COLOR[tone]} />
-        : null}
+      foot={
+        card.percentile == null ? null : (
+          <span
+            className={styles.cardPercentile}
+            data-tone={tone}
+            title={card.estimate ? estimateTitle(card) : undefined}
+          >
+            分位 {formatPercentile(card.percentile)}
+            {card.estimate ? '（估算）' : ''}
+          </span>
+        )
+      }
+      spark={
+        card.spark.length > 1 ? (
+          <Sparkline points={card.spark.map(([date, value]) => ({ date, value }))} color={TONE_COLOR[tone]} />
+        ) : null
+      }
       onOpen={onOpen}
     />
   );

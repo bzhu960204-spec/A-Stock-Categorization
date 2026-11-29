@@ -3,6 +3,11 @@ package com.stockcard.controller;
 import com.stockcard.service.EarningsCalendarService;
 import com.stockcard.service.EarningsNoteService;
 import jakarta.annotation.PreDestroy;
+import java.io.IOException;
+import java.io.UncheckedIOException;
+import java.time.Duration;
+import java.time.LocalDate;
+import java.util.Map;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.core.task.TaskRejectedException;
@@ -14,12 +19,6 @@ import org.springframework.scheduling.concurrent.ThreadPoolTaskExecutor;
 import org.springframework.web.bind.annotation.*;
 import org.springframework.web.server.ResponseStatusException;
 import org.springframework.web.servlet.mvc.method.annotation.SseEmitter;
-
-import java.io.IOException;
-import java.io.UncheckedIOException;
-import java.time.Duration;
-import java.time.LocalDate;
-import java.util.Map;
 
 @RestController
 @RequestMapping("/api/earnings-calendar")
@@ -91,7 +90,8 @@ public class EarningsCalendarController {
 
     /** 获取单条财报笔记。 */
     @GetMapping("/notes")
-    public Map<String, String> getNote(@RequestParam String ticker, @RequestParam @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate date) {
+    public Map<String, String> getNote(
+            @RequestParam String ticker, @RequestParam @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate date) {
         return Map.of("content", noteService.getContent(ticker, date));
     }
 

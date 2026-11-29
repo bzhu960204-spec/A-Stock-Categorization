@@ -1,10 +1,5 @@
 package com.stockcard.service.common;
 
-import org.slf4j.Logger;
-import org.slf4j.LoggerFactory;
-import org.springframework.http.HttpStatus;
-import org.springframework.web.server.ResponseStatusException;
-
 import java.time.Clock;
 import java.time.Duration;
 import java.time.LocalDate;
@@ -18,6 +13,10 @@ import java.util.UUID;
 import java.util.concurrent.Executor;
 import java.util.concurrent.atomic.AtomicBoolean;
 import java.util.function.Consumer;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
+import org.springframework.http.HttpStatus;
+import org.springframework.web.server.ResponseStatusException;
 
 /**
  * The sync engine both monitors share (C1). It takes a lock (one run at a time, 409 otherwise), gives the run an id (C3), runs
@@ -29,7 +28,11 @@ import java.util.function.Consumer;
  */
 public final class SyncRunner {
 
-    public enum Trigger { MANUAL, SCHEDULED, CATCH_UP }
+    public enum Trigger {
+        MANUAL,
+        SCHEDULED,
+        CATCH_UP
+    }
 
     public static final String INTERRUPTED_MESSAGE = "同步被中断（应用重启或异常退出），未完成";
     static final int MAX_MESSAGE = 1000;
@@ -62,21 +65,50 @@ public final class SyncRunner {
     public record Job(String source, String mode, java.util.function.Function<LocalDate, Range> range, Work work) {}
 
     /** What the worker is doing right now: source {@code sourceIndex}/{@code sourceCount}, step {@code step}/{@code steps} (0 when unknown). */
-    public record Progress(String source, int sourceIndex, int sourceCount, int step, int steps, String label, LocalDateTime startedAt) {}
+    public record Progress(
+            String source,
+            int sourceIndex,
+            int sourceCount,
+            int step,
+            int steps,
+            String label,
+            LocalDateTime startedAt) {}
 
-    public record SourceResult(String source, String mode, String status, int rows, String message, LocalDateTime startedAt,
-                               LocalDateTime finishedAt) {}
+    public record SourceResult(
+            String source,
+            String mode,
+            String status,
+            int rows,
+            String message,
+            LocalDateTime startedAt,
+            LocalDateTime finishedAt) {}
 
     /** The run as /sync/status reports it; {@code counts} maps each status to its number of sources. */
-    public record RunSummary(String runId, String mode, String trigger, LocalDateTime startedAt, LocalDateTime finishedAt,
-                             boolean running, List<SourceResult> sources, Map<String, Integer> counts) {
+    public record RunSummary(
+            String runId,
+            String mode,
+            String trigger,
+            LocalDateTime startedAt,
+            LocalDateTime finishedAt,
+            boolean running,
+            List<SourceResult> sources,
+            Map<String, Integer> counts) {
 
         public List<String> failedSources() {
-            return sources.stream().filter(s -> "FAILED".equals(s.status())).map(SourceResult::source).toList();
+            return sources.stream()
+                    .filter(s -> "FAILED".equals(s.status()))
+                    .map(SourceResult::source)
+                    .toList();
         }
 
-        static RunSummary of(String runId, String mode, String trigger, LocalDateTime startedAt, LocalDateTime finishedAt,
-                             boolean running, List<SourceResult> sources) {
+        static RunSummary of(
+                String runId,
+                String mode,
+                String trigger,
+                LocalDateTime startedAt,
+                LocalDateTime finishedAt,
+                boolean running,
+                List<SourceResult> sources) {
             Map<String, Integer> counts = new LinkedHashMap<>();
             for (SourceResult s : sources) counts.merge(s.status(), 1, Integer::sum);
             return new RunSummary(runId, mode, trigger, startedAt, finishedAt, running, List.copyOf(sources), counts);
@@ -117,8 +149,14 @@ public final class SyncRunner {
     private volatile RunSummary live;
     private volatile RunSummary last;
 
-    public SyncRunner(String name, Executor executor, Clock clock, LogStore store, Duration maxSourceDuration, Duration retryDelay,
-                      Consumer<RunSummary> onFinished) {
+    public SyncRunner(
+            String name,
+            Executor executor,
+            Clock clock,
+            LogStore store,
+            Duration maxSourceDuration,
+            Duration retryDelay,
+            Consumer<RunSummary> onFinished) {
         this.log = LoggerFactory.getLogger(SyncRunner.class.getName() + "." + name);
         this.name = name;
         this.executor = executor;
@@ -203,14 +241,20 @@ public final class SyncRunner {
     private void execute(String runId, String mode, Trigger trigger, List<Job> jobs) {
         LocalDateTime started = live.startedAt();
         List<SourceResult> results = new ArrayList<>();
-        log.info("{} sync {} started: mode={}, trigger={}, sources={}", name, runId, mode, trigger,
+        log.info(
+                "{} sync {} started: mode={}, trigger={}, sources={}",
+                name,
+                runId,
+                mode,
+                trigger,
                 jobs.stream().map(Job::source).toList());
         try {
             for (int i = 0; i < jobs.size(); i++) {
                 runJob(runId, mode, trigger, started, jobs.get(i), i + 1, jobs.size(), results);
             }
         } finally {
-            RunSummary summary = RunSummary.of(runId, mode, trigger.name(), started, LocalDateTime.now(clock), false, results);
+            RunSummary summary =
+                    RunSummary.of(runId, mode, trigger.name(), started, LocalDateTime.now(clock), false, results);
             last = summary;
             live = null;
             current = null;
@@ -219,14 +263,22 @@ public final class SyncRunner {
             try {
                 onFinished.accept(summary);
             } catch (RuntimeException e) {
-                // Listeners run on the sync thread after the lock is released; whatever they do must not turn into a sync failure.
+                // Listeners run on the sync thread after the lock is released; whatever they do must not turn into a
+                // sync failure.
                 log.warn("A {} sync listener failed: {}", name, abbreviate(e.getMessage()));
             }
         }
     }
 
-    private void runJob(String runId, String mode, Trigger trigger, LocalDateTime runStarted, Job job, int index, int total,
-                        List<SourceResult> results) {
+    private void runJob(
+            String runId,
+            String mode,
+            Trigger trigger,
+            LocalDateTime runStarted,
+            Job job,
+            int index,
+            int total,
+            List<SourceResult> results) {
         String source = job.source();
         LocalDateTime started = LocalDateTime.now(clock);
         current = new Progress(source, index, total, 0, 0, null, started);
@@ -259,10 +311,16 @@ public final class SyncRunner {
             } catch (MissingApiKeyException | TimeoutException e) {
                 throw e;
             } catch (Exception e) {
-                // A catch-up run is itself the (backed-off) retry of failing sources; retrying again would only hold the lock longer.
+                // A catch-up run is itself the (backed-off) retry of failing sources; retrying again would only hold
+                // the lock longer.
                 if (trigger == Trigger.CATCH_UP) throw e;
                 firstError = describe(e);
-                log.warn("{} sync of {} failed, retrying once in {}s: {}", name, source, retryDelay.toSeconds(), abbreviate(firstError));
+                log.warn(
+                        "{} sync of {} failed, retrying once in {}s: {}",
+                        name,
+                        source,
+                        retryDelay.toSeconds(),
+                        abbreviate(firstError));
                 sleep(retryDelay);
                 current = new Progress(source, index, total, 0, 0, "重试", started);
                 range = job.range().apply(MarketDates.today(clock));
@@ -273,7 +331,13 @@ public final class SyncRunner {
             rows = outcome.rows();
             message = partial ? String.join("；", outcome.warnings()) : outcome.info();
             if (firstError != null) message = join(message, "首次失败后重试成功：" + firstError);
-            log.info("{} sync of {} {}: {} rows in {}s", name, source, status, rows, Duration.between(started, LocalDateTime.now(clock)).toSeconds());
+            log.info(
+                    "{} sync of {} {}: {} rows in {}s",
+                    name,
+                    source,
+                    status,
+                    rows,
+                    Duration.between(started, LocalDateTime.now(clock)).toSeconds());
         } catch (MissingApiKeyException e) {
             status = "SKIPPED";
             message = e.getMessage();
@@ -284,17 +348,36 @@ public final class SyncRunner {
             if (firstError != null && !firstError.equals(message)) message = join(message, "首次失败：" + firstError);
             log.warn("{} sync of {} failed: {}", name, source, abbreviate(message));
         } catch (Error e) {
-            // OutOfMemoryError and friends: record the failure so the row does not stay RUNNING, then let the error propagate.
+            // OutOfMemoryError and friends: record the failure so the row does not stay RUNNING, then let the error
+            // propagate.
             log.error("{} sync of {} aborted by an error", name, source, e);
-            finish(id, runId, mode, trigger, runStarted, results, row, "FAILED", 0,
+            finish(
+                    id,
+                    runId,
+                    mode,
+                    trigger,
+                    runStarted,
+                    results,
+                    row,
+                    "FAILED",
+                    0,
                     e.getClass().getSimpleName() + (e.getMessage() == null ? "" : ": " + e.getMessage()));
             throw e;
         }
         finish(id, runId, mode, trigger, runStarted, results, row, status, rows, message);
     }
 
-    private void finish(long id, String runId, String mode, Trigger trigger, LocalDateTime runStarted, List<SourceResult> results,
-                        SourceResult row, String status, int rows, String message) {
+    private void finish(
+            long id,
+            String runId,
+            String mode,
+            Trigger trigger,
+            LocalDateTime runStarted,
+            List<SourceResult> results,
+            SourceResult row,
+            String status,
+            int rows,
+            String message) {
         LocalDateTime at = LocalDateTime.now(clock);
         String safe = clean(message);
         store.finish(id, status, rows, safe, at);
@@ -302,7 +385,13 @@ public final class SyncRunner {
         publish(runId, mode, trigger, runStarted, results, null);
     }
 
-    private void publish(String runId, String mode, Trigger trigger, LocalDateTime started, List<SourceResult> done, SourceResult inProgress) {
+    private void publish(
+            String runId,
+            String mode,
+            Trigger trigger,
+            LocalDateTime started,
+            List<SourceResult> done,
+            SourceResult inProgress) {
         List<SourceResult> sources = new ArrayList<>(done);
         if (inProgress != null) sources.add(inProgress);
         live = RunSummary.of(runId, mode, trigger.name(), started, null, true, sources);

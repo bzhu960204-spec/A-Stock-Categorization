@@ -1,14 +1,13 @@
 package com.stockcard.controller;
 
 import com.stockcard.dto.CategoryRequest;
-import jakarta.validation.Valid;
 import com.stockcard.entity.Category;
 import com.stockcard.service.CategoryService;
+import jakarta.validation.Valid;
+import java.util.List;
 import lombok.RequiredArgsConstructor;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
-
-import java.util.List;
 
 @RestController
 @RequestMapping("/api/categories")
@@ -28,8 +27,10 @@ public class CategoryController {
     }
 
     @PutMapping("/{id}")
-    public ResponseEntity<Category> updateCategory(@PathVariable Long id, @Valid @RequestBody CategoryRequest categoryDetails) {
-        return categoryService.update(id, categoryDetails.toEntity())
+    public ResponseEntity<Category> updateCategory(
+            @PathVariable Long id, @Valid @RequestBody CategoryRequest categoryDetails) {
+        return categoryService
+                .update(id, categoryDetails.toEntity())
                 .map(ResponseEntity::ok)
                 .orElseGet(() -> ResponseEntity.notFound().build());
     }

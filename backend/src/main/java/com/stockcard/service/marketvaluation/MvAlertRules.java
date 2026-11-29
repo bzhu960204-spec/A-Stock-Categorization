@@ -34,12 +34,12 @@ final class MvAlertRules {
     /** [from, to) of a thermometer level (see {@link MvStatsService#level}); null for an unknown name. */
     static double[] range(String level) {
         return switch (level) {
-            case "极便宜" -> new double[]{Double.NEGATIVE_INFINITY, 20};
-            case "偏便宜" -> new double[]{20, 40};
-            case "中性" -> new double[]{40, 60};
-            case "偏贵" -> new double[]{60, 80};
-            case "昂贵" -> new double[]{80, 95};
-            case "历史极端" -> new double[]{95, Double.POSITIVE_INFINITY};
+            case "极便宜" -> new double[] {Double.NEGATIVE_INFINITY, 20};
+            case "偏便宜" -> new double[] {20, 40};
+            case "中性" -> new double[] {40, 60};
+            case "偏贵" -> new double[] {60, 80};
+            case "昂贵" -> new double[] {80, 95};
+            case "历史极端" -> new double[] {95, Double.POSITIVE_INFINITY};
             default -> null;
         };
     }
@@ -56,7 +56,9 @@ final class MvAlertRules {
         if (current.equals(confirmed)) return new Step(confirmed, null, null);
         String[] parts = pending == null ? new String[0] : pending.split("\\|", 2);
         if (parts.length == 2 && parts[0].equals(current)) {
-            return LocalDate.parse(parts[1]).isBefore(today) ? new Step(current, null, confirmed) : new Step(confirmed, pending, null);
+            return LocalDate.parse(parts[1]).isBefore(today)
+                    ? new Step(current, null, confirmed)
+                    : new Step(confirmed, pending, null);
         }
         return new Step(confirmed, current + "|" + today, null);
     }

@@ -14,7 +14,7 @@
   gap: 32px;
   width: 100%;
   max-width: 660px;
-  margin: auto 0;   /* center vertically when content fits; scroll from top when it overflows */
+  margin: auto 0; /* center vertically when content fits; scroll from top when it overflows */
   padding: 40px 0;
 }
 /* ── Group ── */
@@ -68,14 +68,20 @@
   cursor: pointer;
   text-align: left;
   color: var(--text-primary);
-  transition: background 0.12s, border-color 0.12s;
+  transition:
+    background 0.12s,
+    border-color 0.12s;
 }
-.navRow:last-child { border-bottom: none; }
+.navRow:last-child {
+  border-bottom: none;
+}
 .navRow:hover {
   background: var(--hover-bg);
   border-color: var(--border-mid);
 }
-.navRow:hover .navArrow { color: var(--accent); }
+.navRow:hover .navArrow {
+  color: var(--accent);
+}
 .navIcon {
   position: relative;
   font-size: 1.1rem;
@@ -138,7 +144,7 @@
   border-top: 2px solid var(--accent);
   border-radius: 2px;
   padding: 14px 18px 16px;
-  box-shadow: 0 16px 40px rgba(0,0,0,0.45);
+  box-shadow: 0 16px 40px rgba(0, 0, 0, 0.45);
   z-index: 300;
   animation: slideUp 0.15s ease;
 }
@@ -179,13 +185,18 @@
   outline: none;
   transition: border-color 0.15s;
 }
-.settingsInput:focus { border-color: var(--accent); }
+.settingsInput:focus {
+  border-color: var(--accent);
+}
 .settingsHint {
   font-size: 0.7rem;
   color: var(--text-muted);
   line-height: 1.5;
 }
-.settingsHint a { color: var(--accent); text-decoration: underline; }
+.settingsHint a {
+  color: var(--accent);
+  text-decoration: underline;
+}
 .settingsOk {
   font-size: 0.75rem;
   color: var(--success, #4ade80);
@@ -196,6 +207,12 @@
   color: var(--danger, #ef4444);
 }
 @keyframes slideUp {
-  from { opacity: 0; transform: translateY(10px); }
-  to { opacity: 1; transform: translateY(0); }
+  from {
+    opacity: 0;
+    transform: translateY(10px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
 }

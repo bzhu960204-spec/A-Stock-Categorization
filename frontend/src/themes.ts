@@ -15,11 +15,11 @@ export const THEMES: ThemeOption[] = [
 
 export const DEFAULT_THEME = 'light';
 
-const VALID_THEMES = new Set(THEMES.map((t) => t.id));
+const VALID_THEMES = new Set(THEMES.map(t => t.id));
 
 /** Whether a theme id uses a dark base (falls back to light for unknown ids). */
 export function isDarkTheme(id: string): boolean {
-  return THEMES.find((t) => t.id === id)?.group === 'dark';
+  return THEMES.find(t => t.id === id)?.group === 'dark';
 }
 
 /** Resolve the initial theme id, migrating the legacy boolean `darkMode` flag. */

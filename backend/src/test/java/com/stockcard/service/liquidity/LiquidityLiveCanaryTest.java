@@ -1,17 +1,16 @@
 package com.stockcard.service.liquidity;
 
-import tools.jackson.databind.ObjectMapper;
+import static org.assertj.core.api.Assertions.assertThat;
+
 import com.stockcard.service.common.SeriesPoint;
+import java.time.LocalDate;
+import java.util.List;
+import java.util.Map;
 import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
 import org.springframework.http.client.SimpleClientHttpRequestFactory;
 import org.springframework.web.client.RestClient;
-
-import java.time.LocalDate;
-import java.util.List;
-import java.util.Map;
-
-import static org.assertj.core.api.Assertions.assertThat;
+import tools.jackson.databind.ObjectMapper;
 
 /**
  * Canary against the real NY Fed and Treasury APIs: catches a changed response format before the scheduled sync silently stores
@@ -38,7 +37,9 @@ class LiquidityLiveCanaryTest {
             assertThat(out.get(code)).as(code).isNotEmpty();
         }
         assertThat(out.get("SOFR")).allSatisfy(p -> assertThat(p.value()).isBetween(0.0, 20.0));
-        assertThat(out.get("SOMA_TOTAL")).as("weekly SOMA holdings").isNotEmpty()
+        assertThat(out.get("SOMA_TOTAL"))
+                .as("weekly SOMA holdings")
+                .isNotEmpty()
                 .allSatisfy(p -> assertThat(p.value()).isBetween(1000.0, 20000.0));
     }
 
@@ -46,6 +47,8 @@ class LiquidityLiveCanaryTest {
     void treasuryStillServesTheTga() {
         Map<String, List<SeriesPoint>> out = new TreasuryClient(http()).fetch(FROM, TO);
 
-        assertThat(out.get("TGA")).isNotEmpty().allSatisfy(p -> assertThat(p.value()).isBetween(0.0, 3000.0));
+        assertThat(out.get("TGA"))
+                .isNotEmpty()
+                .allSatisfy(p -> assertThat(p.value()).isBetween(0.0, 3000.0));
     }
 }

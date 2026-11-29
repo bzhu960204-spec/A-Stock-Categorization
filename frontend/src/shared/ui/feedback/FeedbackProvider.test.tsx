@@ -17,7 +17,16 @@ function Capture({ onReady }: { onReady: (c: ConfirmFn, t: ToastApi) => void }) 
 }
 
 function setup() {
-  render(<FeedbackProvider><Capture onReady={(c, t) => { confirmFn = c; toastApi = t; }} /></FeedbackProvider>);
+  render(
+    <FeedbackProvider>
+      <Capture
+        onReady={(c, t) => {
+          confirmFn = c;
+          toastApi = t;
+        }}
+      />
+    </FeedbackProvider>,
+  );
 }
 
 afterEach(() => {
@@ -29,7 +38,9 @@ describe('confirm', () => {
   it('resolves true when the confirm button is clicked', async () => {
     setup();
     let result: Promise<boolean>;
-    act(() => { result = confirmFn({ message: '删除？', confirmText: '删除', danger: true }); });
+    act(() => {
+      result = confirmFn({ message: '删除？', confirmText: '删除', danger: true });
+    });
     expect(screen.getByRole('alertdialog').textContent).toContain('删除？');
     fireEvent.click(screen.getByRole('button', { name: '删除' }));
     await expect(result!).resolves.toBe(true);
@@ -41,7 +52,9 @@ describe('confirm', () => {
     const outer = vi.fn();
     window.addEventListener('keydown', outer);
     let result: Promise<boolean>;
-    act(() => { result = confirmFn('放弃修改？'); });
+    act(() => {
+      result = confirmFn('放弃修改？');
+    });
     fireEvent.keyDown(window, { key: 'Escape' });
     await expect(result!).resolves.toBe(false);
     expect(outer).not.toHaveBeenCalled();
@@ -51,8 +64,12 @@ describe('confirm', () => {
   it('cancels the previous dialog when a new one is requested', async () => {
     setup();
     let first: Promise<boolean>;
-    act(() => { first = confirmFn('first'); });
-    act(() => { void confirmFn('second'); });
+    act(() => {
+      first = confirmFn('first');
+    });
+    act(() => {
+      void confirmFn('second');
+    });
     await expect(first!).resolves.toBe(false);
     expect(screen.getByRole('alertdialog').textContent).toContain('second');
   });
@@ -64,7 +81,9 @@ describe('toast', () => {
     setup();
     act(() => toastApi.success('已保存'));
     expect(screen.getByRole('status').textContent).toBe('已保存');
-    act(() => { vi.advanceTimersByTime(3100); });
+    act(() => {
+      vi.advanceTimersByTime(3100);
+    });
     expect(screen.queryByRole('status')).toBeNull();
   });
 

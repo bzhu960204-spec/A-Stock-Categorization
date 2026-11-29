@@ -15,7 +15,15 @@ interface NewStockCategoryPickerModalProps {
 }
 
 export function NewStockCategoryPickerModal({
-  open, categories, selectedIds, setSelectedIds, search, onSearchChange, onClear, onConfirm, onOverlayClose,
+  open,
+  categories,
+  selectedIds,
+  setSelectedIds,
+  search,
+  onSearchChange,
+  onClear,
+  onConfirm,
+  onOverlayClose,
 }: NewStockCategoryPickerModalProps) {
   if (!open) return null;
   return (
@@ -23,9 +31,7 @@ export function NewStockCategoryPickerModal({
       <div className={`glass-modal ${styles.assignModal}`} onClick={e => e.stopPropagation()}>
         <div className={styles.assignModalHeader}>
           <h2>选择分类</h2>
-          {selectedIds.size > 0 && (
-            <span className={styles.assignModalStock}>已选 {selectedIds.size} 个</span>
-          )}
+          {selectedIds.size > 0 && <span className={styles.assignModalStock}>已选 {selectedIds.size} 个</span>}
         </div>
         {categories.length > 5 && (
           <div className={styles.assignSearchBox}>
@@ -41,10 +47,11 @@ export function NewStockCategoryPickerModal({
         )}
         <div className={styles.assignTagCloud}>
           {categories
-            .filter(cat =>
-              !search ||
-              cat.name.toLowerCase().includes(search.toLowerCase()) ||
-              (cat.description || '').toLowerCase().includes(search.toLowerCase())
+            .filter(
+              cat =>
+                !search ||
+                cat.name.toLowerCase().includes(search.toLowerCase()) ||
+                (cat.description || '').toLowerCase().includes(search.toLowerCase()),
             )
             .map(cat => {
               const selected = selectedIds.has(cat.id);
@@ -54,11 +61,14 @@ export function NewStockCategoryPickerModal({
                   className={`${styles.assignTag} ${selected ? 'selected' : ''}`}
                   style={{ '--cat-color': cat.color || '#6366f1' } as CSSProperties}
                   title={cat.description || ''}
-                  onClick={() => setSelectedIds(prev => {
-                    const next = new Set(prev);
-                    if (next.has(cat.id)) next.delete(cat.id); else next.add(cat.id);
-                    return next;
-                  })}
+                  onClick={() =>
+                    setSelectedIds(prev => {
+                      const next = new Set(prev);
+                      if (next.has(cat.id)) next.delete(cat.id);
+                      else next.add(cat.id);
+                      return next;
+                    })
+                  }
                 >
                   <span className={styles.assignTagDot} />
                   <span>{cat.name}</span>
@@ -68,8 +78,12 @@ export function NewStockCategoryPickerModal({
             })}
         </div>
         <div className="modal-actions">
-          <button className="cancel-btn" onClick={onClear}>清空</button>
-          <button className="confirm-btn" onClick={onConfirm}>确定</button>
+          <button className="cancel-btn" onClick={onClear}>
+            清空
+          </button>
+          <button className="confirm-btn" onClick={onConfirm}>
+            确定
+          </button>
         </div>
       </div>
     </div>
@@ -93,13 +107,25 @@ interface CategoryFilterModalProps {
 }
 
 export function CategoryFilterModal({
-  open, categories, categoryCounts, selectedCategoryIds, filterMode, searchQuery,
-  onSearchChange, onFilterModeChange, onToggleCategory, onClearSelected, onEditCategory, onDeleteCategory, onClose,
+  open,
+  categories,
+  categoryCounts,
+  selectedCategoryIds,
+  filterMode,
+  searchQuery,
+  onSearchChange,
+  onFilterModeChange,
+  onToggleCategory,
+  onClearSelected,
+  onEditCategory,
+  onDeleteCategory,
+  onClose,
 }: CategoryFilterModalProps) {
   if (!open) return null;
-  const matches = categories.filter(cat =>
-    cat.name.toLowerCase().includes(searchQuery.toLowerCase()) ||
-    (cat.description || '').toLowerCase().includes(searchQuery.toLowerCase())
+  const matches = categories.filter(
+    cat =>
+      cat.name.toLowerCase().includes(searchQuery.toLowerCase()) ||
+      (cat.description || '').toLowerCase().includes(searchQuery.toLowerCase()),
   );
   return (
     <div className="modal-overlay" onClick={onClose}>
@@ -111,14 +137,20 @@ export function CategoryFilterModal({
               className={`${styles.modeBtn} ${filterMode === 'union' ? 'active' : ''}`}
               onClick={() => onFilterModeChange('union')}
               title="包含任意一个选中的分类"
-            >任一</button>
+            >
+              任一
+            </button>
             <button
               className={`${styles.modeBtn} ${filterMode === 'intersection' ? 'active' : ''}`}
               onClick={() => onFilterModeChange('intersection')}
               title="同时包含所有选中的分类"
-            >全部</button>
+            >
+              全部
+            </button>
           </div>
-          <button className={styles.catFilterModalClose} onClick={onClose}>✕</button>
+          <button className={styles.catFilterModalClose} onClick={onClose}>
+            ✕
+          </button>
         </div>
         <div className={styles.catFilterModalSearch}>
           <input
@@ -130,7 +162,9 @@ export function CategoryFilterModal({
             autoFocus
           />
           {searchQuery && (
-            <button className={styles.catFilterSearchClear} onClick={() => onSearchChange('')}>✕</button>
+            <button className={styles.catFilterSearchClear} onClick={() => onSearchChange('')}>
+              ✕
+            </button>
           )}
         </div>
         <div className={styles.catFilterModalList}>
@@ -154,30 +188,41 @@ export function CategoryFilterModal({
                     className={`${styles.catRowActionBtn} edit`}
                     onClick={() => onEditCategory(cat)}
                     title="编辑分类"
-                  >✎</button>
+                  >
+                    ✎
+                  </button>
                   <button
                     className={`${styles.catRowActionBtn} delete`}
                     onClick={() => onDeleteCategory(cat)}
                     title="删除分类"
-                  >🗑</button>
+                  >
+                    🗑
+                  </button>
                 </div>
               </div>
             );
           })}
           {matches.length === 0 && (
-            <p className={styles.emptyHint} style={{ padding: '16px' }}>无匹配分类</p>
+            <p className={styles.emptyHint} style={{ padding: '16px' }}>
+              无匹配分类
+            </p>
           )}
         </div>
         <div className={styles.catFilterModalFooter}>
-          {selectedCategoryIds.size > 0
-            ? <span className={styles.filterActiveLabel}>已选 {selectedCategoryIds.size} 个</span>
-            : <span className={styles.filterActiveLabel}>共 {categories.length} 个分类</span>
-          }
+          {selectedCategoryIds.size > 0 ? (
+            <span className={styles.filterActiveLabel}>已选 {selectedCategoryIds.size} 个</span>
+          ) : (
+            <span className={styles.filterActiveLabel}>共 {categories.length} 个分类</span>
+          )}
           <div style={{ display: 'flex', gap: 8 }}>
             {selectedCategoryIds.size > 0 && (
-              <button className={styles.clearFilterBtn} onClick={onClearSelected}>清除</button>
+              <button className={styles.clearFilterBtn} onClick={onClearSelected}>
+                清除
+              </button>
             )}
-            <button className="confirm-btn" onClick={onClose}>完成</button>
+            <button className="confirm-btn" onClick={onClose}>
+              完成
+            </button>
           </div>
         </div>
       </div>

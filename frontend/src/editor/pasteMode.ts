@@ -4,7 +4,11 @@ import { useSyncExternalStore } from 'react';
 export type PasteMode = 'auto' | 'rich' | 'markdown';
 
 export const PASTE_MODES: { value: PasteMode; label: string; title: string }[] = [
-  { value: 'auto', label: '自动', title: '自动：含代码块按 Markdown 解析，否则保留粘贴的格式；粘贴后可一键换另一种方式重新解析' },
+  {
+    value: 'auto',
+    label: '自动',
+    title: '自动：含代码块按 Markdown 解析，否则保留粘贴的格式；粘贴后可一键换另一种方式重新解析',
+  },
   { value: 'rich', label: '富文本', title: '富文本：原样保留粘贴的格式（HTML）' },
   { value: 'markdown', label: 'Markdown', title: 'Markdown：把纯文本按 Markdown 解析成干净的格式' },
 ];

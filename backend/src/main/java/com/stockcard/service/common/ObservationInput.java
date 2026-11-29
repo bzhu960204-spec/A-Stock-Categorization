@@ -1,11 +1,10 @@
 package com.stockcard.service.common;
 
-import tools.jackson.databind.JsonNode;
-
 import java.time.LocalDate;
 import java.time.format.DateTimeParseException;
 import java.util.ArrayList;
 import java.util.List;
+import tools.jackson.databind.JsonNode;
 
 /**
  * Validates hand-entered observations (V-B6): {@code {"date": "2026-11-20", "value": 14.9}} or an array of such objects, at most
@@ -20,7 +19,8 @@ public final class ObservationInput {
 
     public static List<SeriesPoint> parse(JsonNode body, LocalDate today) {
         if (body == null || body.isNull()) throw new IllegalArgumentException("请求体不能为空");
-        if (body.isArray() && body.size() > MAX_POINTS) throw new IllegalArgumentException("一次最多提交 " + MAX_POINTS + " 条观测值");
+        if (body.isArray() && body.size() > MAX_POINTS)
+            throw new IllegalArgumentException("一次最多提交 " + MAX_POINTS + " 条观测值");
         List<SeriesPoint> points = new ArrayList<>();
         if (body.isArray()) {
             for (JsonNode n : body) points.add(toPoint(n, today));
@@ -34,7 +34,8 @@ public final class ObservationInput {
         JsonNode date = n.get("date");
         JsonNode value = n.get("value");
         if (date == null || !date.isString()) throw new IllegalArgumentException("date 必须是 YYYY-MM-DD");
-        if (value == null || !value.isNumber() || !Double.isFinite(value.doubleValue())) throw new IllegalArgumentException("value 必须是数字");
+        if (value == null || !value.isNumber() || !Double.isFinite(value.doubleValue()))
+            throw new IllegalArgumentException("value 必须是数字");
         LocalDate d;
         try {
             d = LocalDate.parse(date.asString());

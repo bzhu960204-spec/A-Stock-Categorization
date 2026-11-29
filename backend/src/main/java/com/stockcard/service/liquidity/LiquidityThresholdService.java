@@ -4,9 +4,6 @@ import com.stockcard.entity.LiquidityThreshold;
 import com.stockcard.repository.LiquidityManualSeriesRepository;
 import com.stockcard.repository.LiquidityThresholdRepository;
 import com.stockcard.service.liquidity.ThresholdRule.Direction;
-import org.springframework.stereotype.Service;
-import org.springframework.transaction.annotation.Transactional;
-
 import java.util.Collections;
 import java.util.LinkedHashMap;
 import java.util.LinkedHashSet;
@@ -14,12 +11,15 @@ import java.util.List;
 import java.util.Map;
 import java.util.Optional;
 import java.util.Set;
+import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
 
 /** Thresholds: a row in the DB wins, otherwise the in-code default applies; "reset" simply deletes the row (design §3.4). */
 @Service
 public class LiquidityThresholdService {
 
-    public record ThresholdView(String code, String name, String unit, ThresholdRule rule, boolean customized, ThresholdRule defaults) {}
+    public record ThresholdView(
+            String code, String name, String unit, ThresholdRule rule, boolean customized, ThresholdRule defaults) {}
 
     static final Map<String, ThresholdRule> DEFAULTS = defaults();
 
@@ -37,7 +37,8 @@ public class LiquidityThresholdService {
         add(m, "LIQ_RATIO", Direction.LOWER_IS_WORSE, 12.5, 11);
         add(m, "SRF_AMT", Direction.HIGHER_IS_WORSE, 1, 25);
         add(m, "ONRRP_AMT", Direction.LOWER_IS_WORSE, 100, 20);
-        // QE radar (qe-radar design §3.5): "red / yellow" = strong / weak easing signal, empirical values, editable in settings.
+        // QE radar (qe-radar design §3.5): "red / yellow" = strong / weak easing signal, empirical values, editable in
+        // settings.
         add(m, "STLFSI4", Direction.HIGHER_IS_WORSE, 0, 1.5);
         add(m, "NFCI", Direction.HIGHER_IS_WORSE, -0.3, 0);
         add(m, "VIX", Direction.HIGHER_IS_WORSE, 25, 35);
@@ -69,7 +70,9 @@ public class LiquidityThresholdService {
     }
 
     public Optional<ThresholdRule> find(String code) {
-        return repo.findById(code).map(LiquidityThresholdService::toRule).or(() -> Optional.ofNullable(DEFAULTS.get(code)));
+        return repo.findById(code)
+                .map(LiquidityThresholdService::toRule)
+                .or(() -> Optional.ofNullable(DEFAULTS.get(code)));
     }
 
     /** Effective rules for every indicator that has one. */
@@ -83,11 +86,14 @@ public class LiquidityThresholdService {
         Set<String> codes = new LinkedHashSet<>(DEFAULTS.keySet());
         repo.findAll().forEach(t -> codes.add(t.getSeriesCode()));
         Map<String, ThresholdRule> effective = effectiveRules();
-        return codes.stream().map(code -> {
-            String[] meta = describe(code);
-            boolean customized = repo.existsById(code);
-            return new ThresholdView(code, meta[0], meta[1], effective.get(code), customized, DEFAULTS.get(code));
-        }).toList();
+        return codes.stream()
+                .map(code -> {
+                    String[] meta = describe(code);
+                    boolean customized = repo.existsById(code);
+                    return new ThresholdView(
+                            code, meta[0], meta[1], effective.get(code), customized, DEFAULTS.get(code));
+                })
+                .toList();
     }
 
     @Transactional
@@ -97,9 +103,8 @@ public class LiquidityThresholdService {
         if (!Double.isFinite(yellow) || !Double.isFinite(red)) throw new IllegalArgumentException("阈值必须是有效数字");
         ThresholdRule rule = new ThresholdRule(code, direction, yellow, red, enabled);
         if (!rule.isConsistent()) {
-            throw new IllegalArgumentException(direction == Direction.HIGHER_IS_WORSE
-                    ? "越高越差：黄色阈值必须不大于红色阈值"
-                    : "越低越差：黄色阈值必须不小于红色阈值");
+            throw new IllegalArgumentException(
+                    direction == Direction.HIGHER_IS_WORSE ? "越高越差：黄色阈值必须不大于红色阈值" : "越低越差：黄色阈值必须不小于红色阈值");
         }
         LiquidityThreshold row = repo.findById(code).orElseGet(LiquidityThreshold::new);
         row.setSeriesCode(code);
@@ -123,12 +128,13 @@ public class LiquidityThresholdService {
     /** {name, unit} for display. */
     private String[] describe(String code) {
         return LiquiditySeries.find(code)
-                .map(s -> new String[]{s.label(), s.unit()})
-                .or(() -> manualRepo.findById(code).map(m -> new String[]{m.getName(), m.getUnit()}))
-                .orElse(new String[]{code, ""});
+                .map(s -> new String[] {s.label(), s.unit()})
+                .or(() -> manualRepo.findById(code).map(m -> new String[] {m.getName(), m.getUnit()}))
+                .orElse(new String[] {code, ""});
     }
 
     private static ThresholdRule toRule(LiquidityThreshold t) {
-        return new ThresholdRule(t.getSeriesCode(), Direction.valueOf(t.getDirection()), t.getYellow(), t.getRed(), t.isEnabled());
+        return new ThresholdRule(
+                t.getSeriesCode(), Direction.valueOf(t.getDirection()), t.getYellow(), t.getRed(), t.isEnabled());
     }
 }

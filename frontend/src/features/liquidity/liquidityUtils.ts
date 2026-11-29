@@ -38,8 +38,12 @@ export function evaluateStatus(
 
 export type RangePreset = '1M' | '3M' | '6M' | '1Y' | '3Y' | 'ALL';
 export const RANGE_PRESETS: { id: RangePreset; label: string }[] = [
-  { id: '1M', label: '1M' }, { id: '3M', label: '3M' }, { id: '6M', label: '6M' },
-  { id: '1Y', label: '1Y' }, { id: '3Y', label: '3Y' }, { id: 'ALL', label: '全部' },
+  { id: '1M', label: '1M' },
+  { id: '3M', label: '3M' },
+  { id: '6M', label: '6M' },
+  { id: '1Y', label: '1Y' },
+  { id: '3Y', label: '3Y' },
+  { id: 'ALL', label: '全部' },
 ];
 export const HISTORY_START = '2018-04-01';
 
@@ -65,12 +69,18 @@ export function trendRangeParam(range: TrendRange): string | null {
 /** Start date of a preset range ending at {@code today}; "ALL" starts at the history start. */
 export function rangeStart(preset: RangePreset, today: string): string {
   switch (preset) {
-    case '1M': return subtractMonths(today, 1);
-    case '3M': return subtractMonths(today, 3);
-    case '6M': return subtractMonths(today, 6);
-    case '1Y': return subtractMonths(today, 12);
-    case '3Y': return subtractMonths(today, 36);
-    case 'ALL': return HISTORY_START;
+    case '1M':
+      return subtractMonths(today, 1);
+    case '3M':
+      return subtractMonths(today, 3);
+    case '6M':
+      return subtractMonths(today, 6);
+    case '1Y':
+      return subtractMonths(today, 12);
+    case '3Y':
+      return subtractMonths(today, 36);
+    case 'ALL':
+      return HISTORY_START;
   }
 }
 
@@ -99,7 +109,10 @@ export const OVERALL_CODES = ['SOFR_IORB', 'TGCR_IORB', 'SOFR99_IORB', 'LIQ_RATI
 // ---------- custom chart panel ----------
 
 const LIQ_SOURCE_NAMES: Record<string, string> = {
-  NYFED: '纽约联储', TREASURY: '财政部', FRED: 'FRED', FEDTEXT: '联储文本',
+  NYFED: '纽约联储',
+  TREASURY: '财政部',
+  FRED: 'FRED',
+  FEDTEXT: '联储文本',
 };
 export const liqSourceName = (source: string) => LIQ_SOURCE_NAMES[source] ?? source;
 
@@ -119,14 +132,18 @@ export function buildWeeklyMarkdown(report: LiquidityWeeklyReport, commentary: s
   const lines: string[] = [];
   lines.push(`# 美元环流周报 ${report.weekStart} ~ ${report.weekEnd}`);
   lines.push('');
-  lines.push(`> 综合状态：${STATUS_EMOJI[report.overallStatus]} ${STATUS_LABEL[report.overallStatus]} ｜ 数据截至 ${report.dataAsOf ?? '—'}`);
+  lines.push(
+    `> 综合状态：${STATUS_EMOJI[report.overallStatus]} ${STATUS_LABEL[report.overallStatus]} ｜ 数据截至 ${report.dataAsOf ?? '—'}`,
+  );
   lines.push('');
   lines.push('| 指标 | 本周 | 上周 | 变化 | 状态 |');
   lines.push('|---|---|---|---|---|');
   for (const r of report.rows) {
     const label = r.note ? `${r.label}（${r.note}）` : r.label;
     const status = r.status === 'NONE' ? '' : STATUS_EMOJI[r.status];
-    lines.push(`| ${mdCell(label)} | ${formatValue(r.current, r.unit)} | ${formatValue(r.previous, r.unit)} | ${formatChange(r.change, r.unit)} | ${status} |`);
+    lines.push(
+      `| ${mdCell(label)} | ${formatValue(r.current, r.unit)} | ${formatValue(r.previous, r.unit)} | ${formatChange(r.change, r.unit)} | ${status} |`,
+    );
   }
   lines.push('');
   lines.push('## 观察要点');
@@ -134,7 +151,8 @@ export function buildWeeklyMarkdown(report: LiquidityWeeklyReport, commentary: s
   if (report.radar && report.radar.history.length > 0) {
     lines.push('');
     lines.push('## 放水阶段（近一年）');
-    for (const p of stageStrip(report.radar.history, report.radar.asOf)) lines.push(`- ${p.from} ~ ${p.to}：${stageLabel(p.level)}`);
+    for (const p of stageStrip(report.radar.history, report.radar.asOf))
+      lines.push(`- ${p.from} ~ ${p.to}：${stageLabel(p.level)}`);
   }
   const note = commentary?.trim();
   if (note) {
@@ -144,4 +162,3 @@ export function buildWeeklyMarkdown(report: LiquidityWeeklyReport, commentary: s
   }
   return `${lines.join('\n')}\n`;
 }
-

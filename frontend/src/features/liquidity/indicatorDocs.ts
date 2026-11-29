@@ -14,8 +14,9 @@ interface Doc {
   higherIsWorse?: boolean;
 }
 
-const NY_FED_RATE_LAG = 'SOFR / TGCR / EFFR 在次一工作日 8:00（纽约时间）发布，所以卡片日期通常比纽约联储源晚 1~2 个工作日'
-  + '（源日期取自当天就公布的逆回购、SRF 操作数据），并非 IORB 滞后。';
+const NY_FED_RATE_LAG =
+  'SOFR / TGCR / EFFR 在次一工作日 8:00（纽约时间）发布，所以卡片日期通常比纽约联储源晚 1~2 个工作日' +
+  '（源日期取自当天就公布的逆回购、SRF 操作数据），并非 IORB 滞后。';
 
 const DOCS: Record<string, Doc> = {
   SOFR_IORB: {
@@ -162,8 +163,9 @@ export function liquidityHigherIsWorse(card: Pick<LiquidityCard, 'code' | 'rule'
 
 export function liquidityInfo(card: LiquidityCard): InfoContent {
   const doc = DOCS[card.code];
-  const direction = [doc?.direction, card.rule ? ruleText(card.rule, card.unit) : null].filter(Boolean).join(' ')
-    || '未设阈值，仅观察。';
+  const direction =
+    [doc?.direction, card.rule ? ruleText(card.rule, card.unit) : null].filter(Boolean).join(' ') ||
+    '未设阈值，仅观察。';
   const details: string[] = [];
   if (card.sources.length > 0) details.push(`数据源：${card.sources.map(liqSourceName).join(' + ')}`);
   if (card.frequency) details.push(`频率：${FREQUENCY_TEXT[card.frequency] ?? card.frequency}`);

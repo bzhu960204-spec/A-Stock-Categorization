@@ -1,8 +1,14 @@
 import { useMemo, useRef, useState } from 'react';
 import type { ValuationSnapshot } from '../../api';
 import {
-  applyFilterRules, nextSort, searchSnapshots, sortSnapshots,
-  type FilterLogic, type FilterRule, type SortDir, type SortKey,
+  applyFilterRules,
+  nextSort,
+  searchSnapshots,
+  sortSnapshots,
+  type FilterLogic,
+  type FilterRule,
+  type SortDir,
+  type SortKey,
 } from './valuationUtils';
 
 /** Search, rule filters and column sort of the snapshot list (kept in the module so they survive tab switches). */

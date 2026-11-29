@@ -12,8 +12,12 @@ export function WeeklyRadarStrip({ radar }: { radar: LiquidityWeeklyRadar }) {
     <section className={styles.weekRadar} aria-label="放水雷达">
       <div className={styles.weekRadarHead}>
         <strong>放水雷达</strong>
-        <span style={{ '--stage-color': stageCssColor(radar.level) } as CSSProperties} className={styles.weekRadarStage}>
-          {stageLabel(radar.level, radar.name)}{since}
+        <span
+          style={{ '--stage-color': stageCssColor(radar.level) } as CSSProperties}
+          className={styles.weekRadarStage}
+        >
+          {stageLabel(radar.level, radar.name)}
+          {since}
         </span>
         <span>升级可能性 {LIKELIHOOD_LABEL[radar.likelihood]}</span>
         {radar.groups.length > 0 && (
@@ -24,16 +28,26 @@ export function WeeklyRadarStrip({ radar }: { radar: LiquidityWeeklyRadar }) {
       </div>
       {parts.length > 0 && (
         <>
-          <div className={styles.weekRadarStrip} role="img"
-               aria-label={`近一年放水阶段：${parts.map(p => `${p.from} 起 ${stageLabel(p.level)}`).join('，')}`}>
+          <div
+            className={styles.weekRadarStrip}
+            role="img"
+            aria-label={`近一年放水阶段：${parts.map(p => `${p.from} 起 ${stageLabel(p.level)}`).join('，')}`}
+          >
             {parts.map(p => (
-              <div key={p.from} className={styles.weekRadarPart} title={`${p.from} ~ ${p.to}：${stageLabel(p.level)}`}
-                   style={{ width: `${p.pct}%`, '--stage-color': stageCssColor(p.level) } as CSSProperties}>
+              <div
+                key={p.from}
+                className={styles.weekRadarPart}
+                title={`${p.from} ~ ${p.to}：${stageLabel(p.level)}`}
+                style={{ width: `${p.pct}%`, '--stage-color': stageCssColor(p.level) } as CSSProperties}
+              >
                 {p.pct >= 8 ? `L${p.level}` : ''}
               </div>
             ))}
           </div>
-          <div className={styles.weekRadarAxis}><span>{parts[0].from}</span><span>{radar.asOf}</span></div>
+          <div className={styles.weekRadarAxis}>
+            <span>{parts[0].from}</span>
+            <span>{radar.asOf}</span>
+          </div>
         </>
       )}
     </section>

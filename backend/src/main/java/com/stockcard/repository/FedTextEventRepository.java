@@ -1,14 +1,13 @@
 package com.stockcard.repository;
 
 import com.stockcard.entity.FedTextEvent;
+import java.time.LocalDate;
+import java.util.List;
+import java.util.Optional;
 import org.springframework.data.domain.Pageable;
 import org.springframework.data.jpa.repository.JpaRepository;
 import org.springframework.data.jpa.repository.Query;
 import org.springframework.stereotype.Repository;
-
-import java.time.LocalDate;
-import java.util.List;
-import java.util.Optional;
 
 @Repository
 public interface FedTextEventRepository extends JpaRepository<FedTextEvent, Long> {
@@ -16,12 +15,19 @@ public interface FedTextEventRepository extends JpaRepository<FedTextEvent, Long
     /** The columns of a list row; the body is deliberately left out. */
     interface Summary {
         Long getId();
+
         LocalDate getDocDate();
+
         String getTitle();
+
         String getUrl();
+
         String getDocType();
+
         String getCategories();
+
         double getStance();
+
         String getDirectiveChanges();
         /** JSON list of {category, sentence}; small, so the radar can quote the sentence behind its text signal (L-D6). */
         String getHits();

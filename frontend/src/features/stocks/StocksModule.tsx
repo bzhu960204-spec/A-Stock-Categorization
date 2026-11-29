@@ -1,8 +1,11 @@
 import { useEffect, useMemo, useState } from 'react';
 import { MARKET_LABEL } from '../../constants';
 import {
-  AddCategoryModal, EditCategoryModal, DeleteCategoryConfirmModal,
-  AssignCategoriesModal, DeleteStockConfirmModal,
+  AddCategoryModal,
+  EditCategoryModal,
+  DeleteCategoryConfirmModal,
+  AssignCategoriesModal,
+  DeleteStockConfirmModal,
 } from '../../CategoryModals';
 import { BasicInfoModal } from '../../BasicInfoModal';
 import { CategoryFilterModal } from '../../CategoryPickerModals';
@@ -15,9 +18,15 @@ import { FilterSidebar } from '../../FilterSidebar';
 import { AppHeader } from '../../AppHeader';
 import { computeCategoryCounts, filterStocksByMarketAndStar } from '../../stockFilters';
 import {
-  deleteStock, setStockCategories, updateStockResearchValue,
-  archiveStock, unarchiveStock, getErrorMessage,
-  type Stock, type StockSummary, type Category,
+  deleteStock,
+  setStockCategories,
+  updateStockResearchValue,
+  archiveStock,
+  unarchiveStock,
+  getErrorMessage,
+  type Stock,
+  type StockSummary,
+  type Category,
 } from '../../api';
 import { useDebouncedValue } from '../../shared/hooks/useDebouncedValue';
 import { useToast } from '../../shared/ui/feedback/useFeedback';
@@ -89,11 +98,12 @@ export default function StocksModule({ onGoHome, forceArchived }: StocksModulePr
   const categoryManager = useCategoryManager({
     categories,
     onChanged: refreshAll,
-    onDeleted: id => setSelectedCategoryIds(prev => {
-      const next = new Set(prev);
-      next.delete(id);
-      return next;
-    }),
+    onDeleted: id =>
+      setSelectedCategoryIds(prev => {
+        const next = new Set(prev);
+        next.delete(id);
+        return next;
+      }),
   });
 
   const onStockSaved = (updated: Stock) => {
@@ -183,7 +193,10 @@ export default function StocksModule({ onGoHome, forceArchived }: StocksModulePr
           selectedCategoryIds={selectedCategoryIds}
           filterMode={filterMode}
           onFilterModeChange={setFilterMode}
-          onOpenCategoryFilter={() => { setShowCategoryFilterModal(true); setCategorySearchQuery(''); }}
+          onOpenCategoryFilter={() => {
+            setShowCategoryFilterModal(true);
+            setCategorySearchQuery('');
+          }}
           onClearCategories={() => setSelectedCategoryIds(new Set())}
           onAddCategory={add.openAdd}
           starFilter={starFilter}
@@ -201,7 +214,9 @@ export default function StocksModule({ onGoHome, forceArchived }: StocksModulePr
                 onChange={e => setSearchKeyword(e.target.value)}
               />
               {searchKeyword && (
-                <button type="button" className={styles.clearBtn} onClick={() => setSearchKeyword('')}>×</button>
+                <button type="button" className={styles.clearBtn} onClick={() => setSearchKeyword('')}>
+                  ×
+                </button>
               )}
             </div>
             <button
@@ -240,9 +255,16 @@ export default function StocksModule({ onGoHome, forceArchived }: StocksModulePr
           </div>
 
           <div className={styles.stockCount}>
-            {showArchived && <span className={styles.stockCountMarket}>归档区 · </span>}
-            共 {displayedStocks.length} 只
-            {marketFilters.size > 0 && <span className={styles.stockCountMarket}>（{Array.from(marketFilters).map(m => MARKET_LABEL[m] || m).join('+')}）</span>}
+            {showArchived && <span className={styles.stockCountMarket}>归档区 · </span>}共 {displayedStocks.length} 只
+            {marketFilters.size > 0 && (
+              <span className={styles.stockCountMarket}>
+                （
+                {Array.from(marketFilters)
+                  .map(m => MARKET_LABEL[m] || m)
+                  .join('+')}
+                ）
+              </span>
+            )}
           </div>
         </section>
       </main>
@@ -266,8 +288,14 @@ export default function StocksModule({ onGoHome, forceArchived }: StocksModulePr
         onFilterModeChange={setFilterMode}
         onToggleCategory={id => toggleInSet(setSelectedCategoryIds, id)}
         onClearSelected={() => setSelectedCategoryIds(new Set())}
-        onEditCategory={(cat: Category) => { setShowCategoryFilterModal(false); edit.open(cat); }}
-        onDeleteCategory={(cat: Category) => { setShowCategoryFilterModal(false); remove.request(cat); }}
+        onEditCategory={(cat: Category) => {
+          setShowCategoryFilterModal(false);
+          edit.open(cat);
+        }}
+        onDeleteCategory={(cat: Category) => {
+          setShowCategoryFilterModal(false);
+          remove.request(cat);
+        }}
         onClose={() => setShowCategoryFilterModal(false)}
       />
 
@@ -290,7 +318,10 @@ export default function StocksModule({ onGoHome, forceArchived }: StocksModulePr
         setAssignedIds={setAssignedIds}
         assignSearch={assignSearch}
         onSearchChange={setAssignSearch}
-        onClose={() => { setAssignStock(null); setAssignSearch(''); }}
+        onClose={() => {
+          setAssignStock(null);
+          setAssignSearch('');
+        }}
         onSave={handleSaveAssign}
       />
 
@@ -340,11 +371,7 @@ export default function StocksModule({ onGoHome, forceArchived }: StocksModulePr
       />
 
       {documentStock && (
-        <DocumentCenterModal
-          key={documentStock.id}
-          stock={documentStock}
-          onClose={() => setDocumentStock(null)}
-        />
+        <DocumentCenterModal key={documentStock.id} stock={documentStock} onClose={() => setDocumentStock(null)} />
       )}
 
       <TimelineModal

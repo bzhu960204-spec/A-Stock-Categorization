@@ -13,9 +13,21 @@
   font-size: 0.82rem;
   padding: 4px 12px;
 }
-.earningsBeat { background: color-mix(in srgb, #22c55e 18%, transparent); color: #4ade80; border: 1px solid color-mix(in srgb, #22c55e 40%, transparent); }
-.earningsMiss { background: color-mix(in srgb, #ef4444 18%, transparent); color: #f87171; border: 1px solid color-mix(in srgb, #ef4444 40%, transparent); }
-.earningsInline { background: color-mix(in srgb, #f59e0b 18%, transparent); color: #fbbf24; border: 1px solid color-mix(in srgb, #f59e0b 40%, transparent); }
+.earningsBeat {
+  background: color-mix(in srgb, #22c55e 18%, transparent);
+  color: #4ade80;
+  border: 1px solid color-mix(in srgb, #22c55e 40%, transparent);
+}
+.earningsMiss {
+  background: color-mix(in srgb, #ef4444 18%, transparent);
+  color: #f87171;
+  border: 1px solid color-mix(in srgb, #ef4444 40%, transparent);
+}
+.earningsInline {
+  background: color-mix(in srgb, #f59e0b 18%, transparent);
+  color: #fbbf24;
+  border: 1px solid color-mix(in srgb, #f59e0b 40%, transparent);
+}
 /* Earnings card title row */
 .docCardTitleRow {
   display: flex;
@@ -24,7 +36,9 @@
   flex-wrap: wrap;
 }
 /* Earnings read header */
-.earningsReadHeader { margin-bottom: 12px; }
+.earningsReadHeader {
+  margin-bottom: 12px;
+}
 .earningsReadMetaRow {
   display: flex;
   align-items: center;
@@ -58,7 +72,9 @@
   outline: none;
   min-width: 110px;
 }
-.earningsMetaInput:focus { border-color: var(--accent); }
+.earningsMetaInput:focus {
+  border-color: var(--accent);
+}
 .earningsMetaSelect {
   background: var(--bg-raised);
   border: 1px solid var(--border);
@@ -69,7 +85,9 @@
   outline: none;
   cursor: pointer;
 }
-.earningsMetaSelect:focus { border-color: var(--accent); }
+.earningsMetaSelect:focus {
+  border-color: var(--accent);
+}
 :global(.document-modal) {
   width: min(980px, 95vw);
   max-height: min(90vh, 980px);
@@ -119,7 +137,9 @@
   font-size: 0.78rem;
   font-weight: 600;
   cursor: pointer;
-  transition: background 0.15s, border-color 0.15s;
+  transition:
+    background 0.15s,
+    border-color 0.15s;
   white-space: nowrap;
   flex-shrink: 0;
 }
@@ -127,7 +147,10 @@
   background: color-mix(in srgb, var(--accent) 22%, transparent);
   border-color: color-mix(in srgb, var(--accent) 55%, transparent);
 }
-.docNewBtn:disabled { opacity: 0.4; cursor: default; }
+.docNewBtn:disabled {
+  opacity: 0.4;
+  cursor: default;
+}
 /* ── Doc filter bar ─────────────────────────────────────── */
 .docFilterBar {
   display: flex;
@@ -154,7 +177,9 @@
   color: var(--text-primary);
   font-size: 0.78rem;
 }
-.docTitleSearch::placeholder { color: var(--text-muted); }
+.docTitleSearch::placeholder {
+  color: var(--text-muted);
+}
 .docSearchClear {
   width: 22px;
   height: 22px;
@@ -170,7 +195,10 @@
   align-items: center;
   justify-content: center;
 }
-.docSearchClear:hover { background: var(--border-strong, #666); color: var(--text-primary); }
+.docSearchClear:hover {
+  background: var(--border-strong, #666);
+  color: var(--text-primary);
+}
 /* Doc category badge in card / read */
 .docCategoryBadge {
   display: inline-flex;
@@ -211,7 +239,9 @@
   font-size: 0.78rem;
   width: 160px;
 }
-.docComposeCategoryInput::placeholder { color: var(--text-muted); }
+.docComposeCategoryInput::placeholder {
+  color: var(--text-muted);
+}
 .docListScroll {
   flex: 1;
   overflow-y: auto;
@@ -230,9 +260,19 @@
   padding: 48px 0;
   gap: 6px;
 }
-.docEmptyIcon { font-size: 2rem; margin-bottom: 6px; }
-.docEmptyState p { margin: 0; color: var(--text-secondary); font-size: 0.9rem; }
-.docEmptySub { color: var(--text-muted) !important; font-size: 0.78rem !important; }
+.docEmptyIcon {
+  font-size: 2rem;
+  margin-bottom: 6px;
+}
+.docEmptyState p {
+  margin: 0;
+  color: var(--text-secondary);
+  font-size: 0.9rem;
+}
+.docEmptySub {
+  color: var(--text-muted) !important;
+  font-size: 0.78rem !important;
+}
 .docCard {
   display: grid;
   grid-template-columns: 52px 1fr 20px;
@@ -244,7 +284,9 @@
   border-radius: 6px;
   background: var(--panel-bg-2);
   cursor: pointer;
-  transition: border-color 0.15s, background 0.15s;
+  transition:
+    border-color 0.15s,
+    background 0.15s;
 }
 .docCard:hover {
   border-color: color-mix(in srgb, var(--accent) 70%, transparent);
@@ -316,7 +358,9 @@
   font-weight: 600;
   letter-spacing: 0.02em;
 }
-.docBackBtn:hover { color: var(--accent-hover); }
+.docBackBtn:hover {
+  color: var(--accent-hover);
+}
 .docReadActions {
   display: flex;
   gap: 8px;
@@ -358,7 +402,9 @@
   font-family: 'JetBrains Mono', monospace;
   color: var(--text-muted);
 }
-.docReadEdited { color: var(--text-muted); }
+.docReadEdited {
+  color: var(--text-muted);
+}
 .docReadTitle {
   margin: 0 0 20px;
   font-size: 1.3rem;

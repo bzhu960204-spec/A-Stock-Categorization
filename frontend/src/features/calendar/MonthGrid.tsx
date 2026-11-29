@@ -19,7 +19,11 @@ export function MonthGrid({ year, month, eventsByDay, selectedDay, today, onSele
   return (
     <div className={styles.gridWrap}>
       <div className={styles.grid}>
-        {WEEKDAYS.map(d => <div key={d} className={styles.weekday}>{d}</div>)}
+        {WEEKDAYS.map(d => (
+          <div key={d} className={styles.weekday}>
+            {d}
+          </div>
+        ))}
 
         {Array.from({ length: cells }, (_, i) => {
           const day = i - offset + 1;
@@ -37,11 +41,17 @@ export function MonthGrid({ year, month, eventsByDay, selectedDay, today, onSele
               </div>
               <div className={styles.cellEvents}>
                 {dayEvents.slice(0, 2).map(ev => (
-                  <div key={ev.id} className={styles.chip} style={{ borderLeftColor: IMPORTANCE_COLORS[ev.importance ?? 'LOW'] }}>
+                  <div
+                    key={ev.id}
+                    className={styles.chip}
+                    style={{ borderLeftColor: IMPORTANCE_COLORS[ev.importance ?? 'LOW'] }}
+                  >
                     {ev.title}
                   </div>
                 ))}
-                {dayEvents.length > 2 && <div className={`${styles.chip} ${styles.chipMore}`}>+{dayEvents.length - 2}</div>}
+                {dayEvents.length > 2 && (
+                  <div className={`${styles.chip} ${styles.chipMore}`}>+{dayEvents.length - 2}</div>
+                )}
               </div>
             </div>
           );

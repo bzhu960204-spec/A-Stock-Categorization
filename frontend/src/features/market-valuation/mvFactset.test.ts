@@ -14,7 +14,13 @@ describe('needsManualPe', () => {
 
 describe('factsetEta', () => {
   const progress = (step: number): MvSyncProgress => ({
-    source: 'FACTSET', sourceIndex: 1, sourceCount: 1, step, steps: 60, label: null, startedAt: '2026-11-28T10:00:00',
+    source: 'FACTSET',
+    sourceIndex: 1,
+    sourceCount: 1,
+    step,
+    steps: 60,
+    label: null,
+    startedAt: '2026-11-28T10:00:00',
   });
   const at = (seconds: number) => new Date('2026-11-28T10:00:00').getTime() + seconds * 1000;
 

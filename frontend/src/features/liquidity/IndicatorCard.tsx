@@ -29,7 +29,10 @@ function changeTitle(card: LiquidityCard, higherIsWorse: boolean | null): string
     parts.push(`${STATUS_LABEL[card.prevStatus]} → ${STATUS_LABEL[card.status]}`);
   }
   const tone = changeTone(card.change, higherIsWorse);
-  if (tone !== 'neutral') parts.push(card.rule ? (tone === 'worse' ? '朝红灯方向' : '朝绿灯方向') : (tone === 'worse' ? '对流动性不利' : '对流动性有利'));
+  if (tone !== 'neutral')
+    parts.push(
+      card.rule ? (tone === 'worse' ? '朝红灯方向' : '朝绿灯方向') : tone === 'worse' ? '对流动性不利' : '对流动性有利',
+    );
   return parts.join(' · ');
 }
 
@@ -43,20 +46,30 @@ export function IndicatorCard({ card, onOpen }: Props) {
       code={card.code}
       name={card.name}
       accent={ACCENT[status]}
-      badges={<>
-        {card.warning && <span className={styles.cardWarning} title={card.warning} aria-label={card.warning}>⚠</span>}
-        <span className={styles.statusDot} data-status={status} title={`信号：${STATUS_LABEL[status]}`} />
-      </>}
+      badges={
+        <>
+          {card.warning && (
+            <span className={styles.cardWarning} title={card.warning} aria-label={card.warning}>
+              ⚠
+            </span>
+          )}
+          <span className={styles.statusDot} data-status={status} title={`信号：${STATUS_LABEL[status]}`} />
+        </>
+      }
       info={liquidityInfo(card)}
       placeholder={placeholder}
       value={latest ? formatValue(latest.value, card.unit) : undefined}
-      change={change == null ? null : {
-        text: formatChange(change, card.unit),
-        arrow: changeArrow(change),
-        basis: changeBasisText(card.changeBasis),
-        tone: changeTone(change, higherIsWorse),
-        title: changeTitle(card, higherIsWorse),
-      }}
+      change={
+        change == null
+          ? null
+          : {
+              text: formatChange(change, card.unit),
+              arrow: changeArrow(change),
+              basis: changeBasisText(card.changeBasis),
+              tone: changeTone(change, higherIsWorse),
+              title: changeTitle(card, higherIsWorse),
+            }
+      }
       date={latest?.date}
       freshness={card.freshness}
       spark={card.spark.length > 1 ? <Sparkline points={card.spark} color={SPARK_COLOR[status]} /> : null}

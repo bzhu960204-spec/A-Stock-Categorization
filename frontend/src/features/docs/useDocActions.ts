@@ -25,7 +25,12 @@ interface Options<T extends DocItem, C extends DocCategory> {
 
 /** Write operations shared by the document modules; every write keeps the query cache in sync. */
 export function useDocActions<T extends DocItem, C extends DocCategory>({
-  source, categories, modal, filter, setFilter, messages,
+  source,
+  categories,
+  modal,
+  filter,
+  setFilter,
+  messages,
 }: Options<T, C>) {
   const confirm = useConfirm();
   const toast = useToast();
@@ -43,7 +48,8 @@ export function useDocActions<T extends DocItem, C extends DocCategory>({
   };
 
   const deleteCategory = async (cat: C) => {
-    if (!await confirm({ message: messages.confirmDeleteCategory(cat.name), confirmText: '删除', danger: true })) return;
+    if (!(await confirm({ message: messages.confirmDeleteCategory(cat.name), confirmText: '删除', danger: true })))
+      return;
     try {
       await source.deleteCategory(cat.id);
     } catch (err) {
@@ -69,7 +75,7 @@ export function useDocActions<T extends DocItem, C extends DocCategory>({
 
   const remove = async (item: T, e?: MouseEvent) => {
     e?.stopPropagation();
-    if (!await confirm({ message: `确定删除「${item.title}」？`, confirmText: '删除', danger: true })) return;
+    if (!(await confirm({ message: `确定删除「${item.title}」？`, confirmText: '删除', danger: true }))) return;
     try {
       await source.remove(item.id);
     } catch (err) {
@@ -91,20 +97,21 @@ export function useDocActions<T extends DocItem, C extends DocCategory>({
     await cache.refreshItems();
   };
 
-  const save = () => modal.save(async form => {
-    const category = await resolveCategoryId(form.categoryName, categories, source.createCategory);
-    if (category.created) void cache.refreshCategories();
-    const payload = {
-      title: form.title.trim(),
-      content: form.content,
-      categoryId: category.id,
-      subCategory: form.subCategory.trim() || undefined,
-      rating: form.rating,
-    };
-    const saved = modal.item ? await source.update(modal.item.id, payload) : await source.create(payload);
-    await cache.refreshItems();
-    return saved;
-  }, messages.titleRequired);
+  const save = () =>
+    modal.save(async form => {
+      const category = await resolveCategoryId(form.categoryName, categories, source.createCategory);
+      if (category.created) void cache.refreshCategories();
+      const payload = {
+        title: form.title.trim(),
+        content: form.content,
+        categoryId: category.id,
+        subCategory: form.subCategory.trim() || undefined,
+        rating: form.rating,
+      };
+      const saved = modal.item ? await source.update(modal.item.id, payload) : await source.create(payload);
+      await cache.refreshItems();
+      return saved;
+    }, messages.titleRequired);
 
   return { addCategory, updateCategory, deleteCategory, rate, remove, moveToCategory, save };
 }

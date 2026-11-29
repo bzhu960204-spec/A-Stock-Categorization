@@ -33,11 +33,23 @@ interface DocEditModalProps {
 
 /** Shared edit-modal shell wrapping the rich DocEditor for the document modules. */
 export default function DocEditModal({
-  titleValue, onTitleChange, titlePlaceholder,
-  metaFields, rating, onRatingChange,
-  content, onContentChange, editorRef,
-  saveLabel, saving, saveError,
-  onSave, onCancel, onClose, onDelete, bodyExtra,
+  titleValue,
+  onTitleChange,
+  titlePlaceholder,
+  metaFields,
+  rating,
+  onRatingChange,
+  content,
+  onContentChange,
+  editorRef,
+  saveLabel,
+  saving,
+  saveError,
+  onSave,
+  onCancel,
+  onClose,
+  onDelete,
+  bodyExtra,
 }: Readonly<DocEditModalProps>) {
   const [fullscreen, toggleFullscreen] = useFullscreen();
   return (
@@ -74,24 +86,25 @@ export default function DocEditModal({
             {saveError && <span className="doc-save-error">{saveError}</span>}
             <FullscreenToggle fullscreen={fullscreen} onToggle={toggleFullscreen} />
             {onDelete && (
-              <button className="cancel-btn" style={{ color: 'var(--danger)' }}
-                onClick={onDelete} disabled={saving}>删除</button>
+              <button className="cancel-btn" style={{ color: 'var(--danger)' }} onClick={onDelete} disabled={saving}>
+                删除
+              </button>
             )}
-            <button className="cancel-btn" onClick={onCancel} disabled={saving}>取消</button>
+            <button className="cancel-btn" onClick={onCancel} disabled={saving}>
+              取消
+            </button>
             <button className="confirm-btn" onClick={onSave} disabled={saving}>
               {saving ? '保存中…' : saveLabel}
             </button>
-            <button className="icon-btn" onClick={onClose}>✕</button>
+            <button className="icon-btn" onClick={onClose}>
+              ✕
+            </button>
           </div>
         </div>
 
         <div className="rp-modal-body">
           <div className="rp-modal-editor-wrap">
-            <DocEditor
-              ref={editorRef}
-              value={content}
-              onChange={onContentChange}
-            />
+            <DocEditor ref={editorRef} value={content} onChange={onContentChange} />
           </div>
           {bodyExtra}
         </div>

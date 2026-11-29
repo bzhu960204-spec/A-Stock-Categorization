@@ -31,11 +31,18 @@ export interface FinishedRun {
   observed: boolean;
 }
 
-export const INITIAL_SYNC_WATCH: SyncWatchState = { initialized: false, lastFinishedRunId: null, seenRunning: null, mine: [] };
+export const INITIAL_SYNC_WATCH: SyncWatchState = {
+  initialized: false,
+  lastFinishedRunId: null,
+  seenRunning: null,
+  mine: [],
+};
 
 /** Folds one /sync/status answer into the state; {@code finished} is set exactly once per run. */
-export function stepSyncWatch(state: SyncWatchState, run: SyncRunSummary | null | undefined):
-  { state: SyncWatchState; finished?: FinishedRun } {
+export function stepSyncWatch(
+  state: SyncWatchState,
+  run: SyncRunSummary | null | undefined,
+): { state: SyncWatchState; finished?: FinishedRun } {
   if (run === undefined) return { state };
   if (run === null) return { state: { ...state, initialized: true } };
   if (run.running) return { state: { ...state, initialized: true, seenRunning: run.runId } };
@@ -63,7 +70,11 @@ export interface SyncRunMessage {
 }
 
 /** The toast for a finished run: failures first (with the first reason), then partial results and skipped sources. */
-export function describeSyncRun(run: SyncRunSummary, sourceName: (source: string) => string, background = false): SyncRunMessage {
+export function describeSyncRun(
+  run: SyncRunSummary,
+  sourceName: (source: string) => string,
+  background = false,
+): SyncRunMessage {
   const names = (status: string) => run.sources.filter(s => s.status === status).map(s => sourceName(s.source));
   const failed = run.sources.filter(s => s.status === 'FAILED');
   const prefix = background ? '后台同步完成' : '同步完成';
@@ -99,7 +110,11 @@ export function isOrphanedRun(log: { status: string }, running: boolean): boolea
 }
 
 export const SYNC_STATUS_TEXT: Record<SyncRunSource['status'], string> = {
-  RUNNING: '运行中', SUCCESS: '成功', PARTIAL: '部分成功', FAILED: '失败', SKIPPED: '已跳过',
+  RUNNING: '运行中',
+  SUCCESS: '成功',
+  PARTIAL: '部分成功',
+  FAILED: '失败',
+  SKIPPED: '已跳过',
 };
 const TRIGGER_TEXT: Record<string, string> = { MANUAL: '手动', SCHEDULED: '定时', CATCH_UP: '自动补同步' };
 

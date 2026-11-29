@@ -2,11 +2,10 @@ package com.stockcard.service.liquidity;
 
 import com.stockcard.service.common.FredApi;
 import com.stockcard.service.common.SeriesPoint;
-import org.springframework.stereotype.Component;
-
 import java.time.LocalDate;
 import java.util.List;
 import java.util.Map;
+import org.springframework.stereotype.Component;
 
 /** FRED (St. Louis Fed) API: IORB/IOER, reserves, bank and Fed assets, credit spread, stress and policy series (design §4.2). Needs a free key. */
 @Component
@@ -67,7 +66,8 @@ public class FredClient implements LiquiditySourceClient {
             if (start.isAfter(end)) continue;
 
             progress.onStep(i + 1, SPECS.size(), spec.fredId());
-            for (SeriesPoint p : fred.observations(key, spec.fredId(), start, end)) all.put(spec.code(), p.date(), p.value());
+            for (SeriesPoint p : fred.observations(key, spec.fredId(), start, end))
+                all.put(spec.code(), p.date(), p.value());
         }
         return all.build();
     }

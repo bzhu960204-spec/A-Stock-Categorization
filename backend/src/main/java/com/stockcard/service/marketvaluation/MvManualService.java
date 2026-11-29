@@ -6,6 +6,11 @@ import com.stockcard.entity.MvObservationId;
 import com.stockcard.repository.MvManualSeriesRepository;
 import com.stockcard.repository.MvObservationRepository;
 import com.stockcard.service.common.SeriesPoint;
+import java.time.LocalDate;
+import java.time.LocalDateTime;
+import java.util.ArrayList;
+import java.util.List;
+import java.util.regex.Pattern;
 import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.data.domain.PageRequest;
 import org.springframework.http.HttpStatus;
@@ -13,18 +18,22 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.web.server.ResponseStatusException;
 
-import java.time.LocalDate;
-import java.time.LocalDateTime;
-import java.util.ArrayList;
-import java.util.List;
-import java.util.regex.Pattern;
-
 /** User-defined series (buyback yield, NDX ROE ... that have no free feed) and the combined series catalog (design §3.3, §5.7). */
 @Service
 public class MvManualService {
 
-    public record CatalogEntry(String code, String name, String unit, String frequency, String source, String kind, String group,
-                               String direction, int typicalLagDays, boolean estimate, String description) {}
+    public record CatalogEntry(
+            String code,
+            String name,
+            String unit,
+            String frequency,
+            String source,
+            String kind,
+            String group,
+            String direction,
+            int typicalLagDays,
+            boolean estimate,
+            String description) {}
 
     /** The prefix keeps manual codes from ever clashing with a built-in code. */
     private static final int MAX_LATEST = 500;
@@ -35,7 +44,8 @@ public class MvManualService {
     private final MvObservationRepository obsRepo;
     private final ApplicationEventPublisher events;
 
-    public MvManualService(MvManualSeriesRepository seriesRepo, MvObservationRepository obsRepo, ApplicationEventPublisher events) {
+    public MvManualService(
+            MvManualSeriesRepository seriesRepo, MvObservationRepository obsRepo, ApplicationEventPublisher events) {
         this.seriesRepo = seriesRepo;
         this.obsRepo = obsRepo;
         this.events = events;
@@ -44,12 +54,32 @@ public class MvManualService {
     public List<CatalogEntry> catalog() {
         List<CatalogEntry> out = new ArrayList<>();
         for (MvCatalog.Info i : MvCatalog.all()) {
-            out.add(new CatalogEntry(i.code(), i.name(), i.unit(), i.frequency().name(), i.source() == null ? null : i.source().name(),
-                    i.kind().name(), i.group().name(), i.direction().name(), i.typicalLagDays(), i.estimate(), i.description()));
+            out.add(new CatalogEntry(
+                    i.code(),
+                    i.name(),
+                    i.unit(),
+                    i.frequency().name(),
+                    i.source() == null ? null : i.source().name(),
+                    i.kind().name(),
+                    i.group().name(),
+                    i.direction().name(),
+                    i.typicalLagDays(),
+                    i.estimate(),
+                    i.description()));
         }
         for (MvManualSeries m : seriesRepo.findAllByOrderByCodeAsc()) {
-            out.add(new CatalogEntry(m.getCode(), m.getName(), m.getUnit(), MvSeries.Frequency.EVENT.name(), MvSource.MANUAL.name(),
-                    MvSeries.Kind.MANUAL.name(), MvSeries.Group.MANUAL.name(), MvSeries.Direction.NONE.name(), 90, false, m.getDescription()));
+            out.add(new CatalogEntry(
+                    m.getCode(),
+                    m.getName(),
+                    m.getUnit(),
+                    MvSeries.Frequency.EVENT.name(),
+                    MvSource.MANUAL.name(),
+                    MvSeries.Kind.MANUAL.name(),
+                    MvSeries.Group.MANUAL.name(),
+                    MvSeries.Direction.NONE.name(),
+                    90,
+                    false,
+                    m.getDescription()));
         }
         return out;
     }
@@ -60,10 +90,13 @@ public class MvManualService {
      */
     public List<Object[]> latestObservations(String code, int limit) {
         if (limit < 1 || limit > MAX_LATEST) throw new IllegalArgumentException("limit 必须在 1 到 " + MAX_LATEST + " 之间");
-        boolean stored = MvCatalog.find(code).map(i -> i.kind() == MvSeries.Kind.RAW).orElseGet(() -> seriesRepo.existsById(code));
+        boolean stored = MvCatalog.find(code)
+                .map(i -> i.kind() == MvSeries.Kind.RAW)
+                .orElseGet(() -> seriesRepo.existsById(code));
         if (!stored) throw new IllegalArgumentException("只支持原始序列或手动序列: " + code);
         return obsRepo.findBySeriesCodeOrderByObsDateDesc(code, PageRequest.of(0, limit)).stream()
-                .map(o -> new Object[]{o.getObsDate().toString(), o.getObsValue()}).toList();
+                .map(o -> new Object[] {o.getObsDate().toString(), o.getObsValue()})
+                .toList();
     }
 
     public List<MvManualSeries> list() {
@@ -76,10 +109,14 @@ public class MvManualService {
         if (!CODE.matcher(normalized).matches()) {
             throw new IllegalArgumentException("code 必须以 M_ 开头，只能包含大写字母、数字和下划线（最长 46 位）");
         }
-        if (name == null || name.isBlank() || name.trim().length() > 100) throw new IllegalArgumentException("name 不能为空且不超过 100 字");
-        if (unit == null || unit.isBlank() || unit.trim().length() > 20) throw new IllegalArgumentException("unit 不能为空且不超过 20 字");
-        if (description != null && description.length() > 500) throw new IllegalArgumentException("description 不能超过 500 字");
-        if (seriesRepo.existsById(normalized)) throw new ResponseStatusException(HttpStatus.CONFLICT, "序列已存在: " + normalized);
+        if (name == null || name.isBlank() || name.trim().length() > 100)
+            throw new IllegalArgumentException("name 不能为空且不超过 100 字");
+        if (unit == null || unit.isBlank() || unit.trim().length() > 20)
+            throw new IllegalArgumentException("unit 不能为空且不超过 20 字");
+        if (description != null && description.length() > 500)
+            throw new IllegalArgumentException("description 不能超过 500 字");
+        if (seriesRepo.existsById(normalized))
+            throw new ResponseStatusException(HttpStatus.CONFLICT, "序列已存在: " + normalized);
 
         MvManualSeries series = new MvManualSeries();
         series.setCode(normalized);
@@ -94,7 +131,8 @@ public class MvManualService {
     /** Pins / unpins the series to the overview (V-U5). */
     @Transactional
     public MvManualSeries setPinned(String code, boolean pinned) {
-        MvManualSeries series = seriesRepo.findById(code)
+        MvManualSeries series = seriesRepo
+                .findById(code)
                 .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "手动序列不存在: " + code));
         series.setPinned(pinned);
         MvManualSeries saved = seriesRepo.save(series);

@@ -82,21 +82,33 @@ export function ValuationImportModal({ onClose, onImport }: Props) {
           </button>
         </div>
         <p className={styles.importHint}>
-          {mode === 'add'
-            ? <>粘贴 JSON 数组，每条记录必须包含 <code>ticker</code>、<code>companyName</code>、<code>snapshotDate</code>，其余字段可选。</>
-            : <>更新模式：按 <code>ticker</code> 匹配<strong>最近一条</strong>快照并覆盖，<code>snapshotDate</code> 缺失时自动填今天；JSON 中为 <code>null</code> 的字段保留原值。找不到的 ticker 自动新增。</>
-          }
+          {mode === 'add' ? (
+            <>
+              粘贴 JSON 数组，每条记录必须包含 <code>ticker</code>、<code>companyName</code>、<code>snapshotDate</code>
+              ，其余字段可选。
+            </>
+          ) : (
+            <>
+              更新模式：按 <code>ticker</code> 匹配<strong>最近一条</strong>快照并覆盖，<code>snapshotDate</code>{' '}
+              缺失时自动填今天；JSON 中为 <code>null</code> 的字段保留原值。找不到的 ticker 自动新增。
+            </>
+          )}
         </p>
         <pre className={styles.importExample}>{EXAMPLE}</pre>
         <textarea
           className={`${styles.formInput} ${styles.importTextarea}`}
           placeholder="在此粘贴 JSON…"
           value={json}
-          onChange={e => { setJson(e.target.value); setError(null); }}
+          onChange={e => {
+            setJson(e.target.value);
+            setError(null);
+          }}
         />
         {error && <div className={styles.importError}>{error}</div>}
         <div className={styles.formActions}>
-          <button className="cancel-btn" onClick={onClose}>取消</button>
+          <button className="cancel-btn" onClick={onClose}>
+            取消
+          </button>
           <button className="confirm-btn" disabled={importing || !json.trim()} onClick={submit}>
             {importing ? '处理中…' : mode === 'update' ? '确认更新' : '确认导入'}
           </button>

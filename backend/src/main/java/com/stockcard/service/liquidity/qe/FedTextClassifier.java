@@ -58,57 +58,89 @@ public final class FedTextClassifier {
     }
 
     private static TextRule rule(String category, double weight, List<String> include, List<String> exclude) {
-        return new TextRule(category, weight, include.stream().map(FedTextClassifier::pattern).toList(),
+        return new TextRule(
+                category,
+                weight,
+                include.stream().map(FedTextClassifier::pattern).toList(),
                 exclude.stream().map(FedTextClassifier::word).toList());
     }
 
     public static final List<TextRule> RULES = List.of(
-            rule(QE_PURCHASE, 3, List.of(
-                    "\\b(increase|add to) (its|the System Open Market Account|the Federal Reserve's) holdings of (longer-term )?(Treasury securities|agency mortgage-backed securities|agency debt)",
-                    "\\bprogram to purchase\\b",
-                    "\\bpurchas\\w*[^.]{0,40}\\$[\\d.,]+ (billion|trillion)[^.]{0,40}(longer-term Treasury|agency mortgage-backed|agency debt|Treasury securities)",
-                    "\\bpurchas\\w* (additional )?(longer-term Treasury securities|agency mortgage-backed securities) at a pace of",
-                    "\\bin the amounts needed to support smooth market functioning",
-                    "increase the size of the Federal Reserve's balance sheet"),
-                    List.of("Treasury bills", "reinvest\\w*", "roll(s|ed|ing)? over", "ample (level of )?reserves", "rather than",
-                            "reduc(e|es|ed|ing|tions?)", "conclud(e|es|ed|ing)")),
-            rule(TAPER, -2, List.of(
-                    "reduce the pace of (its )?(asset )?purchases",
-                    "at a (somewhat )?(slower|reduced) pace",
-                    "rather than \\$",
-                    "conclude (its )?asset purchase program",
-                    "end (its )?asset purchases"),
+            rule(
+                    QE_PURCHASE,
+                    3,
+                    List.of(
+                            "\\b(increase|add to) (its|the System Open Market Account|the Federal Reserve's) holdings of (longer-term )?(Treasury securities|agency mortgage-backed securities|agency debt)",
+                            "\\bprogram to purchase\\b",
+                            "\\bpurchas\\w*[^.]{0,40}\\$[\\d.,]+ (billion|trillion)[^.]{0,40}(longer-term Treasury|agency mortgage-backed|agency debt|Treasury securities)",
+                            "\\bpurchas\\w* (additional )?(longer-term Treasury securities|agency mortgage-backed securities) at a pace of",
+                            "\\bin the amounts needed to support smooth market functioning",
+                            "increase the size of the Federal Reserve's balance sheet"),
+                    List.of(
+                            "Treasury bills",
+                            "reinvest\\w*",
+                            "roll(s|ed|ing)? over",
+                            "ample (level of )?reserves",
+                            "rather than",
+                            "reduc(e|es|ed|ing|tions?)",
+                            "conclud(e|es|ed|ing)")),
+            rule(
+                    TAPER,
+                    -2,
+                    List.of(
+                            "reduce the pace of (its )?(asset )?purchases",
+                            "at a (somewhat )?(slower|reduced) pace",
+                            "rather than \\$",
+                            "conclude (its )?asset purchase program",
+                            "end (its )?asset purchases"),
                     List.of()),
-            rule(RMP, 2, List.of(
-                    "reserve management purchases",
-                    "\\bpurchas\\w*[^.]{0,30}Treasury bills",
-                    "increase[^.]{0,80}holdings[^.]{0,80}Treasury bills",
-                    "purchases of shorter-term Treasury securities"),
+            rule(
+                    RMP,
+                    2,
+                    List.of(
+                            "reserve management purchases",
+                            "\\bpurchas\\w*[^.]{0,30}Treasury bills",
+                            "increase[^.]{0,80}holdings[^.]{0,80}Treasury bills",
+                            "purchases of shorter-term Treasury securities"),
                     List.of("reinvest\\w*")),
-            rule(QT_END, 1, List.of(
-                    "conclude the reduction",
-                    "end the reduction",
-                    "stop (reducing|the reduction)",
-                    "slow(ing)? the pace of (decline|reduction|runoff)",
-                    "reduce the monthly redemption cap",
-                    "lower(ing)? the (monthly )?(redemption )?cap"),
+            rule(
+                    QT_END,
+                    1,
+                    List.of(
+                            "conclude the reduction",
+                            "end the reduction",
+                            "stop (reducing|the reduction)",
+                            "slow(ing)? the pace of (decline|reduction|runoff)",
+                            "reduce the monthly redemption cap",
+                            "lower(ing)? the (monthly )?(redemption )?cap"),
                     List.of()),
-            rule(QT, -2, List.of(
-                    "(begin|initiate|start|continue)[^.]{0,30}(reduc\\w*|reduction of) (its|the Federal Reserve's|its aggregate) (securities )?holdings",
-                    "balance sheet normalization program"),
+            rule(
+                    QT,
+                    -2,
+                    List.of(
+                            "(begin|initiate|start|continue)[^.]{0,30}(reduc\\w*|reduction of) (its|the Federal Reserve's|its aggregate) (securities )?holdings",
+                            "balance sheet normalization program"),
                     List.of("conclud(e|es|ed|ing)", "slow(s|ed|ing|er)?", "end")),
-            // L-D6: the word "facility" alone hit every routine mention of the Standing Repo Facility; it now needs a new facility being
+            // L-D6: the word "facility" alone hit every routine mention of the Standing Repo Facility; it now needs a
+            // new facility being
             // set up, and the standing repo / FIMA wording is excluded.
-            rule(EMERGENCY, 2, List.of(
-                    "\\b(establish\\w*|re-?establish\\w*|creat\\w*|launch\\w*|introduc\\w*|set(ting)? up|expand\\w*)\\b[^;]{0,80}\\bfacilit(y|ies)\\b",
-                    "\\bnew (?!york\\b)(\\S+ ){0,5}facilit(y|ies)\\b",
-                    "section 13\\(3\\)",
-                    "\\b(establish\\w*|re-?establish\\w*|expand\\w*|enhanc\\w*|lower\\w*|extend\\w*)\\b[^;]{0,80}\\bswap (lines?|arrangements?)\\b",
-                    "Bank Term Funding Program",
-                    "term repurchase agreement operations",
-                    "additional funding to eligible",
-                    "lower(ed)? the primary credit rate"),
-                    List.of("standing (overnight )?(repo|repurchase)", "Standing Repo Facility", "FIMA", "SRF",
+            rule(
+                    EMERGENCY,
+                    2,
+                    List.of(
+                            "\\b(establish\\w*|re-?establish\\w*|creat\\w*|launch\\w*|introduc\\w*|set(ting)? up|expand\\w*)\\b[^;]{0,80}\\bfacilit(y|ies)\\b",
+                            "\\bnew (?!york\\b)(\\S+ ){0,5}facilit(y|ies)\\b",
+                            "section 13\\(3\\)",
+                            "\\b(establish\\w*|re-?establish\\w*|expand\\w*|enhanc\\w*|lower\\w*|extend\\w*)\\b[^;]{0,80}\\bswap (lines?|arrangements?)\\b",
+                            "Bank Term Funding Program",
+                            "term repurchase agreement operations",
+                            "additional funding to eligible",
+                            "lower(ed)? the primary credit rate"),
+                    List.of(
+                            "standing (overnight )?(repo|repurchase)",
+                            "Standing Repo Facility",
+                            "FIMA",
+                            "SRF",
                             "foreign and international monetary authorities")),
             rule(CUT, 1, List.of("(decided|voted) to (lower|reduce) the target range"), List.of("preferred")),
             rule(HIKE, -1, List.of("(decided|voted) to (raise|increase) the target range"), List.of("preferred")),
@@ -127,11 +159,15 @@ public final class FedTextClassifier {
 
     /** Straightens typographic quotes and dashes, turns non-breaking spaces into spaces and collapses whitespace. */
     public static String normalize(String text) {
-        return text.replace('\u2018', '\'').replace('\u2019', '\'')
-                .replace('\u201C', '"').replace('\u201D', '"')
-                .replace('\u2013', '-').replace('\u2014', '-')
+        return text.replace('\u2018', '\'')
+                .replace('\u2019', '\'')
+                .replace('\u201C', '"')
+                .replace('\u201D', '"')
+                .replace('\u2013', '-')
+                .replace('\u2014', '-')
                 .replace('\u00A0', ' ')
-                .replaceAll("\\s+", " ").trim();
+                .replaceAll("\\s+", " ")
+                .trim();
     }
 
     public static List<String> splitSentences(String normalized) {
@@ -149,15 +185,23 @@ public final class FedTextClassifier {
         for (String sentence : splitSentences(text)) {
             if (PREFERRED_NO_CHANGE.matcher(sentence).find()) preferredNoChange = true;
             for (TextRule rule : RULES) {
-                if (matches(rule, sentence)) sentencesByCategory.computeIfAbsent(rule.category(), k -> new ArrayList<>()).add(sentence);
+                if (matches(rule, sentence))
+                    sentencesByCategory
+                            .computeIfAbsent(rule.category(), k -> new ArrayList<>())
+                            .add(sentence);
             }
         }
-        // "preferred no change" is a dissent against whatever the Committee decided: hawkish after a cut, dovish after a hike.
+        // "preferred no change" is a dissent against whatever the Committee decided: hawkish after a cut, dovish after
+        // a hike.
         if (preferredNoChange) {
-            String dissent = sentencesByCategory.containsKey(CUT) ? DISSENT_TIGHTEN : sentencesByCategory.containsKey(HIKE) ? DISSENT_EASE : null;
+            String dissent = sentencesByCategory.containsKey(CUT)
+                    ? DISSENT_TIGHTEN
+                    : sentencesByCategory.containsKey(HIKE) ? DISSENT_EASE : null;
             if (dissent != null) {
                 List<String> hits = sentencesByCategory.computeIfAbsent(dissent, k -> new ArrayList<>());
-                splitSentences(text).stream().filter(s -> PREFERRED_NO_CHANGE.matcher(s).find()).forEach(hits::add);
+                splitSentences(text).stream()
+                        .filter(s -> PREFERRED_NO_CHANGE.matcher(s).find())
+                        .forEach(hits::add);
             }
         }
 
@@ -169,7 +213,8 @@ public final class FedTextClassifier {
             if (sentences == null) continue;
             categories.add(rule.category());
             stance += rule.weight();
-            new LinkedHashSet<>(sentences).stream().limit(MAX_HITS_PER_CATEGORY).forEach(s -> hits.add(new Hit(rule.category(), s)));
+            new LinkedHashSet<>(sentences)
+                    .stream().limit(MAX_HITS_PER_CATEGORY).forEach(s -> hits.add(new Hit(rule.category(), s)));
         }
         return new Result(hits, categories, stance);
     }
@@ -205,8 +250,14 @@ public final class FedTextClassifier {
         if (previous == null || current == null) return null;
         Map<String, String> before = byKey(previous);
         Map<String, String> after = byKey(current);
-        List<String> added = after.entrySet().stream().filter(e -> !before.containsKey(e.getKey())).map(Map.Entry::getValue).toList();
-        List<String> removed = before.entrySet().stream().filter(e -> !after.containsKey(e.getKey())).map(Map.Entry::getValue).toList();
+        List<String> added = after.entrySet().stream()
+                .filter(e -> !before.containsKey(e.getKey()))
+                .map(Map.Entry::getValue)
+                .toList();
+        List<String> removed = before.entrySet().stream()
+                .filter(e -> !after.containsKey(e.getKey()))
+                .map(Map.Entry::getValue)
+                .toList();
         DirectiveChanges changes = new DirectiveChanges(added, removed);
         return changes.isEmpty() ? null : changes;
     }

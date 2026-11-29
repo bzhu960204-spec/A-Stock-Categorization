@@ -1,11 +1,10 @@
 package com.stockcard.entity;
 
 import jakarta.persistence.*;
-import lombok.Data;
-import lombok.NoArgsConstructor;
-
 import java.time.LocalDate;
 import java.time.LocalDateTime;
+import lombok.Data;
+import lombok.NoArgsConstructor;
 
 /** An in-app radar notification (qe-radar design §5.5). */
 @Entity

@@ -51,8 +51,6 @@ describe('renderMarkdown', () => {
   });
 
   it('does not treat prices as math', () => {
-    expect(renderMarkdown('costs $5 to $10 per *month*')).toBe(
-      '<p>costs $5 to $10 per <em>month</em></p>\n',
-    );
+    expect(renderMarkdown('costs $5 to $10 per *month*')).toBe('<p>costs $5 to $10 per <em>month</em></p>\n');
   });
 });

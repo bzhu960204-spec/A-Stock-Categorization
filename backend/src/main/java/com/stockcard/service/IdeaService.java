@@ -8,13 +8,12 @@ import com.stockcard.repository.IdeaAttachmentRepository;
 import com.stockcard.repository.IdeaCategoryRepository;
 import com.stockcard.repository.IdeaCommentRepository;
 import com.stockcard.repository.IdeaRepository;
-import lombok.RequiredArgsConstructor;
-import org.springframework.stereotype.Service;
-import org.springframework.transaction.annotation.Transactional;
-
 import java.time.LocalDateTime;
 import java.util.List;
 import java.util.Optional;
+import lombok.RequiredArgsConstructor;
+import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
 
 @Service
 @RequiredArgsConstructor
@@ -25,7 +24,11 @@ public class IdeaService {
     private final IdeaAttachmentRepository attachmentRepository;
     private final IdeaCommentRepository commentRepository;
 
-    public enum CategoryDeleteResult { NOT_FOUND, HAS_IDEAS, DELETED }
+    public enum CategoryDeleteResult {
+        NOT_FOUND,
+        HAS_IDEAS,
+        DELETED
+    }
 
     // ── Categories ────────────────────────────────────────────────────────────
 
@@ -142,7 +145,8 @@ public class IdeaService {
         return ideaRepository.save(idea);
     }
 
-    public Optional<Idea> update(Long id, String title, String content, String subCategory, Integer rating, Long categoryId) {
+    public Optional<Idea> update(
+            Long id, String title, String content, String subCategory, Integer rating, Long categoryId) {
         return ideaRepository.findById(id).map(idea -> {
             if (title != null && !title.isBlank()) {
                 idea.setTitle(title.trim());
@@ -168,11 +172,14 @@ public class IdeaService {
 
     @Transactional
     public boolean delete(Long id) {
-        return ideaRepository.findById(id).map(idea -> {
-            // Comments and attachments go with it (ON DELETE CASCADE, V10).
-            ideaRepository.delete(idea);
-            return true;
-        }).orElse(false);
+        return ideaRepository
+                .findById(id)
+                .map(idea -> {
+                    // Comments and attachments go with it (ON DELETE CASCADE, V10).
+                    ideaRepository.delete(idea);
+                    return true;
+                })
+                .orElse(false);
     }
 
     // ── Attachments ───────────────────────────────────────────────────────────
@@ -195,18 +202,21 @@ public class IdeaService {
     }
 
     public Optional<IdeaAttachment> getAttachment(Long ideaId, Long attachmentId) {
-        return attachmentRepository.findById(attachmentId)
+        return attachmentRepository
+                .findById(attachmentId)
                 .filter(a -> a.getIdeaId().equals(ideaId));
     }
 
     @Transactional
     public boolean deleteAttachment(Long ideaId, Long attachmentId) {
-        return attachmentRepository.findById(attachmentId)
+        return attachmentRepository
+                .findById(attachmentId)
                 .filter(a -> a.getIdeaId().equals(ideaId))
                 .map(a -> {
                     attachmentRepository.delete(a);
                     return true;
-                }).orElse(false);
+                })
+                .orElse(false);
     }
 
     // ── Comments ──────────────────────────────────────────────────────────────
@@ -226,7 +236,8 @@ public class IdeaService {
     }
 
     public Optional<IdeaComment> updateComment(Long ideaId, Long commentId, String content) {
-        return commentRepository.findById(commentId)
+        return commentRepository
+                .findById(commentId)
                 .filter(c -> c.getIdeaId().equals(ideaId))
                 .map(c -> {
                     if (content != null && !content.isBlank()) {
@@ -238,11 +249,13 @@ public class IdeaService {
 
     @Transactional
     public boolean deleteComment(Long ideaId, Long commentId) {
-        return commentRepository.findById(commentId)
+        return commentRepository
+                .findById(commentId)
                 .filter(c -> c.getIdeaId().equals(ideaId))
                 .map(c -> {
                     commentRepository.delete(c);
                     return true;
-                }).orElse(false);
+                })
+                .orElse(false);
     }
 }

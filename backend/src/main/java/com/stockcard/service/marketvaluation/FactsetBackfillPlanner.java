@@ -2,7 +2,6 @@ package com.stockcard.service.marketvaluation;
 
 import com.stockcard.entity.MvFactsetReport;
 import com.stockcard.repository.MvFactsetReportRepository;
-
 import java.time.Clock;
 import java.time.Duration;
 import java.time.LocalDate;
@@ -68,8 +67,10 @@ class FactsetBackfillPlanner {
                     if (b == null) older.add(w);
                     else if (notFoundRetryDue(b, now)) retries.add(w);
                     else if (outdated(b)) outdated.add(w);
-                } else if (b == null || "PARSE_FAILED".equals(b.getStatus())
-                        || ("NOT_FOUND".equals(b.getStatus()) && (!w.isBefore(notFoundFrom) || notFoundRetryDue(b, now)))) {
+                } else if (b == null
+                        || "PARSE_FAILED".equals(b.getStatus())
+                        || ("NOT_FOUND".equals(b.getStatus())
+                                && (!w.isBefore(notFoundFrom) || notFoundRetryDue(b, now)))) {
                     plan.add(w);
                 } else if (outdated(b)) {
                     outdated.add(w);
@@ -87,7 +88,8 @@ class FactsetBackfillPlanner {
         Map<LocalDate, MvFactsetReport> booked = booked();
         LocalDateTime now = LocalDateTime.now(clock);
         return FactsetClient.fridaysBetween(historyStart, today).stream()
-                .anyMatch(w -> !booked.containsKey(w) || notFoundRetryDue(booked.get(w), now) || outdated(booked.get(w)));
+                .anyMatch(
+                        w -> !booked.containsKey(w) || notFoundRetryDue(booked.get(w), now) || outdated(booked.get(w)));
     }
 
     /**
@@ -108,7 +110,8 @@ class FactsetBackfillPlanner {
 
     /** An older NOT_FOUND week is probed again once its last attempt is {@link #NOT_FOUND_RETRY_AFTER} old. */
     static boolean notFoundRetryDue(MvFactsetReport b, LocalDateTime now) {
-        return "NOT_FOUND".equals(b.getStatus()) && (b.getFetchedAt() == null || b.getFetchedAt().isBefore(now.minus(NOT_FOUND_RETRY_AFTER)));
+        return "NOT_FOUND".equals(b.getStatus())
+                && (b.getFetchedAt() == null || b.getFetchedAt().isBefore(now.minus(NOT_FOUND_RETRY_AFTER)));
     }
 
     private Map<LocalDate, MvFactsetReport> booked() {

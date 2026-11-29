@@ -4,12 +4,11 @@ import com.stockcard.entity.Trade;
 import com.stockcard.entity.TradeCategory;
 import com.stockcard.repository.TradeCategoryRepository;
 import com.stockcard.repository.TradeRepository;
+import java.util.List;
+import java.util.Optional;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
-
-import java.util.List;
-import java.util.Optional;
 
 @Service
 @RequiredArgsConstructor
@@ -18,7 +17,11 @@ public class TradeService {
     private final TradeCategoryRepository categoryRepository;
     private final TradeRepository tradeRepository;
 
-    public enum CategoryDeleteResult { NOT_FOUND, HAS_TRADES, DELETED }
+    public enum CategoryDeleteResult {
+        NOT_FOUND,
+        HAS_TRADES,
+        DELETED
+    }
 
     // ── Categories ────────────────────────────────────────────────────────────
 
@@ -82,7 +85,8 @@ public class TradeService {
         return tradeRepository.save(trade);
     }
 
-    public Optional<Trade> update(Long id, String title, String content, String subCategory, Integer rating, Long categoryId) {
+    public Optional<Trade> update(
+            Long id, String title, String content, String subCategory, Integer rating, Long categoryId) {
         return tradeRepository.findById(id).map(trade -> {
             if (title != null && !title.isBlank()) {
                 trade.setTitle(title.trim());
@@ -107,9 +111,12 @@ public class TradeService {
     }
 
     public boolean delete(Long id) {
-        return tradeRepository.findById(id).map(trade -> {
-            tradeRepository.delete(trade);
-            return true;
-        }).orElse(false);
+        return tradeRepository
+                .findById(id)
+                .map(trade -> {
+                    tradeRepository.delete(trade);
+                    return true;
+                })
+                .orElse(false);
     }
 }

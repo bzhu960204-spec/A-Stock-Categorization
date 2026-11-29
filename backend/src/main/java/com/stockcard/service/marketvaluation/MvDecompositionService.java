@@ -2,13 +2,12 @@ package com.stockcard.service.marketvaluation;
 
 import com.stockcard.service.common.MarketDates;
 import com.stockcard.service.common.SeriesPoint;
-import org.springframework.beans.factory.annotation.Autowired;
-import org.springframework.stereotype.Service;
-
 import java.time.Clock;
 import java.time.LocalDate;
 import java.util.ArrayList;
 import java.util.List;
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.stereotype.Service;
 
 /** Splits the S&P 500 return over 1/3/5/10 years into earnings growth and valuation expansion (design §3.5). */
 @Service

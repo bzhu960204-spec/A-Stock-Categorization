@@ -33,9 +33,14 @@ export const PANELS: PanelDef[] = [
     title: '利率走廊',
     note: '政策利率（IORB、ON RRP、SRF、目标区间）为阶梯线；SOFR 越过 IORB 即触及走廊上沿。',
     series: [
-      { code: 'SOFR' }, { code: 'TGCR' }, { code: 'EFFR' },
-      { code: 'IORB', step: true }, { code: 'ONRRP_RATE', step: true }, { code: 'SRF_RATE', step: true },
-      { code: 'FFTR_LOW', step: true }, { code: 'FFTR_HIGH', step: true },
+      { code: 'SOFR' },
+      { code: 'TGCR' },
+      { code: 'EFFR' },
+      { code: 'IORB', step: true },
+      { code: 'ONRRP_RATE', step: true },
+      { code: 'SRF_RATE', step: true },
+      { code: 'FFTR_LOW', step: true },
+      { code: 'FFTR_HIGH', step: true },
     ],
   },
   {
@@ -57,9 +62,7 @@ export const PANELS: PanelDef[] = [
     id: 'stocks',
     title: '流动性存量（美元）',
     note: '准备金、ON RRP、TGA 为左轴；美联储总资产为右轴。',
-    series: [
-      { code: 'RESERVES' }, { code: 'ONRRP_AMT' }, { code: 'TGA' }, { code: 'FED_ASSETS', axis: 1 },
-    ],
+    series: [{ code: 'RESERVES' }, { code: 'ONRRP_AMT' }, { code: 'TGA' }, { code: 'FED_ASSETS', axis: 1 }],
   },
   {
     id: 'ratio',
@@ -74,7 +77,10 @@ export const PANELS: PanelDef[] = [
   {
     id: 'facilities',
     title: '联储工具使用（美元）',
-    series: [{ code: 'SRF_AMT', type: 'bar' }, { code: 'RMP_MONTHLY', type: 'bar' }],
+    series: [
+      { code: 'SRF_AMT', type: 'bar' },
+      { code: 'RMP_MONTHLY', type: 'bar' },
+    ],
   },
   {
     id: 'credit',
@@ -109,9 +115,14 @@ const MAX_PER_REQUEST = 12;
 export const SCATTER_PANEL = { id: 'scatter', title: '准备金散点（高盛 Exhibit 5）', after: 'ratio' } as const;
 
 /** Every panel of the trend page in display order, for the table of contents. */
-export const TREND_TOC: { id: string; title: string }[] = PANELS.flatMap(p => (
-  p.id === SCATTER_PANEL.after ? [{ id: p.id, title: p.title }, { id: SCATTER_PANEL.id, title: '准备金散点' }] : [{ id: p.id, title: p.title }]
-));
+export const TREND_TOC: { id: string; title: string }[] = PANELS.flatMap(p =>
+  p.id === SCATTER_PANEL.after
+    ? [
+        { id: p.id, title: p.title },
+        { id: SCATTER_PANEL.id, title: '准备金散点' },
+      ]
+    : [{ id: p.id, title: p.title }],
+);
 
 /** The first preset panel that draws `code` (a card click scrolls there instead of building a duplicate custom chart). */
 export function presetPanelFor(code: string): string | null {
@@ -142,15 +153,34 @@ export function bandWidth(lower: [string, number][], upper: [string, number][]):
 }
 
 export function buildPanelSeries(
-  def: PanelDef, data: LiquiditySeriesData, catalog: Map<string, LiquidityCatalogEntry>, manualCodes: string[],
+  def: PanelDef,
+  data: LiquiditySeriesData,
+  catalog: Map<string, LiquidityCatalogEntry>,
+  manualCodes: string[],
 ): ChartSeries[] {
   const out: ChartSeries[] = [];
 
   if (def.band) {
     const lower = data[def.band.lower] ?? [];
     const upper = data[def.band.upper] ?? [];
-    out.push({ key: `${def.band.lower}-base`, name: `${def.band.name}（下沿）`, unit: '%', points: lower, axis: 0, stack: 'band', helper: true });
-    out.push({ key: `${def.band.upper}-width`, name: def.band.name, unit: '%', points: bandWidth(lower, upper), axis: 0, stack: 'band', area: true });
+    out.push({
+      key: `${def.band.lower}-base`,
+      name: `${def.band.name}（下沿）`,
+      unit: '%',
+      points: lower,
+      axis: 0,
+      stack: 'band',
+      helper: true,
+    });
+    out.push({
+      key: `${def.band.upper}-width`,
+      name: def.band.name,
+      unit: '%',
+      points: bandWidth(lower, upper),
+      axis: 0,
+      stack: 'band',
+      area: true,
+    });
   }
 
   const defs = [...def.series];

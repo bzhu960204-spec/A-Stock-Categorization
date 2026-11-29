@@ -1,5 +1,7 @@
 package com.stockcard.service;
 
+import static org.assertj.core.api.Assertions.assertThat;
+
 import com.stockcard.entity.TechCycle;
 import com.stockcard.entity.TechCyclePhase;
 import org.junit.jupiter.api.Test;
@@ -8,14 +10,15 @@ import org.springframework.boot.data.jpa.test.autoconfigure.DataJpaTest;
 import org.springframework.boot.jpa.test.autoconfigure.TestEntityManager;
 import org.springframework.context.annotation.Import;
 
-import static org.assertj.core.api.Assertions.assertThat;
-
 @DataJpaTest
 @Import(TechCycleService.class)
 class TechCycleServiceTest {
 
-    @Autowired TechCycleService service;
-    @Autowired TestEntityManager em;
+    @Autowired
+    TechCycleService service;
+
+    @Autowired
+    TestEntityManager em;
 
     private TechCycle cycle(String name) {
         TechCycle c = new TechCycle();

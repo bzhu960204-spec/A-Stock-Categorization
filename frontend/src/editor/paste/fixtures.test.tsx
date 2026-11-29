@@ -12,7 +12,7 @@ import { savePasteMode, type PasteMode } from '../pasteMode';
 // `npx vitest run src/editor/paste/fixtures -u` writes expected.html for a new
 // fixture (review it before committing).
 
-vi.mock('../../api', async (importOriginal) => ({
+vi.mock('../../api', async importOriginal => ({
   ...(await importOriginal<typeof import('../../api')>()),
   uploadDocImage: vi.fn(async () => '/api/images/1'),
 }));
@@ -55,7 +55,11 @@ function load(name: string): { meta: Meta; html: string; text: string } {
 
 /** One block per line, so expected.html diffs stay readable. */
 function pretty(html: string): string {
-  return html.replace(/<(?=(?:p|h[1-6]|pre|ul|ol|li|blockquote|table|tbody|thead|tr|th|td|div|img|hr)[\s>/])/g, '\n<').trim() + '\n';
+  return (
+    html
+      .replace(/<(?=(?:p|h[1-6]|pre|ul|ol|li|blockquote|table|tbody|thead|tr|th|td|div|img|hr)[\s>/])/g, '\n<')
+      .trim() + '\n'
+  );
 }
 
 function toggleMenu() {
@@ -65,7 +69,7 @@ function toggleMenu() {
 function menuState(): Record<string, string> {
   const state: Record<string, string> = {};
   for (const button of document.querySelectorAll<HTMLButtonElement>('[data-action]')) {
-    state[button.dataset.action!] = button.disabled ? 'disabled' : button.textContent ?? '';
+    state[button.dataset.action!] = button.disabled ? 'disabled' : (button.textContent ?? '');
   }
   return state;
 }
@@ -85,7 +89,7 @@ describe('paste fixtures', () => {
     expect(names.length).toBeGreaterThanOrEqual(10);
   });
 
-  it.each(names)('%s', async (name) => {
+  it.each(names)('%s', async name => {
     const { meta, html, text } = load(name);
     savePasteMode(meta.mode);
     const { container } = render(
@@ -100,7 +104,7 @@ describe('paste fixtures', () => {
         getData: (type: string) => data[type] ?? '',
         files: [],
         items: [],
-        types: Object.keys(data).filter((t) => data[t]),
+        types: Object.keys(data).filter(t => data[t]),
       },
     });
     await act(async () => {});

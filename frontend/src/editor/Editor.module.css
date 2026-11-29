@@ -40,8 +40,14 @@
   transition: all 0.1s;
   line-height: 1.4;
 }
-.tbBtn:hover { background: var(--hover-bg); color: var(--text-primary); }
-.tbBtn:global(.active) { background: color-mix(in srgb, var(--accent) 15%, transparent); color: var(--accent); }
+.tbBtn:hover {
+  background: var(--hover-bg);
+  color: var(--text-primary);
+}
+.tbBtn:global(.active) {
+  background: color-mix(in srgb, var(--accent) 15%, transparent);
+  color: var(--accent);
+}
 .tbSep {
   width: 1px;
   height: 16px;
@@ -49,14 +55,19 @@
   margin: 0 3px;
   flex-shrink: 0;
 }
-.tiptapWrap { position: relative; }
+.tiptapWrap {
+  position: relative;
+}
 .tbRight {
   display: flex;
   align-items: center;
   gap: 6px;
   margin-left: auto;
 }
-.pasteLabel { font-size: 0.75rem; color: var(--text-muted); }
+.pasteLabel {
+  font-size: 0.75rem;
+  color: var(--text-muted);
+}
 .pasteModes {
   display: inline-flex;
   border: 1px solid var(--border);
@@ -72,10 +83,20 @@
   padding: 2px 8px;
   line-height: 1.5;
 }
-.pasteMode + .pasteMode { border-left: 1px solid var(--border); }
-.pasteMode:hover { background: var(--hover-bg); color: var(--text-primary); }
-.pasteMode:global(.active) { background: var(--accent); color: #fff; }
-.more { position: relative; }
+.pasteMode + .pasteMode {
+  border-left: 1px solid var(--border);
+}
+.pasteMode:hover {
+  background: var(--hover-bg);
+  color: var(--text-primary);
+}
+.pasteMode:global(.active) {
+  background: var(--accent);
+  color: #fff;
+}
+.more {
+  position: relative;
+}
 .moreMenu {
   position: absolute;
   right: 0;
@@ -99,8 +120,13 @@
   font-size: 0.82rem;
   text-align: left;
 }
-.moreItem:hover:enabled { background: var(--hover-bg); }
-.moreItem:disabled { cursor: not-allowed; opacity: 0.4; }
+.moreItem:hover:enabled {
+  background: var(--hover-bg);
+}
+.moreItem:disabled {
+  cursor: not-allowed;
+  opacity: 0.4;
+}
 .pasteHint {
   position: absolute;
   right: 10px;
@@ -116,7 +142,9 @@
   box-shadow: 0 6px 20px rgba(0, 0, 0, 0.18);
   font-size: 0.78rem;
 }
-.pasteHintText { color: var(--text-muted); }
+.pasteHintText {
+  color: var(--text-muted);
+}
 .pasteHintBtn {
   background: var(--accent);
   border: none;
@@ -127,7 +155,9 @@
   font-weight: 600;
   padding: 2px 8px;
 }
-.pasteHintBtn:hover { background: var(--accent-hover, var(--accent)); }
+.pasteHintBtn:hover {
+  background: var(--accent-hover, var(--accent));
+}
 .pasteHintClose {
   background: transparent;
   border: none;
@@ -136,7 +166,9 @@
   font-size: 1rem;
   line-height: 1;
 }
-.pasteHintClose:hover { color: var(--text-primary); }
+.pasteHintClose:hover {
+  color: var(--text-primary);
+}
 /* Tiptap ProseMirror content area */
 .tiptapWrap :global(.ProseMirror) {
   padding: 16px 20px;
@@ -158,14 +190,43 @@
   overflow: visible;
   overscroll-behavior: auto;
 }
-.tiptapWrap :global(.ProseMirror) > * + * { margin-top: 0.5em; }
-.tiptapWrap :global(.ProseMirror) p { margin: 0.4em 0; color: var(--text-secondary); }
-.tiptapWrap :global(.ProseMirror) h1 { font-size: 1.5rem; font-weight: 700; color: var(--text-primary); margin: 1.2em 0 0.4em; }
-.tiptapWrap :global(.ProseMirror) h2 { font-size: 1.2rem; font-weight: 700; color: var(--text-primary); margin: 1em 0 0.3em; border-bottom: 1px solid var(--border); padding-bottom: 4px; }
-.tiptapWrap :global(.ProseMirror) h3 { font-size: 1rem; font-weight: 700; color: var(--text-primary); margin: 0.9em 0 0.3em; }
-.tiptapWrap :global(.ProseMirror) strong { color: var(--text-primary); font-weight: 700; }
-.tiptapWrap :global(.ProseMirror) em { color: var(--accent-2, var(--accent)); }
-.tiptapWrap :global(.ProseMirror) s { color: var(--text-muted); }
+.tiptapWrap :global(.ProseMirror) > * + * {
+  margin-top: 0.5em;
+}
+.tiptapWrap :global(.ProseMirror) p {
+  margin: 0.4em 0;
+  color: var(--text-secondary);
+}
+.tiptapWrap :global(.ProseMirror) h1 {
+  font-size: 1.5rem;
+  font-weight: 700;
+  color: var(--text-primary);
+  margin: 1.2em 0 0.4em;
+}
+.tiptapWrap :global(.ProseMirror) h2 {
+  font-size: 1.2rem;
+  font-weight: 700;
+  color: var(--text-primary);
+  margin: 1em 0 0.3em;
+  border-bottom: 1px solid var(--border);
+  padding-bottom: 4px;
+}
+.tiptapWrap :global(.ProseMirror) h3 {
+  font-size: 1rem;
+  font-weight: 700;
+  color: var(--text-primary);
+  margin: 0.9em 0 0.3em;
+}
+.tiptapWrap :global(.ProseMirror) strong {
+  color: var(--text-primary);
+  font-weight: 700;
+}
+.tiptapWrap :global(.ProseMirror) em {
+  color: var(--accent-2, var(--accent));
+}
+.tiptapWrap :global(.ProseMirror) s {
+  color: var(--text-muted);
+}
 .tiptapWrap :global(.ProseMirror) code {
   background: color-mix(in srgb, var(--accent) 12%, var(--panel-bg-2));
   color: var(--accent);
@@ -203,10 +264,24 @@
   border-radius: 0 4px 4px 0;
   color: var(--text-secondary);
 }
-.tiptapWrap :global(.ProseMirror) ul { padding-left: 1.6em; margin: 0.6em 0; list-style: disc; }
-.tiptapWrap :global(.ProseMirror) ol { padding-left: 1.6em; margin: 0.6em 0; }
-.tiptapWrap :global(.ProseMirror) li { margin: 0.3em 0; color: var(--text-secondary); }
-.tiptapWrap :global(.ProseMirror) hr { border: none; border-top: 1px solid var(--border); margin: 1.4em 0; }
+.tiptapWrap :global(.ProseMirror) ul {
+  padding-left: 1.6em;
+  margin: 0.6em 0;
+  list-style: disc;
+}
+.tiptapWrap :global(.ProseMirror) ol {
+  padding-left: 1.6em;
+  margin: 0.6em 0;
+}
+.tiptapWrap :global(.ProseMirror) li {
+  margin: 0.3em 0;
+  color: var(--text-secondary);
+}
+.tiptapWrap :global(.ProseMirror) hr {
+  border: none;
+  border-top: 1px solid var(--border);
+  margin: 1.4em 0;
+}
 .tiptapWrap :global(.ProseMirror) table {
   border-collapse: collapse;
   width: 100%;
@@ -228,7 +303,9 @@
   font-weight: 700;
   border-bottom: 2px solid var(--table-border);
 }
-.tiptapWrap :global(.ProseMirror) td { color: var(--text-secondary); }
+.tiptapWrap :global(.ProseMirror) td {
+  color: var(--text-secondary);
+}
 .tiptapWrap :global(.ProseMirror) tr:nth-child(even) td {
   background: color-mix(in srgb, var(--table-border) 10%, transparent);
 }
@@ -267,13 +344,13 @@
   right: 4px;
   width: 16px;
   height: 16px;
-  background: rgba(255,255,255,0.9);
-  border: 1.5px solid rgba(0,0,0,0.25);
+  background: rgba(255, 255, 255, 0.9);
+  border: 1.5px solid rgba(0, 0, 0, 0.25);
   border-radius: 3px;
   cursor: se-resize;
   opacity: 0;
   transition: opacity 0.15s;
-  box-shadow: 0 1px 3px rgba(0,0,0,0.2);
+  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.2);
 }
 .imgResizeHandle::after {
   content: '';
@@ -282,8 +359,8 @@
   right: 3px;
   width: 5px;
   height: 5px;
-  border-right: 2px solid rgba(0,0,0,0.4);
-  border-bottom: 2px solid rgba(0,0,0,0.4);
+  border-right: 2px solid rgba(0, 0, 0, 0.4);
+  border-bottom: 2px solid rgba(0, 0, 0, 0.4);
 }
 .imgWrap:hover .imgResizeHandle {
   opacity: 1;
@@ -330,7 +407,9 @@
   font-family: inherit;
   cursor: pointer;
   line-height: 1.4;
-  transition: background 0.12s, color 0.12s;
+  transition:
+    background 0.12s,
+    color 0.12s;
 }
 .mdTbBtn:hover {
   background: color-mix(in srgb, var(--accent) 15%, transparent);
@@ -356,8 +435,12 @@
   font-family: 'JetBrains Mono', 'Courier New', monospace;
   box-sizing: border-box;
 }
-.mdTextarea:focus { outline: none; }
-.mdTextarea::placeholder { color: var(--text-muted); }
+.mdTextarea:focus {
+  outline: none;
+}
+.mdTextarea::placeholder {
+  color: var(--text-muted);
+}
 /* Make the DocEditor fill the research modal body */
 :global(.rp-modal-editor-wrap) .editorScroll {
   flex: 1;

@@ -2,10 +2,9 @@ package com.stockcard.service;
 
 import com.stockcard.entity.StockImage;
 import com.stockcard.repository.StockImageRepository;
+import java.util.Optional;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
-
-import java.util.Optional;
 
 @Service
 @RequiredArgsConstructor

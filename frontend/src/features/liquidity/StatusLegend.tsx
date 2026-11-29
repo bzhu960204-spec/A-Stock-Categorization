@@ -19,7 +19,9 @@ export function StatusLegend({ radar = false }: { radar?: boolean }) {
         </span>
       ))}
       <span className={styles.legendNote}>
-        {radar ? '放水雷达里红 / 黄表示强 / 弱放水信号：越红，美联储出手的条件越成熟。' : '放水雷达沿用同一套颜色，红 / 黄表示强 / 弱放水信号。'}
+        {radar
+          ? '放水雷达里红 / 黄表示强 / 弱放水信号：越红，美联储出手的条件越成熟。'
+          : '放水雷达沿用同一套颜色，红 / 黄表示强 / 弱放水信号。'}
       </span>
     </div>
   );

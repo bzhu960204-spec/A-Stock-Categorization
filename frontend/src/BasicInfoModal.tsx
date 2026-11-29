@@ -22,7 +22,13 @@ interface BasicInfoModalProps {
 }
 
 export function BasicInfoModal({
-  open, draft, setDraft, saving, onOverlayClose, onCancel, onSave,
+  open,
+  draft,
+  setDraft,
+  saving,
+  onOverlayClose,
+  onCancel,
+  onSave,
 }: BasicInfoModalProps) {
   if (!open) return null;
   const isStandard = STANDARD_MARKETS.includes(draft.market);
@@ -79,7 +85,9 @@ export function BasicInfoModal({
           )}
         </div>
         <div className={shared.formGroup}>
-          <label>推荐人 <span className={styles.basicInfoOptional}>可选</span></label>
+          <label>
+            推荐人 <span className={styles.basicInfoOptional}>可选</span>
+          </label>
           <input
             type="text"
             value={draft.recommender}
@@ -88,12 +96,16 @@ export function BasicInfoModal({
           />
         </div>
         <div className="modal-actions">
-          <button className="cancel-btn" onClick={onCancel}>取消</button>
+          <button className="cancel-btn" onClick={onCancel}>
+            取消
+          </button>
           <button
             className="confirm-btn"
             onClick={onSave}
             disabled={saving || !draft.name.trim() || !draft.code.trim() || !draft.market.trim()}
-          >{saving ? '保存中...' : '保存'}</button>
+          >
+            {saving ? '保存中...' : '保存'}
+          </button>
         </div>
       </div>
     </div>

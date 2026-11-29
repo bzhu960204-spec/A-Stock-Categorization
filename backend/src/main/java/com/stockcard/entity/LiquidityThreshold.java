@@ -1,10 +1,9 @@
 package com.stockcard.entity;
 
 import jakarta.persistence.*;
+import java.time.LocalDateTime;
 import lombok.Data;
 import lombok.NoArgsConstructor;
-
-import java.time.LocalDateTime;
 
 /** A customised threshold; indicators without a row use the code defaults (LiquidityThresholdService). */
 @Entity

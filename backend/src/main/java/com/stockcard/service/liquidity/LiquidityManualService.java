@@ -1,23 +1,22 @@
 package com.stockcard.service.liquidity;
 
-import com.stockcard.service.common.SeriesPoint;
 import com.stockcard.entity.LiquidityManualSeries;
 import com.stockcard.entity.LiquidityObservation;
 import com.stockcard.entity.LiquidityObservationId;
 import com.stockcard.repository.LiquidityManualSeriesRepository;
 import com.stockcard.repository.LiquidityObservationRepository;
 import com.stockcard.repository.LiquidityThresholdRepository;
-import org.springframework.data.domain.PageRequest;
-import org.springframework.http.HttpStatus;
-import org.springframework.stereotype.Service;
-import org.springframework.transaction.annotation.Transactional;
-import org.springframework.web.server.ResponseStatusException;
-
+import com.stockcard.service.common.SeriesPoint;
 import java.time.LocalDate;
 import java.time.LocalDateTime;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.regex.Pattern;
+import org.springframework.data.domain.PageRequest;
+import org.springframework.http.HttpStatus;
+import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
+import org.springframework.web.server.ResponseStatusException;
 
 /** User-defined series (e.g. CDS quotes that have no free feed) and the combined series catalog (design §3.3, §5.7). */
 @Service
@@ -25,8 +24,15 @@ public class LiquidityManualService {
 
     private static final int MAX_LATEST = 500;
 
-    public record CatalogEntry(String code, String name, String unit, String frequency, String source,
-                               String kind, String group, String description) {}
+    public record CatalogEntry(
+            String code,
+            String name,
+            String unit,
+            String frequency,
+            String source,
+            String kind,
+            String group,
+            String description) {}
 
     /** The prefix keeps manual codes from ever clashing with a built-in code. */
     private static final Pattern CODE = Pattern.compile("^(M|CDS)_[A-Z0-9_]{1,36}$");
@@ -35,8 +41,10 @@ public class LiquidityManualService {
     private final LiquidityObservationRepository obsRepo;
     private final LiquidityThresholdRepository thresholdRepo;
 
-    public LiquidityManualService(LiquidityManualSeriesRepository seriesRepo, LiquidityObservationRepository obsRepo,
-                                  LiquidityThresholdRepository thresholdRepo) {
+    public LiquidityManualService(
+            LiquidityManualSeriesRepository seriesRepo,
+            LiquidityObservationRepository obsRepo,
+            LiquidityThresholdRepository thresholdRepo) {
         this.seriesRepo = seriesRepo;
         this.obsRepo = obsRepo;
         this.thresholdRepo = thresholdRepo;
@@ -45,13 +53,26 @@ public class LiquidityManualService {
     public List<CatalogEntry> catalog() {
         List<CatalogEntry> out = new ArrayList<>();
         for (LiquiditySeries s : LiquiditySeries.values()) {
-            out.add(new CatalogEntry(s.code(), s.label(), s.unit(), s.frequency().name(),
-                    s.source() == null ? null : s.source().name(), s.kind().name(), s.group().name(), s.description()));
+            out.add(new CatalogEntry(
+                    s.code(),
+                    s.label(),
+                    s.unit(),
+                    s.frequency().name(),
+                    s.source() == null ? null : s.source().name(),
+                    s.kind().name(),
+                    s.group().name(),
+                    s.description()));
         }
         for (LiquidityManualSeries m : seriesRepo.findAllByOrderByCodeAsc()) {
-            out.add(new CatalogEntry(m.getCode(), m.getName(), m.getUnit(), LiquiditySeries.Frequency.EVENT.name(),
-                    LiquiditySource.MANUAL.name(), LiquiditySeries.Kind.MANUAL.name(),
-                    LiquiditySeries.Group.MANUAL.name(), m.getDescription()));
+            out.add(new CatalogEntry(
+                    m.getCode(),
+                    m.getName(),
+                    m.getUnit(),
+                    LiquiditySeries.Frequency.EVENT.name(),
+                    LiquiditySource.MANUAL.name(),
+                    LiquiditySeries.Kind.MANUAL.name(),
+                    LiquiditySeries.Group.MANUAL.name(),
+                    m.getDescription()));
         }
         return out;
     }
@@ -62,10 +83,12 @@ public class LiquidityManualService {
      */
     public List<Object[]> latestObservations(String code, int limit) {
         if (limit < 1 || limit > MAX_LATEST) throw new IllegalArgumentException("limit 必须在 1 到 " + MAX_LATEST + " 之间");
-        boolean stored = LiquiditySeries.find(code).map(s -> !s.isDerived()).orElseGet(() -> seriesRepo.existsById(code));
+        boolean stored =
+                LiquiditySeries.find(code).map(s -> !s.isDerived()).orElseGet(() -> seriesRepo.existsById(code));
         if (!stored) throw new IllegalArgumentException("只支持原始序列或手动序列: " + code);
         return obsRepo.findBySeriesCodeOrderByObsDateDesc(code, PageRequest.of(0, limit)).stream()
-                .map(o -> new Object[]{o.getObsDate().toString(), o.getObsValue()}).toList();
+                .map(o -> new Object[] {o.getObsDate().toString(), o.getObsValue()})
+                .toList();
     }
 
     public List<LiquidityManualSeries> list() {
@@ -78,10 +101,14 @@ public class LiquidityManualService {
         if (!CODE.matcher(normalized).matches()) {
             throw new IllegalArgumentException("code 必须以 M_ 或 CDS_ 开头，只能包含大写字母、数字和下划线（最长 40 位）");
         }
-        if (name == null || name.isBlank() || name.trim().length() > 100) throw new IllegalArgumentException("name 不能为空且不超过 100 字");
-        if (unit == null || unit.isBlank() || unit.trim().length() > 20) throw new IllegalArgumentException("unit 不能为空且不超过 20 字");
-        if (description != null && description.length() > 500) throw new IllegalArgumentException("description 不能超过 500 字");
-        if (seriesRepo.existsById(normalized)) throw new ResponseStatusException(HttpStatus.CONFLICT, "序列已存在: " + normalized);
+        if (name == null || name.isBlank() || name.trim().length() > 100)
+            throw new IllegalArgumentException("name 不能为空且不超过 100 字");
+        if (unit == null || unit.isBlank() || unit.trim().length() > 20)
+            throw new IllegalArgumentException("unit 不能为空且不超过 20 字");
+        if (description != null && description.length() > 500)
+            throw new IllegalArgumentException("description 不能超过 500 字");
+        if (seriesRepo.existsById(normalized))
+            throw new ResponseStatusException(HttpStatus.CONFLICT, "序列已存在: " + normalized);
 
         LiquidityManualSeries series = new LiquidityManualSeries();
         series.setCode(normalized);

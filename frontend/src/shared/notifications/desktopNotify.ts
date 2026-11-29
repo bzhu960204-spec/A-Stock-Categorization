@@ -31,7 +31,8 @@ export function saveNotifyPrefs(prefs: NotifyPrefs): void {
   window.dispatchEvent(new Event(NOTIFY_PREFS_EVENT));
 }
 
-export const readNotified = (): Partial<Record<NotifySource, number>> => readJson<Partial<Record<NotifySource, number>>>(NOTIFIED_KEY, {});
+export const readNotified = (): Partial<Record<NotifySource, number>> =>
+  readJson<Partial<Record<NotifySource, number>>>(NOTIFIED_KEY, {});
 
 export function saveNotified(source: NotifySource, id: number): void {
   localStorage.setItem(NOTIFIED_KEY, JSON.stringify({ ...readNotified(), [source]: id }));
@@ -58,7 +59,11 @@ interface AlertLike {
  * The unread alerts to show now, oldest first, and the id to remember. Without a remembered id (first run, or notifications just
  * switched on) nothing is shown: only alerts raised from now on are notified, never the backlog.
  */
-export function pickNew<A extends AlertLike>(alerts: A[], lastId: number | undefined, wanted: (a: A) => boolean): { show: A[]; lastId: number } {
+export function pickNew<A extends AlertLike>(
+  alerts: A[],
+  lastId: number | undefined,
+  wanted: (a: A) => boolean,
+): { show: A[]; lastId: number } {
   const maxId = alerts.reduce((m, a) => Math.max(m, a.id), lastId ?? 0);
   if (lastId == null) return { show: [], lastId: maxId };
   const show = alerts.filter(a => a.id > lastId && !a.acknowledged && wanted(a)).sort((a, b) => a.id - b.id);

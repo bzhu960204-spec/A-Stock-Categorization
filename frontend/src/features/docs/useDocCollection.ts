@@ -2,8 +2,13 @@ import { useCallback, useMemo, useState } from 'react';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { useDebouncedValue } from '../../shared/hooks/useDebouncedValue';
 import {
-  ALL_SUB_CATEGORIES, docKeys, filterDocs, subCategoryOptions,
-  type DocCategory, type DocItem, type DocSource,
+  ALL_SUB_CATEGORIES,
+  docKeys,
+  filterDocs,
+  subCategoryOptions,
+  type DocCategory,
+  type DocItem,
+  type DocSource,
 } from './docQueries';
 
 export const DOC_SEARCH_DEBOUNCE_MS = 300;
@@ -69,9 +74,10 @@ export function useDocBrowser<T extends DocItem>(source: DocSource<T, DocCategor
   const activeSubCategory = subCategories.includes(subCategory) ? subCategory : ALL_SUB_CATEGORIES;
   // Search is global, so the (hidden) sub-category pills don't apply to it.
   const shown = useMemo(
-    () => (list.isSearch
-      ? filterDocs(list.searchResults, ALL_SUB_CATEGORIES, starFilter)
-      : filterDocs(list.items, activeSubCategory, starFilter)),
+    () =>
+      list.isSearch
+        ? filterDocs(list.searchResults, ALL_SUB_CATEGORIES, starFilter)
+        : filterDocs(list.items, activeSubCategory, starFilter),
     [list.isSearch, list.searchResults, list.items, activeSubCategory, starFilter],
   );
 
@@ -83,10 +89,16 @@ export function useDocBrowser<T extends DocItem>(source: DocSource<T, DocCategor
 
   return {
     ...list,
-    filter, setFilter, selectFolder,
-    search, setSearch,
-    starFilter, setStarFilter,
-    subCategory: activeSubCategory, setSubCategory, subCategories,
+    filter,
+    setFilter,
+    selectFolder,
+    search,
+    setSearch,
+    starFilter,
+    setStarFilter,
+    subCategory: activeSubCategory,
+    setSubCategory,
+    subCategories,
     shown,
   };
 }
@@ -95,10 +107,14 @@ export function useDocBrowser<T extends DocItem>(source: DocSource<T, DocCategor
 export function useDocCache(scope: string) {
   const queryClient = useQueryClient();
 
-  const patchItem = useCallback((updated: DocItem) => {
-    queryClient.setQueriesData<DocItem[]>({ queryKey: docKeys(scope).items }, list =>
-      list?.map(item => (item.id === updated.id ? updated : item)));
-  }, [queryClient, scope]);
+  const patchItem = useCallback(
+    (updated: DocItem) => {
+      queryClient.setQueriesData<DocItem[]>({ queryKey: docKeys(scope).items }, list =>
+        list?.map(item => (item.id === updated.id ? updated : item)),
+      );
+    },
+    [queryClient, scope],
+  );
 
   const refreshItems = useCallback(
     () => queryClient.invalidateQueries({ queryKey: docKeys(scope).items }),

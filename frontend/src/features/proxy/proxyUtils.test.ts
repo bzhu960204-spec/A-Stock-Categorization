@@ -4,13 +4,20 @@ import { applyRecommendations, attemptText, proxySummary } from './proxyUtils';
 
 const attempt = (ok: boolean, status: number, error: string | null = null) => ({ ok, status, error, millis: 120 });
 const result = (id: string, recommendation: ProxyProbeResult['recommendation']): ProxyProbeResult => ({
-  id, label: id, direct: attempt(false, 403), proxy: attempt(true, 200), recommendation,
+  id,
+  label: id,
+  direct: attempt(false, 403),
+  proxy: attempt(true, 200),
+  recommendation,
 });
 
 describe('applyRecommendations', () => {
   it('routes PROXY sources, unroutes DIRECT ones and leaves unreachable ones alone', () => {
-    const next = applyRecommendations(new Set(['FRED', 'MULTPL']),
-      [result('YAHOO', 'PROXY'), result('FRED', 'DIRECT'), result('MULTPL', 'UNREACHABLE')]);
+    const next = applyRecommendations(new Set(['FRED', 'MULTPL']), [
+      result('YAHOO', 'PROXY'),
+      result('FRED', 'DIRECT'),
+      result('MULTPL', 'UNREACHABLE'),
+    ]);
     expect([...next].sort()).toEqual(['MULTPL', 'YAHOO']);
   });
 });
@@ -26,8 +33,16 @@ describe('attemptText', () => {
 
 describe('proxySummary', () => {
   const settings = (enabled: boolean, routed: string[]): ProxySettings => ({
-    enabled, address: '127.0.0.1:7890', source: 'DATABASE',
-    targets: ['Yahoo 行情', 'FRED'].map(label => ({ id: label, label, group: 'g', hosts: [], viaProxy: routed.includes(label) })),
+    enabled,
+    address: '127.0.0.1:7890',
+    source: 'DATABASE',
+    targets: ['Yahoo 行情', 'FRED'].map(label => ({
+      id: label,
+      label,
+      group: 'g',
+      hosts: [],
+      viaProxy: routed.includes(label),
+    })),
   });
 
   it('names the routed sources when the proxy is on', () => {

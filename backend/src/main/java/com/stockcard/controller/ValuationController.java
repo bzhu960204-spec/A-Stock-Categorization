@@ -3,11 +3,10 @@ package com.stockcard.controller;
 import com.stockcard.entity.ValuationSnapshot;
 import com.stockcard.service.ValuationService;
 import jakarta.validation.Valid;
-import org.springframework.http.ResponseEntity;
-import org.springframework.web.bind.annotation.*;
-
 import java.util.List;
 import java.util.Map;
+import org.springframework.http.ResponseEntity;
+import org.springframework.web.bind.annotation.*;
 
 @RestController
 @RequestMapping("/api/valuations")
@@ -32,9 +31,10 @@ public class ValuationController {
     }
 
     @PutMapping("/snapshots/{id}")
-    public ResponseEntity<ValuationSnapshot> update(@PathVariable Long id,
-                                                     @Valid @RequestBody ValuationSnapshot snapshot) {
-        return valuationService.update(id, snapshot)
+    public ResponseEntity<ValuationSnapshot> update(
+            @PathVariable Long id, @Valid @RequestBody ValuationSnapshot snapshot) {
+        return valuationService
+                .update(id, snapshot)
                 .map(ResponseEntity::ok)
                 .orElseGet(() -> ResponseEntity.notFound().build());
     }

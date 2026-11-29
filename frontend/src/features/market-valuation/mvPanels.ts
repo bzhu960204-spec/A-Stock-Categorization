@@ -59,9 +59,10 @@ export const VALUATION_PANELS: PanelDef[] = [
   {
     id: 'erp',
     title: '股权风险溢价 ERP',
-    note: '三种口径的盈利和利率都不同，水平不可直接比较，只看各自相对自身历史的位置：实际 ERP 用 10 年平均实际盈利（CAPE）对 TIPS 实际利率（主指标，越低越贵）；'
-      + '名义 ERP 用报告口径 TTM 盈利对名义国债（"美联储模型"，受盈利周期影响大）；远期 ERP 用分析师预期的未来 12 个月盈利（通常偏乐观，水平偏高）。'
-      + '阴影为实际 ERP 在当前窗口样本期内的 μ ± 1σ。需要 FRED Key。',
+    note:
+      '三种口径的盈利和利率都不同，水平不可直接比较，只看各自相对自身历史的位置：实际 ERP 用 10 年平均实际盈利（CAPE）对 TIPS 实际利率（主指标，越低越贵）；' +
+      '名义 ERP 用报告口径 TTM 盈利对名义国债（"美联储模型"，受盈利周期影响大）；远期 ERP 用分析师预期的未来 12 个月盈利（通常偏乐观，水平偏高）。' +
+      '阴影为实际 ERP 在当前窗口样本期内的 μ ± 1σ。需要 FRED Key。',
     series: [
       { code: 'ERP_REAL_D', label: '实际 ERP = 1/CAPE − 10 年 TIPS' },
       { code: 'ERP_NOM_D', label: '名义 ERP = 1/TTM PE − 10 年国债' },
@@ -128,8 +129,15 @@ const MAX_PER_REQUEST = 12;
 
 /** Catalog groups of the custom panel's indicator picker. */
 export const MV_PICKER_GROUPS = [
-  ['VALUATION', '估值'], ['RELATIVE', '相对估值'], ['PROFITABILITY', '盈利能力'], ['STRUCTURE', '结构与情绪'],
-  ['PRICE', '价格'], ['MACRO', '宏观'], ['FACTSET', 'FactSet'], ['MARKETS', '多市场'], ['MANUAL', '手动序列'],
+  ['VALUATION', '估值'],
+  ['RELATIVE', '相对估值'],
+  ['PROFITABILITY', '盈利能力'],
+  ['STRUCTURE', '结构与情绪'],
+  ['PRICE', '价格'],
+  ['MACRO', '宏观'],
+  ['FACTSET', 'FactSet'],
+  ['MARKETS', '多市场'],
+  ['MANUAL', '手动序列'],
 ] as const;
 
 /** The first preset panel among `panels` that draws `code`. */
@@ -160,7 +168,11 @@ export interface BuiltPanel {
  * drawn only over the window's sample period [sampleStart, last point] (V-U7).
  */
 export function buildPanel(
-  def: PanelDef, data: MvSeriesResponse, catalog: Map<string, MvCatalogEntry>, longRange: boolean, window: MvWindow,
+  def: PanelDef,
+  data: MvSeriesResponse,
+  catalog: Map<string, MvCatalogEntry>,
+  longRange: boolean,
+  window: MvWindow,
 ): BuiltPanel {
   const series: ChartSeries[] = [];
   const markLines: ChartMarkLine[] = [...(def.markLines ?? [])];
@@ -179,10 +191,41 @@ export function buildPanel(
     const edges = [start, last];
     const unit = unitOf(def.statsCode ?? '', catalog);
     const name = `μ ± 1σ（${windowLabel(window)}窗口）`;
-    series.push({ key: 'band-base', name: `${name}下沿`, unit, points: edges.map(d => [d, stats.mean - stats.sd]), axis: 0, stack: 'band', helper: true });
-    series.push({ key: 'band-width', name, unit, points: edges.map(d => [d, 2 * stats.sd]), axis: 0, stack: 'band', area: true, helper: true });
-    markLines.push({ axis: 0, value: stats.mean, label: `均值 ${stats.mean.toFixed(1)}`, tone: 'muted', from: start, to: last });
-    markLines.push({ axis: 0, value: stats.p90, label: `p90 ${stats.p90.toFixed(1)}`, tone: 'warning', from: start, to: last });
+    series.push({
+      key: 'band-base',
+      name: `${name}下沿`,
+      unit,
+      points: edges.map(d => [d, stats.mean - stats.sd]),
+      axis: 0,
+      stack: 'band',
+      helper: true,
+    });
+    series.push({
+      key: 'band-width',
+      name,
+      unit,
+      points: edges.map(d => [d, 2 * stats.sd]),
+      axis: 0,
+      stack: 'band',
+      area: true,
+      helper: true,
+    });
+    markLines.push({
+      axis: 0,
+      value: stats.mean,
+      label: `均值 ${stats.mean.toFixed(1)}`,
+      tone: 'muted',
+      from: start,
+      to: last,
+    });
+    markLines.push({
+      axis: 0,
+      value: stats.p90,
+      label: `p90 ${stats.p90.toFixed(1)}`,
+      tone: 'warning',
+      from: start,
+      to: last,
+    });
   }
 
   for (const s of drawn) {

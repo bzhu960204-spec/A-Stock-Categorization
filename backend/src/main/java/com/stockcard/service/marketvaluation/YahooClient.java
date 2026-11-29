@@ -1,8 +1,5 @@
 package com.stockcard.service.marketvaluation;
 
-import tools.jackson.databind.JsonNode;
-import org.springframework.stereotype.Component;
-
 import java.net.URI;
 import java.time.Instant;
 import java.time.LocalDate;
@@ -13,6 +10,8 @@ import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.TreeMap;
+import org.springframework.stereotype.Component;
+import tools.jackson.databind.JsonNode;
 
 /** Yahoo Finance chart API: daily index / ETF prices (design §3.1.2, §4.2). Unofficial endpoint, so a failure only affects this source. */
 @Component
@@ -79,7 +78,8 @@ public class YahooClient implements MvSourceClient {
         JsonNode chart = root.path("chart");
         JsonNode error = chart.path("error");
         if (!error.isMissingNode() && !error.isNull()) {
-            throw new IllegalStateException("Yahoo 返回错误：" + error.path("description").asString(error.toString()));
+            throw new IllegalStateException(
+                    "Yahoo 返回错误：" + error.path("description").asString(error.toString()));
         }
         JsonNode result = chart.path("result").path(0);
         if (result.isMissingNode() || result.isNull()) throw new IllegalStateException("Yahoo 响应没有 result");
@@ -94,7 +94,9 @@ public class YahooClient implements MvSourceClient {
         for (int i = 0; i < timestamps.size() && i < closes.size(); i++) {
             JsonNode close = closes.get(i);
             if (close == null || close.isNull() || !close.isNumber() || !Double.isFinite(close.doubleValue())) continue;
-            LocalDate date = Instant.ofEpochSecond(timestamps.get(i).asLong()).atZone(zone).toLocalDate();
+            LocalDate date = Instant.ofEpochSecond(timestamps.get(i).asLong())
+                    .atZone(zone)
+                    .toLocalDate();
             byDate.put(date, close.doubleValue());
         }
         List<MvPoint> out = new ArrayList<>(byDate.size());

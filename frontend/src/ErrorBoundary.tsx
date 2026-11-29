@@ -31,10 +31,7 @@ export default class ErrorBoundary extends Component<Props, State> {
         <div style={{ padding: 32, maxWidth: 640, margin: '80px auto', textAlign: 'center' }}>
           <h2 style={{ color: '#c0392b' }}>页面出现了错误</h2>
           <p style={{ color: '#555' }}>{this.state.error.message}</p>
-          <button
-            onClick={this.handleReload}
-            style={{ marginTop: 16, padding: '8px 20px', cursor: 'pointer' }}
-          >
+          <button onClick={this.handleReload} style={{ marginTop: 16, padding: '8px 20px', cursor: 'pointer' }}>
             重新加载
           </button>
         </div>

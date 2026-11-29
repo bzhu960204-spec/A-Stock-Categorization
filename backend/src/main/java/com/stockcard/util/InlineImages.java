@@ -28,6 +28,7 @@ public final class InlineImages {
     private final Store store;
     /** Identical images (same payload) are stored once per extractor instance. */
     private final Map<String, String> savedByDigest = new HashMap<>();
+
     private int extracted;
 
     public InlineImages(Store store) {

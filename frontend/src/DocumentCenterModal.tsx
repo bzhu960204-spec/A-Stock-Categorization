@@ -4,10 +4,18 @@ import { MarkdownView } from './shared/MarkdownView';
 import { replaceDataImages } from './shared/imageUpload';
 import { DocEditor, type DocEditorHandle } from './DocEditor';
 import {
-  getStockDocuments, createStockDocument, updateStockDocument, deleteStockDocument,
-  getEarningsReports, createEarningsReport, updateEarningsReport, deleteEarningsReport,
+  getStockDocuments,
+  createStockDocument,
+  updateStockDocument,
+  deleteStockDocument,
+  getEarningsReports,
+  createEarningsReport,
+  updateEarningsReport,
+  deleteEarningsReport,
   getErrorMessage,
-  type StockSummary, type StockDocument, type EarningsReport,
+  type StockSummary,
+  type StockDocument,
+  type EarningsReport,
 } from './api';
 import { useToast } from './shared/ui/feedback/useFeedback';
 import { useFullscreen } from './useFullscreen';
@@ -15,9 +23,7 @@ import { FullscreenToggle } from './FullscreenToggle';
 import styles from './features/stocks/DocumentCenter.module.css';
 import shared from './features/stocks/StocksShared.module.css';
 
-type UnifiedDocItem =
-  | { kind: 'doc'; data: StockDocument }
-  | { kind: 'earnings'; data: EarningsReport };
+type UnifiedDocItem = { kind: 'doc'; data: StockDocument } | { kind: 'earnings'; data: EarningsReport };
 
 // Safety net before saving: content pasted before the editor uploaded images (or by other means)
 // may still carry data: URIs — upload them so only /api/images URLs are stored.
@@ -34,7 +40,9 @@ export function DocumentCenterModal({ stock, onClose }: DocumentCenterModalProps
   const toast = useToast();
   const [documents, setDocuments] = useState<StockDocument[]>([]);
   const [documentsLoading, setDocumentsLoading] = useState(true);
-  const [docViewMode, setDocViewMode] = useState<'list' | 'read' | 'edit' | 'compose' | 'earnings-read' | 'earnings-compose' | 'earnings-edit'>('list');
+  const [docViewMode, setDocViewMode] = useState<
+    'list' | 'read' | 'edit' | 'compose' | 'earnings-read' | 'earnings-compose' | 'earnings-edit'
+  >('list');
   // Full-screen only applies to reading/editing; the list keeps the compact dialog.
   const [fullscreenPref, toggleFullscreen] = useFullscreen(docViewMode !== 'list');
   const fullscreen = fullscreenPref && docViewMode !== 'list';
@@ -42,7 +50,7 @@ export function DocumentCenterModal({ stock, onClose }: DocumentCenterModalProps
   const [editDocTitle, setEditDocTitle] = useState('');
   const [editDocContent, setEditDocContent] = useState('');
   const [editDocCategory, setEditDocCategory] = useState('');
-  const editDocContentRef = useRef('');  // always tracks latest content even if state lags
+  const editDocContentRef = useRef(''); // always tracks latest content even if state lags
   const [docSaveError, setDocSaveError] = useState('');
   const [savingDocument, setSavingDocument] = useState(false);
   const docEditorRef = useRef<DocEditorHandle>(null);
@@ -89,10 +97,7 @@ export function DocumentCenterModal({ stock, onClose }: DocumentCenterModalProps
     let cancelled = false;
     (async () => {
       try {
-        const [docRes, earningsRes] = await Promise.all([
-          getStockDocuments(stock.id),
-          getEarningsReports(stock.id),
-        ]);
+        const [docRes, earningsRes] = await Promise.all([getStockDocuments(stock.id), getEarningsReports(stock.id)]);
         if (cancelled) return;
         setDocuments(docRes.data);
         setEarningsReports(earningsRes.data);
@@ -105,20 +110,32 @@ export function DocumentCenterModal({ stock, onClose }: DocumentCenterModalProps
         if (!cancelled) setDocumentsLoading(false);
       }
     })();
-    return () => { cancelled = true; };
+    return () => {
+      cancelled = true;
+    };
   }, [stock.id, toast]);
 
   const handleAddDocument = async () => {
     const title = editDocTitle.trim();
     const rawContent = (editDocContentRef.current || editDocContent).trim();
-    if (!title) { setDocSaveError('请填写日志标题'); return; }
-    if (!rawContent) { setDocSaveError('日志内容不能为空'); return; }
+    if (!title) {
+      setDocSaveError('请填写日志标题');
+      return;
+    }
+    if (!rawContent) {
+      setDocSaveError('日志内容不能为空');
+      return;
+    }
 
     setDocSaveError('');
     setSavingDocument(true);
     try {
       const content = await processImagesBeforeSave(rawContent);
-      const res = await createStockDocument(stock.id, { title, content, category: editDocCategory.trim() || undefined });
+      const res = await createStockDocument(stock.id, {
+        title,
+        content,
+        category: editDocCategory.trim() || undefined,
+      });
       setDocuments(prev => [res.data, ...prev]);
       setEditDocTitle('');
       setEditDocContent('');
@@ -135,15 +152,25 @@ export function DocumentCenterModal({ stock, onClose }: DocumentCenterModalProps
     if (!selectedDocument) return;
     const title = editDocTitle.trim();
     const rawContent = (editDocContentRef.current || editDocContent).trim();
-    if (!title) { setDocSaveError('请填写日志标题'); return; }
-    if (!rawContent) { setDocSaveError('日志内容不能为空'); return; }
+    if (!title) {
+      setDocSaveError('请填写日志标题');
+      return;
+    }
+    if (!rawContent) {
+      setDocSaveError('日志内容不能为空');
+      return;
+    }
 
     setDocSaveError('');
     setSavingDocument(true);
     try {
       const content = await processImagesBeforeSave(rawContent);
-      const res = await updateStockDocument(stock.id, selectedDocument.id, { title, content, category: editDocCategory.trim() || undefined });
-      setDocuments(prev => prev.map(d => d.id === res.data.id ? res.data : d));
+      const res = await updateStockDocument(stock.id, selectedDocument.id, {
+        title,
+        content,
+        category: editDocCategory.trim() || undefined,
+      });
+      setDocuments(prev => prev.map(d => (d.id === res.data.id ? res.data : d)));
       setSelectedDocument(res.data);
       setDocViewMode('read');
     } catch (e) {
@@ -171,7 +198,10 @@ export function DocumentCenterModal({ stock, onClose }: DocumentCenterModalProps
 
   const handleAddEarnings = async () => {
     const title = earningsFormTitle.trim();
-    if (!title) { setEarningsSaveError('请填写财报标题'); return; }
+    if (!title) {
+      setEarningsSaveError('请填写财报标题');
+      return;
+    }
     const rawContent = (earningsFormContentRef.current || earningsFormContent).trim();
     setEarningsSaveError('');
     setSavingEarnings(true);
@@ -219,7 +249,10 @@ export function DocumentCenterModal({ stock, onClose }: DocumentCenterModalProps
   const handleUpdateEarnings = async () => {
     if (!selectedEarnings) return;
     const title = earningsFormTitle.trim();
-    if (!title) { setEarningsSaveError('请填写财报标题'); return; }
+    if (!title) {
+      setEarningsSaveError('请填写财报标题');
+      return;
+    }
     const rawContent = (earningsFormContentRef.current || earningsFormContent).trim();
     setEarningsSaveError('');
     setSavingEarnings(true);
@@ -232,7 +265,7 @@ export function DocumentCenterModal({ stock, onClose }: DocumentCenterModalProps
         reportDate: earningsFormDate || undefined,
         content,
       });
-      setEarningsReports(prev => prev.map(r => r.id === res.data.id ? res.data : r));
+      setEarningsReports(prev => prev.map(r => (r.id === res.data.id ? res.data : r)));
       setSelectedEarnings(res.data);
       setDocViewMode('earnings-read');
     } catch (e) {
@@ -263,53 +296,72 @@ export function DocumentCenterModal({ stock, onClose }: DocumentCenterModalProps
     ...earningsReports.map(e => ({ kind: 'earnings' as const, data: e })),
   ].sort((a, b) => new Date(b.data.createdAt).getTime() - new Date(a.data.createdAt).getTime());
 
-  const docFilterCategories = ['全部', '财报', ...Array.from(new Set(
-    documents.map(d => d.category).filter((c): c is string => !!c)
-  ))].filter((v, i, arr) => arr.indexOf(v) === i);
+  const docFilterCategories = [
+    '全部',
+    '财报',
+    ...Array.from(new Set(documents.map(d => d.category).filter((c): c is string => !!c))),
+  ].filter((v, i, arr) => arr.indexOf(v) === i);
 
   const filteredDocItems = allDocItems.filter(item => {
-    const cat = item.kind === 'earnings' ? '财报' : (item.data.category || '');
+    const cat = item.kind === 'earnings' ? '财报' : item.data.category || '';
     const catOk = docCategoryFilter === '全部' || cat === docCategoryFilter;
     const kw = docTitleFilter.trim().toLowerCase();
-    const content = item.kind === 'earnings'
-      ? ((item.data as EarningsReport).content || '')
-      : (item.data as StockDocument).content;
-    const titleOk = !kw
-      || item.data.title.toLowerCase().includes(kw)
-      || content.replace(/<[^>]*>/g, '').toLowerCase().includes(kw);
+    const content =
+      item.kind === 'earnings' ? (item.data as EarningsReport).content || '' : (item.data as StockDocument).content;
+    const titleOk =
+      !kw ||
+      item.data.title.toLowerCase().includes(kw) ||
+      content
+        .replace(/<[^>]*>/g, '')
+        .toLowerCase()
+        .includes(kw);
     return catOk && titleOk;
   });
 
   const closeGuarded = () => {
-    const isEditing = savingDocument
-      || docViewMode === 'edit' || docViewMode === 'compose'
-      || docViewMode === 'earnings-edit' || docViewMode === 'earnings-compose';
+    const isEditing =
+      savingDocument ||
+      docViewMode === 'edit' ||
+      docViewMode === 'compose' ||
+      docViewMode === 'earnings-edit' ||
+      docViewMode === 'earnings-compose';
     if (isEditing) return;
     onClose();
   };
 
   return (
     <div className="modal-overlay" onClick={closeGuarded}>
-      <div className={`glass-modal document-modal${fullscreen ? ' is-fullscreen' : ''}`} onClick={e => e.stopPropagation()}>
-
+      <div
+        className={`glass-modal document-modal${fullscreen ? ' is-fullscreen' : ''}`}
+        onClick={e => e.stopPropagation()}
+      >
         {/* ---- List View ---- */}
         {docViewMode === 'list' && (
           <>
             <div className={styles.docModalHeader}>
               <div className={styles.docModalTitleRow}>
-                <h2>{stock.code} {stock.name}</h2>
+                <h2>
+                  {stock.code} {stock.name}
+                </h2>
                 <span className={styles.docModalSubtitle}>研究日志</span>
               </div>
               <button
                 className={styles.docNewBtn}
-                onClick={() => { setEditDocTitle(''); setEditDocContent(''); setEditDocCategory(docCategoryFilter !== '全部' && docCategoryFilter !== '财报' ? docCategoryFilter : ''); setDocViewMode('compose'); }}
+                onClick={() => {
+                  setEditDocTitle('');
+                  setEditDocContent('');
+                  setEditDocCategory(
+                    docCategoryFilter !== '全部' && docCategoryFilter !== '财报' ? docCategoryFilter : '',
+                  );
+                  setDocViewMode('compose');
+                }}
                 disabled={savingDocument}
-              >+ 新建日志</button>
-              <button
-                className={styles.docNewBtn}
-                onClick={openEarningsCompose}
-                disabled={savingDocument}
-              >+ 新建财报</button>
+              >
+                + 新建日志
+              </button>
+              <button className={styles.docNewBtn} onClick={openEarningsCompose} disabled={savingDocument}>
+                + 新建财报
+              </button>
             </div>
 
             {/* 过滤栏 */}
@@ -320,7 +372,9 @@ export function DocumentCenterModal({ stock, onClose }: DocumentCenterModalProps
                     key={cat}
                     className={`doc-category-pill${docCategoryFilter === cat ? ' active' : ''}`}
                     onClick={() => setDocCategoryFilter(cat)}
-                  >{cat}</button>
+                  >
+                    {cat}
+                  </button>
                 ))}
               </div>
             </div>
@@ -333,7 +387,9 @@ export function DocumentCenterModal({ stock, onClose }: DocumentCenterModalProps
                 onChange={e => setDocTitleFilter(e.target.value)}
               />
               {docTitleFilter && (
-                <button className={styles.docSearchClear} onClick={() => setDocTitleFilter('')}>×</button>
+                <button className={styles.docSearchClear} onClick={() => setDocTitleFilter('')}>
+                  ×
+                </button>
               )}
             </div>
 
@@ -344,7 +400,9 @@ export function DocumentCenterModal({ stock, onClose }: DocumentCenterModalProps
                 <div className={styles.docEmptyState}>
                   <div className={styles.docEmptyIcon}>{allDocItems.length === 0 ? '📓' : '🔍'}</div>
                   <p>{allDocItems.length === 0 ? '还没有日志' : '没有匹配的记录'}</p>
-                  <p className={styles.docEmptySub}>{allDocItems.length === 0 ? '点击「新建日志」或「新建财报」开始记录' : '请调整搜索或分类过滤条件'}</p>
+                  <p className={styles.docEmptySub}>
+                    {allDocItems.length === 0 ? '点击「新建日志」或「新建财报」开始记录' : '请调整搜索或分类过滤条件'}
+                  </p>
                 </div>
               ) : (
                 <div className={styles.docList}>
@@ -352,22 +410,36 @@ export function DocumentCenterModal({ stock, onClose }: DocumentCenterModalProps
                     const isEarnings = item.kind === 'earnings';
                     const title = item.data.title;
                     const createdAt = item.data.createdAt;
-                    const category = isEarnings ? '财报' : ((item.data as StockDocument).category || '');
-                    const rawContent = isEarnings ? ((item.data as EarningsReport).content || '') : (item.data as StockDocument).content;
+                    const category = isEarnings ? '财报' : (item.data as StockDocument).category || '';
+                    const rawContent = isEarnings
+                      ? (item.data as EarningsReport).content || ''
+                      : (item.data as StockDocument).content;
                     const cleanContent = isHtmlContent(rawContent)
                       ? rawContent.replace(/<[^>]*>/g, '')
                       : rawContent.replace(/[#*`>\-_~[\]()]/g, '');
                     const preview = cleanContent.trim().slice(0, 120);
                     const dt = new Date(createdAt);
-                    const timeStr = dt.toLocaleTimeString('zh-CN', { hour: '2-digit', minute: '2-digit', hour12: false });
+                    const timeStr = dt.toLocaleTimeString('zh-CN', {
+                      hour: '2-digit',
+                      minute: '2-digit',
+                      hour12: false,
+                    });
 
                     // Earnings-specific badges
                     let resultLabel: string | null = null;
                     let resultClass = '';
                     if (isEarnings) {
                       const r = (item.data as EarningsReport).result;
-                      resultLabel = r === 'BEAT' ? '超预期' : r === 'MISS' ? '低预期' : r === 'IN_LINE' ? '符合预期' : null;
-                      resultClass = r === 'BEAT' ? styles.earningsBeat : r === 'MISS' ? styles.earningsMiss : r === 'IN_LINE' ? styles.earningsInline : '';
+                      resultLabel =
+                        r === 'BEAT' ? '超预期' : r === 'MISS' ? '低预期' : r === 'IN_LINE' ? '符合预期' : null;
+                      resultClass =
+                        r === 'BEAT'
+                          ? styles.earningsBeat
+                          : r === 'MISS'
+                            ? styles.earningsMiss
+                            : r === 'IN_LINE'
+                              ? styles.earningsInline
+                              : '';
                     }
 
                     return (
@@ -386,19 +458,36 @@ export function DocumentCenterModal({ stock, onClose }: DocumentCenterModalProps
                       >
                         <div className={styles.docCardDate}>
                           <span className={styles.docCardDay}>{dt.getDate()}</span>
-                          <span className={styles.docCardMonth}>{dt.toLocaleDateString('zh-CN', { year: 'numeric', month: 'short' })}</span>
+                          <span className={styles.docCardMonth}>
+                            {dt.toLocaleDateString('zh-CN', { year: 'numeric', month: 'short' })}
+                          </span>
                         </div>
                         <div className={styles.docCardBody}>
                           <div className={styles.docCardTitleRow}>
                             <h3 className={styles.docCardTitle}>{title}</h3>
-                            {category && <span className={`${styles.docCategoryBadge}${isEarnings ? ` ${styles.earningsCat}` : ''}`}>{category}</span>}
-                            {resultLabel && <span className={`${styles.earningsResultBadge} ${resultClass}`}>{resultLabel}</span>}
+                            {category && (
+                              <span
+                                className={`${styles.docCategoryBadge}${isEarnings ? ` ${styles.earningsCat}` : ''}`}
+                              >
+                                {category}
+                              </span>
+                            )}
+                            {resultLabel && (
+                              <span className={`${styles.earningsResultBadge} ${resultClass}`}>{resultLabel}</span>
+                            )}
                           </div>
-                          <p className={styles.docCardPreview}>{preview}{rawContent.length > 120 ? '…' : ''}</p>
+                          <p className={styles.docCardPreview}>
+                            {preview}
+                            {rawContent.length > 120 ? '…' : ''}
+                          </p>
                           <div className={styles.docCardMeta}>
                             <span>{timeStr}</span>
-                            {isEarnings && (item.data as EarningsReport).fiscalPeriod && <span>{(item.data as EarningsReport).fiscalPeriod}</span>}
-                            {isEarnings && (item.data as EarningsReport).reportDate && <span>发布：{(item.data as EarningsReport).reportDate}</span>}
+                            {isEarnings && (item.data as EarningsReport).fiscalPeriod && (
+                              <span>{(item.data as EarningsReport).fiscalPeriod}</span>
+                            )}
+                            {isEarnings && (item.data as EarningsReport).reportDate && (
+                              <span>发布：{(item.data as EarningsReport).reportDate}</span>
+                            )}
                             {!isEarnings && <span>{rawContent.length} 字</span>}
                             {!isEarnings && (item.data as StockDocument).updatedAt !== createdAt && <span>已编辑</span>}
                           </div>
@@ -412,7 +501,9 @@ export function DocumentCenterModal({ stock, onClose }: DocumentCenterModalProps
             </div>
 
             <div className="modal-actions sticky-actions">
-              <button className="cancel-btn" onClick={onClose}>关闭</button>
+              <button className="cancel-btn" onClick={onClose}>
+                关闭
+              </button>
             </div>
           </>
         )}
@@ -421,18 +512,31 @@ export function DocumentCenterModal({ stock, onClose }: DocumentCenterModalProps
         {docViewMode === 'read' && selectedDocument && (
           <>
             <div className={styles.docModalHeader}>
-              <button className={styles.docBackBtn} onClick={() => setDocViewMode('list')}>‹ 返回列表</button>
+              <button className={styles.docBackBtn} onClick={() => setDocViewMode('list')}>
+                ‹ 返回列表
+              </button>
               <div className={styles.docReadActions}>
-                <FullscreenToggle className={styles.docActionEdit} fullscreen={fullscreen} onToggle={toggleFullscreen} />
-                <button className={styles.docActionEdit} onClick={() => {
-                  const html = toEditorHtml(selectedDocument.content);
-                  setEditDocTitle(selectedDocument.title);
-                  setEditDocCategory(selectedDocument.category || '');
-                  setEditDocContent(html);
-                  editDocContentRef.current = html;
-                  setDocViewMode('edit');
-                }}>编辑</button>
-                <button className={styles.docActionDelete} onClick={() => setPendingDeleteDoc(selectedDocument)}>删除</button>
+                <FullscreenToggle
+                  className={styles.docActionEdit}
+                  fullscreen={fullscreen}
+                  onToggle={toggleFullscreen}
+                />
+                <button
+                  className={styles.docActionEdit}
+                  onClick={() => {
+                    const html = toEditorHtml(selectedDocument.content);
+                    setEditDocTitle(selectedDocument.title);
+                    setEditDocCategory(selectedDocument.category || '');
+                    setEditDocContent(html);
+                    editDocContentRef.current = html;
+                    setDocViewMode('edit');
+                  }}
+                >
+                  编辑
+                </button>
+                <button className={styles.docActionDelete} onClick={() => setPendingDeleteDoc(selectedDocument)}>
+                  删除
+                </button>
               </div>
             </div>
 
@@ -440,7 +544,9 @@ export function DocumentCenterModal({ stock, onClose }: DocumentCenterModalProps
               <div className={styles.docReadMeta}>
                 <time>{new Date(selectedDocument.createdAt).toLocaleString('zh-CN', { hour12: false })}</time>
                 {selectedDocument.updatedAt !== selectedDocument.createdAt && (
-                  <span className={styles.docReadEdited}>已编辑 · {new Date(selectedDocument.updatedAt).toLocaleString('zh-CN', { hour12: false })}</span>
+                  <span className={styles.docReadEdited}>
+                    已编辑 · {new Date(selectedDocument.updatedAt).toLocaleString('zh-CN', { hour12: false })}
+                  </span>
                 )}
                 {selectedDocument.category && (
                   <span className={styles.docCategoryBadge}>{selectedDocument.category}</span>
@@ -455,7 +561,9 @@ export function DocumentCenterModal({ stock, onClose }: DocumentCenterModalProps
             </div>
 
             <div className="modal-actions sticky-actions">
-              <button className="cancel-btn" onClick={() => setDocViewMode('list')}>返回列表</button>
+              <button className="cancel-btn" onClick={() => setDocViewMode('list')}>
+                返回列表
+              </button>
             </div>
 
             {/* Delete confirm inline */}
@@ -469,7 +577,9 @@ export function DocumentCenterModal({ stock, onClose }: DocumentCenterModalProps
                     <p className={shared.deleteConfirmSub}>此操作不可撤销。</p>
                   </div>
                   <div className="modal-actions">
-                    <button className="cancel-btn" onClick={() => setPendingDeleteDoc(null)} disabled={savingDocument}>取消</button>
+                    <button className="cancel-btn" onClick={() => setPendingDeleteDoc(null)} disabled={savingDocument}>
+                      取消
+                    </button>
                     <button className="confirm-btn danger" onClick={handleDeleteDocument} disabled={savingDocument}>
                       {savingDocument ? '删除中...' : '确认删除'}
                     </button>
@@ -486,10 +596,18 @@ export function DocumentCenterModal({ stock, onClose }: DocumentCenterModalProps
             <div className="rp-modal-header">
               <div className={`rp-modal-header-left ${styles.docComposeEditMeta}`}>
                 <div className={styles.docComposeHeaderTop}>
-                  <button className={styles.docBackBtn} onClick={() => {
-                    if (docViewMode === 'edit') { setDocViewMode('read'); }
-                    else { setDocViewMode('list'); }
-                  }}>‹ {docViewMode === 'edit' ? '返回阅读' : '返回列表'}</button>
+                  <button
+                    className={styles.docBackBtn}
+                    onClick={() => {
+                      if (docViewMode === 'edit') {
+                        setDocViewMode('read');
+                      } else {
+                        setDocViewMode('list');
+                      }
+                    }}
+                  >
+                    ‹ {docViewMode === 'edit' ? '返回阅读' : '返回列表'}
+                  </button>
                   <span className="rp-modal-title-display" style={{ fontSize: '0.78rem', color: 'var(--text-muted)' }}>
                     {docViewMode === 'edit' ? '编辑日志' : '新建日志'}
                   </span>
@@ -500,7 +618,10 @@ export function DocumentCenterModal({ stock, onClose }: DocumentCenterModalProps
                     type="text"
                     placeholder="日志标题，例如：2026Q1 业绩复盘"
                     value={editDocTitle}
-                    onChange={e => { setEditDocTitle(e.target.value); if (docSaveError) setDocSaveError(''); }}
+                    onChange={e => {
+                      setEditDocTitle(e.target.value);
+                      if (docSaveError) setDocSaveError('');
+                    }}
                     autoFocus
                   />
                 </div>
@@ -515,9 +636,11 @@ export function DocumentCenterModal({ stock, onClose }: DocumentCenterModalProps
                     onChange={e => setEditDocCategory(e.target.value)}
                   />
                   <datalist id="doc-category-presets">
-                    {docFilterCategories.filter(c => c !== '全部').map(c => (
-                      <option key={c} value={c} />
-                    ))}
+                    {docFilterCategories
+                      .filter(c => c !== '全部')
+                      .map(c => (
+                        <option key={c} value={c} />
+                      ))}
                     <option value="财报" />
                     <option value="调研" />
                     <option value="观察" />
@@ -526,17 +649,29 @@ export function DocumentCenterModal({ stock, onClose }: DocumentCenterModalProps
                 </div>
               </div>
               <div className="rp-modal-header-right">
-                {docSaveError && <span className="doc-save-error" style={{ flex: 'unset' }}>{docSaveError}</span>}
+                {docSaveError && (
+                  <span className="doc-save-error" style={{ flex: 'unset' }}>
+                    {docSaveError}
+                  </span>
+                )}
                 <FullscreenToggle className="cancel-btn" fullscreen={fullscreen} onToggle={toggleFullscreen} />
-                <button className="cancel-btn" onClick={() => {
-                  if (docViewMode === 'edit') setDocViewMode('read');
-                  else setDocViewMode('list');
-                }} disabled={savingDocument}>取消</button>
+                <button
+                  className="cancel-btn"
+                  onClick={() => {
+                    if (docViewMode === 'edit') setDocViewMode('read');
+                    else setDocViewMode('list');
+                  }}
+                  disabled={savingDocument}
+                >
+                  取消
+                </button>
                 <button
                   className="confirm-btn"
                   onClick={docViewMode === 'edit' ? handleUpdateDocument : handleAddDocument}
                   disabled={savingDocument}
-                >{savingDocument ? '保存中...' : '保存日志'}</button>
+                >
+                  {savingDocument ? '保存中...' : '保存日志'}
+                </button>
               </div>
             </div>
 
@@ -559,11 +694,21 @@ export function DocumentCenterModal({ stock, onClose }: DocumentCenterModalProps
         {docViewMode === 'earnings-read' && selectedEarnings && (
           <>
             <div className={styles.docModalHeader}>
-              <button className={styles.docBackBtn} onClick={() => setDocViewMode('list')}>‹ 返回列表</button>
+              <button className={styles.docBackBtn} onClick={() => setDocViewMode('list')}>
+                ‹ 返回列表
+              </button>
               <div className={styles.docReadActions}>
-                <FullscreenToggle className={styles.docActionEdit} fullscreen={fullscreen} onToggle={toggleFullscreen} />
-                <button className={styles.docActionEdit} onClick={() => openEarningsEdit(selectedEarnings)}>编辑</button>
-                <button className={styles.docActionDelete} onClick={() => setPendingDeleteEarnings(selectedEarnings)}>删除</button>
+                <FullscreenToggle
+                  className={styles.docActionEdit}
+                  fullscreen={fullscreen}
+                  onToggle={toggleFullscreen}
+                />
+                <button className={styles.docActionEdit} onClick={() => openEarningsEdit(selectedEarnings)}>
+                  编辑
+                </button>
+                <button className={styles.docActionDelete} onClick={() => setPendingDeleteEarnings(selectedEarnings)}>
+                  删除
+                </button>
               </div>
             </div>
 
@@ -571,7 +716,9 @@ export function DocumentCenterModal({ stock, onClose }: DocumentCenterModalProps
               <div className={styles.docReadMeta}>
                 <time>{new Date(selectedEarnings.createdAt).toLocaleString('zh-CN', { hour12: false })}</time>
                 {selectedEarnings.updatedAt !== selectedEarnings.createdAt && (
-                  <span className={styles.docReadEdited}>已编辑 · {new Date(selectedEarnings.updatedAt).toLocaleString('zh-CN', { hour12: false })}</span>
+                  <span className={styles.docReadEdited}>
+                    已编辑 · {new Date(selectedEarnings.updatedAt).toLocaleString('zh-CN', { hour12: false })}
+                  </span>
                 )}
                 <span className={`${styles.docCategoryBadge} ${styles.earningsCat}`}>财报</span>
               </div>
@@ -579,12 +726,22 @@ export function DocumentCenterModal({ stock, onClose }: DocumentCenterModalProps
                 <h1 className={styles.docReadTitle}>{selectedEarnings.title}</h1>
                 <div className={styles.earningsReadMetaRow}>
                   {selectedEarnings.result && (
-                    <span className={`${styles.earningsResultBadge} large ${selectedEarnings.result === 'BEAT' ? styles.earningsBeat : selectedEarnings.result === 'MISS' ? styles.earningsMiss : styles.earningsInline}`}>
-                      {selectedEarnings.result === 'BEAT' ? '超预期 Beat' : selectedEarnings.result === 'MISS' ? '低预期 Miss' : '符合预期 In-line'}
+                    <span
+                      className={`${styles.earningsResultBadge} large ${selectedEarnings.result === 'BEAT' ? styles.earningsBeat : selectedEarnings.result === 'MISS' ? styles.earningsMiss : styles.earningsInline}`}
+                    >
+                      {selectedEarnings.result === 'BEAT'
+                        ? '超预期 Beat'
+                        : selectedEarnings.result === 'MISS'
+                          ? '低预期 Miss'
+                          : '符合预期 In-line'}
                     </span>
                   )}
-                  {selectedEarnings.fiscalPeriod && <span className={styles.earningsMetaChip}>{selectedEarnings.fiscalPeriod}</span>}
-                  {selectedEarnings.reportDate && <span className={styles.earningsMetaChip}>📅 {selectedEarnings.reportDate}</span>}
+                  {selectedEarnings.fiscalPeriod && (
+                    <span className={styles.earningsMetaChip}>{selectedEarnings.fiscalPeriod}</span>
+                  )}
+                  {selectedEarnings.reportDate && (
+                    <span className={styles.earningsMetaChip}>📅 {selectedEarnings.reportDate}</span>
+                  )}
                 </div>
               </div>
               {selectedEarnings.content?.trim() ? (
@@ -601,7 +758,9 @@ export function DocumentCenterModal({ stock, onClose }: DocumentCenterModalProps
             </div>
 
             <div className="modal-actions sticky-actions">
-              <button className="cancel-btn" onClick={() => setDocViewMode('list')}>返回列表</button>
+              <button className="cancel-btn" onClick={() => setDocViewMode('list')}>
+                返回列表
+              </button>
             </div>
 
             {pendingDeleteEarnings && (
@@ -614,7 +773,13 @@ export function DocumentCenterModal({ stock, onClose }: DocumentCenterModalProps
                     <p className={shared.deleteConfirmSub}>此操作不可撤销。</p>
                   </div>
                   <div className="modal-actions">
-                    <button className="cancel-btn" onClick={() => setPendingDeleteEarnings(null)} disabled={savingEarnings}>取消</button>
+                    <button
+                      className="cancel-btn"
+                      onClick={() => setPendingDeleteEarnings(null)}
+                      disabled={savingEarnings}
+                    >
+                      取消
+                    </button>
                     <button className="confirm-btn danger" onClick={handleDeleteEarnings} disabled={savingEarnings}>
                       {savingEarnings ? '删除中...' : '确认删除'}
                     </button>
@@ -631,10 +796,15 @@ export function DocumentCenterModal({ stock, onClose }: DocumentCenterModalProps
             <div className="rp-modal-header">
               <div className={`rp-modal-header-left ${styles.docComposeEditMeta}`}>
                 <div className={styles.docComposeHeaderTop}>
-                  <button className={styles.docBackBtn} onClick={() => {
-                    if (docViewMode === 'earnings-edit') setDocViewMode('earnings-read');
-                    else setDocViewMode('list');
-                  }}>‹ {docViewMode === 'earnings-edit' ? '返回阅读' : '返回列表'}</button>
+                  <button
+                    className={styles.docBackBtn}
+                    onClick={() => {
+                      if (docViewMode === 'earnings-edit') setDocViewMode('earnings-read');
+                      else setDocViewMode('list');
+                    }}
+                  >
+                    ‹ {docViewMode === 'earnings-edit' ? '返回阅读' : '返回列表'}
+                  </button>
                   <span style={{ fontSize: '0.78rem', color: 'var(--text-muted)' }}>
                     {docViewMode === 'earnings-edit' ? '编辑财报记录' : '新建财报记录'}
                   </span>
@@ -645,7 +815,10 @@ export function DocumentCenterModal({ stock, onClose }: DocumentCenterModalProps
                     type="text"
                     placeholder="财报标题，例如：2026Q1 业绩超预期"
                     value={earningsFormTitle}
-                    onChange={e => { setEarningsFormTitle(e.target.value); if (earningsSaveError) setEarningsSaveError(''); }}
+                    onChange={e => {
+                      setEarningsFormTitle(e.target.value);
+                      if (earningsSaveError) setEarningsSaveError('');
+                    }}
                     autoFocus
                   />
                 </div>
@@ -677,17 +850,29 @@ export function DocumentCenterModal({ stock, onClose }: DocumentCenterModalProps
                 </div>
               </div>
               <div className="rp-modal-header-right">
-                {earningsSaveError && <span className="doc-save-error" style={{ flex: 'unset' }}>{earningsSaveError}</span>}
+                {earningsSaveError && (
+                  <span className="doc-save-error" style={{ flex: 'unset' }}>
+                    {earningsSaveError}
+                  </span>
+                )}
                 <FullscreenToggle className="cancel-btn" fullscreen={fullscreen} onToggle={toggleFullscreen} />
-                <button className="cancel-btn" onClick={() => {
-                  if (docViewMode === 'earnings-edit') setDocViewMode('earnings-read');
-                  else setDocViewMode('list');
-                }} disabled={savingEarnings}>取消</button>
+                <button
+                  className="cancel-btn"
+                  onClick={() => {
+                    if (docViewMode === 'earnings-edit') setDocViewMode('earnings-read');
+                    else setDocViewMode('list');
+                  }}
+                  disabled={savingEarnings}
+                >
+                  取消
+                </button>
                 <button
                   className="confirm-btn"
                   onClick={docViewMode === 'earnings-edit' ? handleUpdateEarnings : handleAddEarnings}
                   disabled={savingEarnings}
-                >{savingEarnings ? '保存中...' : '保存财报'}</button>
+                >
+                  {savingEarnings ? '保存中...' : '保存财报'}
+                </button>
               </div>
             </div>
 
@@ -705,7 +890,6 @@ export function DocumentCenterModal({ stock, onClose }: DocumentCenterModalProps
             </div>
           </>
         )}
-
       </div>
     </div>
   );

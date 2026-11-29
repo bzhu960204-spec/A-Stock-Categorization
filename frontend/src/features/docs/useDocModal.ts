@@ -82,7 +82,10 @@ export function useEditableModal<T extends { id: number }, F extends EditableFor
 
   /** Validates, runs `persist` with the current form, then shows the saved document in read mode. */
   const save = async (persist: (form: F) => Promise<T>, titleRequiredMessage: string) => {
-    if (!form.title.trim()) { setSaveError(titleRequiredMessage); return; }
+    if (!form.title.trim()) {
+      setSaveError(titleRequiredMessage);
+      return;
+    }
     setSaving(true);
     setSaveError('');
     try {
@@ -97,8 +100,21 @@ export function useEditableModal<T extends { id: number }, F extends EditableFor
   };
 
   return {
-    open, mode, item, form, saving, saveError,
-    openRead, openNew, editItem, cancelEdit, close, setField, setContent, syncItem, save,
+    open,
+    mode,
+    item,
+    form,
+    saving,
+    saveError,
+    openRead,
+    openNew,
+    editItem,
+    cancelEdit,
+    close,
+    setField,
+    setContent,
+    syncItem,
+    save,
   };
 }
 

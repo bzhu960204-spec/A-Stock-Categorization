@@ -12,7 +12,10 @@ export function needsManualPe(r: Pick<MvFactsetReport, 'status' | 'missingFields
  * The FactSet step of a running sync as a fraction and an estimate of the time left, from the average time per finished week
  * (a step is announced when its week starts, so step − 1 weeks are done); null when FactSet is not the source being synced.
  */
-export function factsetEta(progress: MvSyncProgress | null | undefined, now: number): { pct: number; remaining: string | null } | null {
+export function factsetEta(
+  progress: MvSyncProgress | null | undefined,
+  now: number,
+): { pct: number; remaining: string | null } | null {
   if (!progress || progress.source !== 'FACTSET' || progress.steps <= 0) return null;
   const done = Math.max(0, progress.step - 1);
   const pct = Math.min(100, Math.round((done / progress.steps) * 100));

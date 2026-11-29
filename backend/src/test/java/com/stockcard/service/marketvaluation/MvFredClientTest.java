@@ -1,13 +1,12 @@
 package com.stockcard.service.marketvaluation;
 
+import static org.assertj.core.api.Assertions.assertThat;
+
 import com.stockcard.service.common.FredApi;
 import com.stockcard.service.common.SeriesPoint;
-import org.junit.jupiter.api.Test;
-
 import java.time.LocalDate;
 import java.util.List;
-
-import static org.assertj.core.api.Assertions.assertThat;
+import org.junit.jupiter.api.Test;
 
 class MvFredClientTest {
 
@@ -34,10 +33,13 @@ class MvFredClientTest {
 
     @Test
     void quarterEndShiftHandlesEveryQuarter() {
-        List<SeriesPoint> raw = List.of(new SeriesPoint(LocalDate.of(2026, 4, 1), 1), new SeriesPoint(LocalDate.of(2026, 7, 1), 2),
+        List<SeriesPoint> raw = List.of(
+                new SeriesPoint(LocalDate.of(2026, 4, 1), 1),
+                new SeriesPoint(LocalDate.of(2026, 7, 1), 2),
                 new SeriesPoint(LocalDate.of(2026, 10, 1), 3));
 
-        assertThat(MvFredClient.toPoints(raw, true)).extracting(MvPoint::date)
+        assertThat(MvFredClient.toPoints(raw, true))
+                .extracting(MvPoint::date)
                 .containsExactly(LocalDate.of(2026, 6, 30), LocalDate.of(2026, 9, 30), LocalDate.of(2026, 12, 31));
     }
 }

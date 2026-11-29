@@ -1,11 +1,10 @@
 package com.stockcard.entity;
 
 import jakarta.persistence.*;
-import lombok.Data;
-import lombok.NoArgsConstructor;
-
 import java.time.LocalDate;
 import java.time.LocalDateTime;
+import lombok.Data;
+import lombok.NoArgsConstructor;
 
 /** One Fed press release (statement, implementation note, minutes...) with its classification (qe-radar design §5.2). */
 @Entity

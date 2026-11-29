@@ -1,8 +1,5 @@
 import { useQuery, useQueryClient, type Query } from '@tanstack/react-query';
-import {
-  createMarketEvent, deleteMarketEvent, getMarketEvents, updateMarketEvent,
-  type MarketEvent,
-} from '../../api';
+import { createMarketEvent, deleteMarketEvent, getMarketEvents, updateMarketEvent, type MarketEvent } from '../../api';
 import type { EventFormData } from './calendarUtils';
 
 const CALENDAR_KEY = ['market-events'] as const;
@@ -26,15 +23,25 @@ export function useMonthEvents(year: number, month: number) {
 
 export function useCalendarApi() {
   const queryClient = useQueryClient();
-  const refresh = () => Promise.all([
-    queryClient.invalidateQueries({ queryKey: CALENDAR_KEY }),
-    queryClient.invalidateQueries({ predicate: isEventOverlay }),
-  ]);
+  const refresh = () =>
+    Promise.all([
+      queryClient.invalidateQueries({ queryKey: CALENDAR_KEY }),
+      queryClient.invalidateQueries({ predicate: isEventOverlay }),
+    ]);
 
   return {
-    create: async (data: EventFormData) => { await createMarketEvent(data); await refresh(); },
-    update: async (id: number, data: EventFormData) => { await updateMarketEvent(id, data); await refresh(); },
-    remove: async (id: number) => { await deleteMarketEvent(id); await refresh(); },
+    create: async (data: EventFormData) => {
+      await createMarketEvent(data);
+      await refresh();
+    },
+    update: async (id: number, data: EventFormData) => {
+      await updateMarketEvent(id, data);
+      await refresh();
+    },
+    remove: async (id: number) => {
+      await deleteMarketEvent(id);
+      await refresh();
+    },
     /**
      * Imports events one by one. In `replace` mode, existing events on any
      * date present in the import are deleted first.

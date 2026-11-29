@@ -1,7 +1,6 @@
 package com.stockcard.service.liquidity.qe;
 
 import com.stockcard.service.liquidity.LiquidityStatus;
-
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
@@ -14,11 +13,18 @@ import java.util.Map;
  */
 public final class QeLikelihood {
 
-    public enum Level { LOW, MEDIUM, HIGH }
+    public enum Level {
+        LOW,
+        MEDIUM,
+        HIGH
+    }
 
     /** The indicator groups; a pressure group takes its worst member, the intent group needs agreement (see {@link #intentStatus}). */
     public enum Group {
-        FIN_STRESS("金融压力", true), FUNDING("资金面", true), MACRO("宏观", true), INTENT("意图", false);
+        FIN_STRESS("金融压力", true),
+        FUNDING("资金面", true),
+        MACRO("宏观", true),
+        INTENT("意图", false);
 
         private final String label;
         private final boolean pressure;
@@ -39,11 +45,17 @@ public final class QeLikelihood {
 
     /** Which group each radar indicator belongs to; the radar's pressure / intent lists must all be here. */
     public static final Map<String, Group> GROUPS = Map.ofEntries(
-            Map.entry("STLFSI4", Group.FIN_STRESS), Map.entry("NFCI", Group.FIN_STRESS), Map.entry("VIX", Group.FIN_STRESS),
+            Map.entry("STLFSI4", Group.FIN_STRESS),
+            Map.entry("NFCI", Group.FIN_STRESS),
+            Map.entry("VIX", Group.FIN_STRESS),
             Map.entry("HY_OAS", Group.FIN_STRESS),
-            Map.entry("SOFR_IORB", Group.FUNDING), Map.entry("SOFR99_IORB", Group.FUNDING), Map.entry("LIQ_RATIO", Group.FUNDING),
+            Map.entry("SOFR_IORB", Group.FUNDING),
+            Map.entry("SOFR99_IORB", Group.FUNDING),
+            Map.entry("LIQ_RATIO", Group.FUNDING),
             Map.entry("SAHM", Group.MACRO),
-            Map.entry("CUT_PRICING", Group.INTENT), Map.entry("FFTR_HIGH", Group.INTENT), Map.entry("RATE_CHANGE_6M", Group.INTENT),
+            Map.entry("CUT_PRICING", Group.INTENT),
+            Map.entry("FFTR_HIGH", Group.INTENT),
+            Map.entry("RATE_CHANGE_6M", Group.INTENT),
             Map.entry("TEXT_SIGNAL", Group.INTENT));
 
     /** The rule in words, for the UI (settings page, replay back-test). */
@@ -80,11 +92,23 @@ public final class QeLikelihood {
         for (Group g : Group.values()) {
             List<Signal> members = signals.stream().filter(s -> s.group() == g).toList();
             LiquidityStatus status = g.pressure() ? worst(members) : intentStatus(members);
-            groups.add(new GroupState(g, g.label(), status, members.stream().filter(Signal::yellowOrWorse).map(Signal::code).toList()));
+            groups.add(new GroupState(
+                    g,
+                    g.label(),
+                    status,
+                    members.stream()
+                            .filter(Signal::yellowOrWorse)
+                            .map(Signal::code)
+                            .toList()));
         }
-        long pressureRed = groups.stream().filter(g -> g.group().pressure() && g.status() == LiquidityStatus.RED).count();
-        long pressureYellow = groups.stream().filter(g -> g.group().pressure() && isYellowOrWorse(g.status())).count();
-        boolean intentRed = groups.stream().anyMatch(g -> g.group() == Group.INTENT && g.status() == LiquidityStatus.RED);
+        long pressureRed = groups.stream()
+                .filter(g -> g.group().pressure() && g.status() == LiquidityStatus.RED)
+                .count();
+        long pressureYellow = groups.stream()
+                .filter(g -> g.group().pressure() && isYellowOrWorse(g.status()))
+                .count();
+        boolean intentRed =
+                groups.stream().anyMatch(g -> g.group() == Group.INTENT && g.status() == LiquidityStatus.RED);
         boolean textRed = signals.stream().anyMatch(s -> s.code().equals("TEXT_SIGNAL") && s.red());
 
         Level level;
@@ -95,8 +119,11 @@ public final class QeLikelihood {
         List<String> reasons = new ArrayList<>();
         for (GroupState g : groups) {
             if (!isYellowOrWorse(g.status())) continue;
-            String members = signals.stream().filter(s -> s.group() == g.group() && s.yellowOrWorse()).map(Signal::reason)
-                    .reduce((a, b) -> a + "、" + b).orElse("");
+            String members = signals.stream()
+                    .filter(s -> s.group() == g.group() && s.yellowOrWorse())
+                    .map(Signal::reason)
+                    .reduce((a, b) -> a + "、" + b)
+                    .orElse("");
             reasons.add(g.name() + (g.status() == LiquidityStatus.RED ? "（红）" : "（黄）") + "：" + members);
         }
         if (fredMissing) reasons.add("缺少 FRED 数据，部分指标未计入");
@@ -118,7 +145,9 @@ public final class QeLikelihood {
         long yellowOrWorse = members.stream().filter(Signal::yellowOrWorse).count();
         if (red >= 1 && yellowOrWorse >= 2) return LiquidityStatus.RED;
         if (red >= 1 || yellowOrWorse >= 2) return LiquidityStatus.YELLOW;
-        return members.stream().anyMatch(s -> s.status() != LiquidityStatus.NONE) ? LiquidityStatus.GREEN : LiquidityStatus.NONE;
+        return members.stream().anyMatch(s -> s.status() != LiquidityStatus.NONE)
+                ? LiquidityStatus.GREEN
+                : LiquidityStatus.NONE;
     }
 
     private static boolean isYellowOrWorse(LiquidityStatus s) {
@@ -135,7 +164,8 @@ public final class QeLikelihood {
             out.add("L3：启用紧急工具（SRF / 贴现窗口 / 互换）");
         }
         boolean pressureRed = signals.stream().anyMatch(s -> s.pressure() && s.red());
-        if (statuses.get("FFTR_HIGH") == LiquidityStatus.RED && (pressureRed || statuses.get("SAHM") == LiquidityStatus.RED)) {
+        if (statuses.get("FFTR_HIGH") == LiquidityStatus.RED
+                && (pressureRed || statuses.get("SAHM") == LiquidityStatus.RED)) {
             out.add("L4：QE（利率空间耗尽）");
         }
         if (out.isEmpty()) out.add("维持现状");

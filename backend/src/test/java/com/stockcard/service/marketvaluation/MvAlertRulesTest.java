@@ -1,10 +1,9 @@
 package com.stockcard.service.marketvaluation;
 
-import org.junit.jupiter.api.Test;
+import static org.assertj.core.api.Assertions.assertThat;
 
 import java.time.LocalDate;
-
-import static org.assertj.core.api.Assertions.assertThat;
+import org.junit.jupiter.api.Test;
 
 class MvAlertRulesTest {
 
@@ -41,8 +40,10 @@ class MvAlertRulesTest {
         // Seen again the same day: still pending.
         assertThat(MvAlertRules.debounce("OFF", pending.pending(), "ON", DAY1)).isEqualTo(pending);
         // Seen on a later day: confirmed, and the previous state is reported.
-        assertThat(MvAlertRules.debounce("OFF", pending.pending(), "ON", DAY2)).isEqualTo(new MvAlertRules.Step("ON", null, "OFF"));
+        assertThat(MvAlertRules.debounce("OFF", pending.pending(), "ON", DAY2))
+                .isEqualTo(new MvAlertRules.Step("ON", null, "OFF"));
         // Back to the confirmed state: the pending one is dropped silently.
-        assertThat(MvAlertRules.debounce("OFF", pending.pending(), "OFF", DAY2)).isEqualTo(new MvAlertRules.Step("OFF", null, null));
+        assertThat(MvAlertRules.debounce("OFF", pending.pending(), "OFF", DAY2))
+                .isEqualTo(new MvAlertRules.Step("OFF", null, null));
     }
 }

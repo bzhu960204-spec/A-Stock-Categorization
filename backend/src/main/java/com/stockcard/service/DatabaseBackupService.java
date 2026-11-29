@@ -1,13 +1,5 @@
 package com.stockcard.service;
 
-import org.slf4j.Logger;
-import org.slf4j.LoggerFactory;
-import org.springframework.beans.factory.annotation.Autowired;
-import org.springframework.beans.factory.annotation.Value;
-import org.springframework.jdbc.core.JdbcTemplate;
-import org.springframework.scheduling.annotation.Scheduled;
-import org.springframework.stereotype.Service;
-
 import java.io.IOException;
 import java.io.UncheckedIOException;
 import java.nio.file.Files;
@@ -22,6 +14,13 @@ import java.util.Comparator;
 import java.util.List;
 import java.util.Optional;
 import java.util.stream.Stream;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.beans.factory.annotation.Value;
+import org.springframework.jdbc.core.JdbcTemplate;
+import org.springframework.scheduling.annotation.Scheduled;
+import org.springframework.stereotype.Service;
 
 /**
  * Online, transactionally consistent backups of the H2 file database via {@code BACKUP TO}.
@@ -45,15 +44,17 @@ public class DatabaseBackupService {
     private final Clock clock;
 
     @Autowired
-    public DatabaseBackupService(JdbcTemplate jdbc,
-                                 @Value("${app.backup.dir:./data/backups}") String backupDir,
-                                 @Value("${app.backup.keep:14}") int keep,
-                                 @Value("${app.backup.interval-hours:24}") long intervalHours,
-                                 @Value("${app.backup.enabled:true}") boolean autoEnabled) {
+    public DatabaseBackupService(
+            JdbcTemplate jdbc,
+            @Value("${app.backup.dir:./data/backups}") String backupDir,
+            @Value("${app.backup.keep:14}") int keep,
+            @Value("${app.backup.interval-hours:24}") long intervalHours,
+            @Value("${app.backup.enabled:true}") boolean autoEnabled) {
         this(jdbc, Paths.get(backupDir), keep, Duration.ofHours(intervalHours), autoEnabled, Clock.systemDefaultZone());
     }
 
-    DatabaseBackupService(JdbcTemplate jdbc, Path backupDir, int keep, Duration interval, boolean autoEnabled, Clock clock) {
+    DatabaseBackupService(
+            JdbcTemplate jdbc, Path backupDir, int keep, Duration interval, boolean autoEnabled, Clock clock) {
         this.jdbc = jdbc;
         this.backupDir = backupDir.toAbsolutePath().normalize();
         this.keep = Math.max(1, keep);
@@ -62,8 +63,9 @@ public class DatabaseBackupService {
         this.clock = clock;
     }
 
-    @Scheduled(initialDelayString = "${app.backup.initial-delay-ms:60000}",
-               fixedDelayString = "${app.backup.check-interval-ms:3600000}")
+    @Scheduled(
+            initialDelayString = "${app.backup.initial-delay-ms:60000}",
+            fixedDelayString = "${app.backup.check-interval-ms:3600000}")
     public void backupIfDue() {
         if (!autoEnabled) return;
         try {
@@ -94,12 +96,12 @@ public class DatabaseBackupService {
     public List<BackupInfo> listBackups() {
         if (!Files.isDirectory(backupDir)) return List.of();
         try (Stream<Path> files = Files.list(backupDir)) {
-            return files
-                    .filter(p -> {
+            return files.filter(p -> {
                         String n = p.getFileName().toString();
                         return n.startsWith(PREFIX) && n.endsWith(SUFFIX);
                     })
-                    .sorted(Comparator.comparing((Path p) -> p.getFileName().toString()).reversed())
+                    .sorted(Comparator.comparing((Path p) -> p.getFileName().toString())
+                            .reversed())
                     .map(this::toInfo)
                     .toList();
         } catch (IOException e) {
@@ -120,7 +122,10 @@ public class DatabaseBackupService {
 
     private BackupInfo toInfo(Path p) {
         try {
-            return new BackupInfo(p.getFileName().toString(), Files.size(p), Files.getLastModifiedTime(p).toInstant());
+            return new BackupInfo(
+                    p.getFileName().toString(),
+                    Files.size(p),
+                    Files.getLastModifiedTime(p).toInstant());
         } catch (IOException e) {
             throw new UncheckedIOException(e);
         }

@@ -1,23 +1,25 @@
 package com.stockcard.service;
 
+import static org.assertj.core.api.Assertions.assertThat;
+
 import com.stockcard.entity.ValuationSnapshot;
+import java.time.LocalDate;
+import java.util.List;
+import java.util.Map;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.data.jpa.test.autoconfigure.DataJpaTest;
 import org.springframework.context.annotation.Import;
 
-import java.time.LocalDate;
-import java.util.List;
-import java.util.Map;
-
-import static org.assertj.core.api.Assertions.assertThat;
-
 @DataJpaTest
 @Import({ValuationService.class, EarningsNoteService.class})
 class ValuationAndNoteServiceTest {
 
-    @Autowired ValuationService valuationService;
-    @Autowired EarningsNoteService noteService;
+    @Autowired
+    ValuationService valuationService;
+
+    @Autowired
+    EarningsNoteService noteService;
 
     private ValuationSnapshot snapshot(String ticker, String name, String date) {
         ValuationSnapshot v = new ValuationSnapshot();
@@ -45,7 +47,8 @@ class ValuationAndNoteServiceTest {
         var createdAt = saved.getCreatedAt();
 
         ValuationSnapshot changes = snapshot("msft", "Microsoft Corp", "2026-02-01");
-        ValuationSnapshot updated = valuationService.update(saved.getId(), changes).orElseThrow();
+        ValuationSnapshot updated =
+                valuationService.update(saved.getId(), changes).orElseThrow();
 
         assertThat(updated.getCreatedAt()).isEqualTo(createdAt);
         assertThat(updated.getCompanyName()).isEqualTo("Microsoft Corp");
@@ -60,9 +63,10 @@ class ValuationAndNoteServiceTest {
 
         List<Map<String, String>> companies = valuationService.companies();
 
-        assertThat(companies).containsExactly(
-                Map.of("ticker", "AAPL", "companyName", "Apple"),
-                Map.of("ticker", "NVDA", "companyName", "Nvidia"));
+        assertThat(companies)
+                .containsExactly(
+                        Map.of("ticker", "AAPL", "companyName", "Apple"),
+                        Map.of("ticker", "NVDA", "companyName", "Nvidia"));
     }
 
     @Test

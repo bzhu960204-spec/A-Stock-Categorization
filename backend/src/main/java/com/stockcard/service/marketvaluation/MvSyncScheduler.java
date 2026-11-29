@@ -18,8 +18,9 @@ public class MvSyncScheduler {
         sync.scheduledSync();
     }
 
-    @Scheduled(initialDelayString = "${app.market-valuation.catch-up-initial-delay-ms:120000}",
-               fixedDelayString = "${app.market-valuation.catch-up-interval-ms:3600000}")
+    @Scheduled(
+            initialDelayString = "${app.market-valuation.catch-up-initial-delay-ms:120000}",
+            fixedDelayString = "${app.market-valuation.catch-up-interval-ms:3600000}")
     public void catchUp() {
         sync.catchUpIfDue();
     }

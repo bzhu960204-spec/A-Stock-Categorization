@@ -11,7 +11,10 @@ describe('pickNew', () => {
 
   it('shows only newer, unread, wanted alerts, oldest first', () => {
     const { show, lastId } = pickNew(
-      [alert(9), alert(8, 'LIKELIHOOD_CHANGE'), alert(7, 'STAGE_CHANGE', true), alert(6), alert(4)], 5, stage);
+      [alert(9), alert(8, 'LIKELIHOOD_CHANGE'), alert(7, 'STAGE_CHANGE', true), alert(6), alert(4)],
+      5,
+      stage,
+    );
     expect(show.map(a => a.id)).toEqual([6, 9]);
     expect(lastId).toBe(9);
   });

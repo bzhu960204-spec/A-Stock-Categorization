@@ -25,7 +25,7 @@ export function useTheme(): [string, (id: string) => void] {
   }, []);
 
   const setTheme = (id: string) => {
-    if (!THEMES.some((t) => t.id === id)) return;
+    if (!THEMES.some(t => t.id === id)) return;
     setThemeState(id);
     applyTheme(id);
     window.dispatchEvent(new CustomEvent(THEME_EVENT, { detail: id }));

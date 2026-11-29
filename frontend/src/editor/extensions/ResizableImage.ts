@@ -24,9 +24,7 @@ export const ResizableImage = Image.extend({
           }
         },
         renderHTML: (attrs: Record<string, unknown>) =>
-          attrs.markdownSource
-            ? { 'data-markdown-source': encodeURIComponent(String(attrs.markdownSource)) }
-            : {},
+          attrs.markdownSource ? { 'data-markdown-source': encodeURIComponent(String(attrs.markdownSource)) } : {},
       },
       width: {
         default: null,

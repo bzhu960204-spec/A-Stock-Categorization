@@ -1,8 +1,12 @@
 import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import styles from './Feedback.module.css';
 import {
-  ConfirmContext, ToastContext,
-  type ConfirmFn, type ConfirmOptions, type ToastApi, type ToastKind,
+  ConfirmContext,
+  ToastContext,
+  type ConfirmFn,
+  type ConfirmOptions,
+  type ToastApi,
+  type ToastKind,
 } from './feedbackContext';
 
 interface ToastItem {
@@ -31,31 +35,44 @@ export function FeedbackProvider({ children }: { children: ReactNode }) {
     setToasts(prev => prev.filter(t => t.id !== id));
   }, []);
 
-  const show = useCallback((kind: ToastKind, message: string) => {
-    const id = nextId.current++;
-    setToasts(prev => [...prev, { id, kind, message }].slice(-MAX_TOASTS));
-    timers.current.set(id, setTimeout(() => dismiss(id), TOAST_DURATION_MS[kind]));
-  }, [dismiss]);
+  const show = useCallback(
+    (kind: ToastKind, message: string) => {
+      const id = nextId.current++;
+      setToasts(prev => [...prev, { id, kind, message }].slice(-MAX_TOASTS));
+      timers.current.set(
+        id,
+        setTimeout(() => dismiss(id), TOAST_DURATION_MS[kind]),
+      );
+    },
+    [dismiss],
+  );
 
   useEffect(() => {
     const active = timers.current;
     return () => active.forEach(clearTimeout);
   }, []);
 
-  const toast = useMemo<ToastApi>(() => ({
-    success: message => show('success', message),
-    error: message => show('error', message),
-    info: message => show('info', message),
-  }), [show]);
+  const toast = useMemo<ToastApi>(
+    () => ({
+      success: message => show('success', message),
+      error: message => show('error', message),
+      info: message => show('info', message),
+    }),
+    [show],
+  );
 
   const resolver = useRef<((ok: boolean) => void) | null>(null);
 
-  const confirm = useCallback<ConfirmFn>(options => new Promise<boolean>(resolve => {
-    // Only one dialog at a time: a newer request cancels the older one.
-    resolver.current?.(false);
-    resolver.current = resolve;
-    setPending({ options: typeof options === 'string' ? { message: options } : options });
-  }), []);
+  const confirm = useCallback<ConfirmFn>(
+    options =>
+      new Promise<boolean>(resolve => {
+        // Only one dialog at a time: a newer request cancels the older one.
+        resolver.current?.(false);
+        resolver.current = resolve;
+        setPending({ options: typeof options === 'string' ? { message: options } : options });
+      }),
+    [],
+  );
 
   const settle = useCallback((ok: boolean) => {
     resolver.current?.(ok);
@@ -102,7 +119,13 @@ function ConfirmDialog({ options, onSettle }: { options: ConfirmOptions; onSettl
   }, [onSettle]);
 
   return (
-    <div className={styles.overlay} onClick={e => { e.stopPropagation(); onSettle(false); }}>
+    <div
+      className={styles.overlay}
+      onClick={e => {
+        e.stopPropagation();
+        onSettle(false);
+      }}
+    >
       <div
         className={styles.dialog}
         role="alertdialog"
@@ -111,10 +134,16 @@ function ConfirmDialog({ options, onSettle }: { options: ConfirmOptions; onSettl
         aria-describedby="confirm-dialog-message"
         onClick={e => e.stopPropagation()}
       >
-        <h3 id="confirm-dialog-title" className={styles.title}>{title}</h3>
-        <p id="confirm-dialog-message" className={styles.message}>{message}</p>
+        <h3 id="confirm-dialog-title" className={styles.title}>
+          {title}
+        </h3>
+        <p id="confirm-dialog-message" className={styles.message}>
+          {message}
+        </p>
         <div className={styles.actions}>
-          <button type="button" className={styles.button} onClick={() => onSettle(false)}>{cancelText}</button>
+          <button type="button" className={styles.button} onClick={() => onSettle(false)}>
+            {cancelText}
+          </button>
           <button
             type="button"
             className={`${styles.button} ${danger ? styles.danger : styles.primary}`}

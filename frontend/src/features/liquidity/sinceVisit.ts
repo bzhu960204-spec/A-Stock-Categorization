@@ -33,38 +33,64 @@ export function takeSnapshot(d: LiquidityDashboard, radar: RadarPart | null | un
     if (c.latest) values[c.code] = c.latest.value;
   }
   return {
-    at, asOf: d.asOf, overall: d.overallStatus, statuses, values,
-    stage: radar?.stage.level ?? null, likelihood: radar?.likelihood.level ?? null,
+    at,
+    asOf: d.asOf,
+    overall: d.overallStatus,
+    statuses,
+    values,
+    stage: radar?.stage.level ?? null,
+    likelihood: radar?.likelihood.level ?? null,
   };
 }
 
 /** The changes from {@code prev} to now, most important first: radar, overall verdict, lights, then large amount moves. */
-export function diffSinceVisit(prev: VisitSnapshot, d: LiquidityDashboard, radar: RadarPart | null | undefined): ConclusionItem[] {
+export function diffSinceVisit(
+  prev: VisitSnapshot,
+  d: LiquidityDashboard,
+  radar: RadarPart | null | undefined,
+): ConclusionItem[] {
   const out: ConclusionItem[] = [];
   if (radar && prev.stage != null && prev.stage !== radar.stage.level) {
     const status: LiquidityStatus = radar.stage.level > prev.stage ? 'YELLOW' : 'GREEN';
-    out.push({ text: `放水阶段 ${stageLabel(prev.stage)} → ${stageLabel(radar.stage.level, radar.stage.name)}`, status });
+    out.push({
+      text: `放水阶段 ${stageLabel(prev.stage)} → ${stageLabel(radar.stage.level, radar.stage.name)}`,
+      status,
+    });
   }
   if (radar && prev.likelihood && prev.likelihood !== radar.likelihood.level) {
-    const up = ['LOW', 'MEDIUM', 'HIGH'].indexOf(radar.likelihood.level) > ['LOW', 'MEDIUM', 'HIGH'].indexOf(prev.likelihood);
+    const up =
+      ['LOW', 'MEDIUM', 'HIGH'].indexOf(radar.likelihood.level) > ['LOW', 'MEDIUM', 'HIGH'].indexOf(prev.likelihood);
     out.push({
-      text: `升级可能性 ${LIKELIHOOD_LABEL[prev.likelihood]} → ${LIKELIHOOD_LABEL[radar.likelihood.level]}`, status: up ? 'YELLOW' : 'GREEN',
+      text: `升级可能性 ${LIKELIHOOD_LABEL[prev.likelihood]} → ${LIKELIHOOD_LABEL[radar.likelihood.level]}`,
+      status: up ? 'YELLOW' : 'GREEN',
     });
   }
   if (prev.overall !== d.overallStatus && prev.overall !== 'NONE' && d.overallStatus !== 'NONE') {
-    out.push({ text: `综合状态 ${STATUS_LABEL[prev.overall]} → ${STATUS_LABEL[d.overallStatus]}`, status: d.overallStatus });
+    out.push({
+      text: `综合状态 ${STATUS_LABEL[prev.overall]} → ${STATUS_LABEL[d.overallStatus]}`,
+      status: d.overallStatus,
+    });
   }
   const lights = d.cards
-    .filter(c => { const before = prev.statuses[c.code]; return before && before !== 'NONE' && c.status !== 'NONE' && before !== c.status; })
+    .filter(c => {
+      const before = prev.statuses[c.code];
+      return before && before !== 'NONE' && c.status !== 'NONE' && before !== c.status;
+    })
     .sort((a, b) => severity(b.status) - severity(a.status))
-    .map(c => ({ text: `${shortName(c)} ${STATUS_LABEL[prev.statuses[c.code]]} → ${STATUS_LABEL[c.status]}`, status: c.status }));
+    .map(c => ({
+      text: `${shortName(c)} ${STATUS_LABEL[prev.statuses[c.code]]} → ${STATUS_LABEL[c.status]}`,
+      status: c.status,
+    }));
   out.push(...lights);
   const amounts = d.cards
     .filter(c => AMOUNT_CODES.includes(c.code) && c.latest && prev.values[c.code] != null)
     .map(c => ({ card: c, move: (c.latest?.value ?? 0) - prev.values[c.code] }))
     .filter(m => Math.abs(m.move) >= MIN_AMOUNT_MOVE_BN)
     .sort((a, b) => Math.abs(b.move) - Math.abs(a.move))
-    .map(m => ({ text: `${shortName(m.card)} ${formatChange(m.move, m.card.unit)}`, status: 'NONE' as LiquidityStatus }));
+    .map(m => ({
+      text: `${shortName(m.card)} ${formatChange(m.move, m.card.unit)}`,
+      status: 'NONE' as LiquidityStatus,
+    }));
   out.push(...amounts);
   return out.slice(0, MAX_ITEMS);
 }

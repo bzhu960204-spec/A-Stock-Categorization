@@ -21,7 +21,7 @@ public interface MvSourceClient {
 
     @FunctionalInterface
     interface SyncProgress {
-        SyncProgress NONE = (step, total, label) -> { };
+        SyncProgress NONE = (step, total, label) -> {};
 
         void onStep(int step, int total, String label);
     }

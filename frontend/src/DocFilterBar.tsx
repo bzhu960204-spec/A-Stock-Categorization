@@ -11,8 +11,12 @@ interface DocFilterBarProps {
 
 /** Shared search + star-rating filter bar for the document modules. */
 export default function DocFilterBar({
-  search, onSearchChange, searchPlaceholder,
-  starFilter, onStarFilterChange, showClear = true,
+  search,
+  onSearchChange,
+  searchPlaceholder,
+  starFilter,
+  onStarFilterChange,
+  showClear = true,
 }: Readonly<DocFilterBarProps>) {
   return (
     <div className={docList.filterBar}>
@@ -24,7 +28,9 @@ export default function DocFilterBar({
           onChange={e => onSearchChange(e.target.value)}
         />
         {showClear && search && (
-          <button className={docList.scopeToggle} onClick={() => onSearchChange('')} title="清空搜索">✕</button>
+          <button className={docList.scopeToggle} onClick={() => onSearchChange('')} title="清空搜索">
+            ✕
+          </button>
         )}
       </div>
       <div className={docList.starFilters}>

@@ -1,14 +1,5 @@
 package com.stockcard.service;
 
-import org.slf4j.Logger;
-import org.slf4j.LoggerFactory;
-import org.springframework.beans.factory.annotation.Qualifier;
-import org.springframework.beans.factory.annotation.Value;
-import org.springframework.http.HttpHeaders;
-import org.springframework.http.MediaType;
-import org.springframework.stereotype.Service;
-import org.springframework.web.client.RestClient;
-
 import java.net.URI;
 import java.net.URLEncoder;
 import java.nio.charset.StandardCharsets;
@@ -18,6 +9,14 @@ import java.util.List;
 import java.util.Locale;
 import java.util.Map;
 import java.util.concurrent.TimeUnit;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
+import org.springframework.beans.factory.annotation.Qualifier;
+import org.springframework.beans.factory.annotation.Value;
+import org.springframework.http.HttpHeaders;
+import org.springframework.http.MediaType;
+import org.springframework.stereotype.Service;
+import org.springframework.web.client.RestClient;
 
 /** External stock-code lookup across EastMoney (A股), SEC/Yahoo (US), and Twelve Data (global). */
 @Service
@@ -27,25 +26,27 @@ public class StockLookupService {
     private static final Map<String, String> LOOKUP_FAILED = Map.of("code", "", "name", "", "error", "查询失败，请稍后重试");
     /** What RestTemplate sent for a {@code Map} response; RestClient sends no Accept of its own. */
     private static final MediaType[] ACCEPT_JSON = {MediaType.APPLICATION_JSON, new MediaType("application", "*+json")};
+
     private final RestClient restClient;
 
     @Value("${app.eastmoney.token:}")
     private String eastMoneyToken;
+
     private static final String SEC_TICKERS_URL = "https://www.sec.gov/files/company_tickers.json";
     private static final long SEC_CACHE_TTL_MS = TimeUnit.HOURS.toMillis(12);
     private volatile List<Map<String, String>> secTickerCache = List.of();
     private volatile long secTickerCacheAtMs = 0L;
 
     private static final Map<String, String> MARKET_TO_EXCHANGE = Map.of(
-        "JP", "JPX",
-        "KR", "KRX",
-        "TW", "TWSE",
-        "HK", "HKEX"
-    );
+            "JP", "JPX",
+            "KR", "KRX",
+            "TW", "TWSE",
+            "HK", "HKEX");
 
     private final AppConfigService appConfigService;
 
-    public StockLookupService(AppConfigService appConfigService, @Qualifier("externalRestClient") RestClient restClient) {
+    public StockLookupService(
+            AppConfigService appConfigService, @Qualifier("externalRestClient") RestClient restClient) {
         this.appConfigService = appConfigService;
         this.restClient = restClient;
     }
@@ -55,9 +56,14 @@ public class StockLookupService {
     /** URI (not String) so RestClient doesn't treat it as a template and re-encode the already-encoded query. */
     private Map<?, ?> fetchEastMoney(String keyword, int count) {
         String encodedKeyword = URLEncoder.encode(keyword, StandardCharsets.UTF_8);
-        String url = "https://searchapi.eastmoney.com/api/suggest/get?input=" + encodedKeyword
-                + "&type=14&token=" + URLEncoder.encode(eastMoneyToken, StandardCharsets.UTF_8) + "&count=" + count;
-        return restClient.get().uri(URI.create(url)).accept(ACCEPT_JSON).retrieve().body(Map.class);
+        String url = "https://searchapi.eastmoney.com/api/suggest/get?input=" + encodedKeyword + "&type=14&token="
+                + URLEncoder.encode(eastMoneyToken, StandardCharsets.UTF_8) + "&count=" + count;
+        return restClient
+                .get()
+                .uri(URI.create(url))
+                .accept(ACCEPT_JSON)
+                .retrieve()
+                .body(Map.class);
     }
 
     public Map<String, String> lookup(String keyword) {
@@ -190,7 +196,9 @@ public class StockLookupService {
             }
 
             try {
-                Map<?, ?> body = restClient.get().uri(SEC_TICKERS_URL)
+                Map<?, ?> body = restClient
+                        .get()
+                        .uri(SEC_TICKERS_URL)
                         .headers(h -> h.addAll(buildSecHeaders()))
                         .retrieve()
                         .body(Map.class);
@@ -292,7 +300,9 @@ public class StockLookupService {
                                 + "&outputsize=" + safeLimit;
                         // Key goes in a header (not the URL) so it can never show up in exception messages / logs.
                         // URI (not String) so RestClient doesn't re-encode the already-encoded query.
-                        Map<?, ?> response = restClient.get().uri(URI.create(url))
+                        Map<?, ?> response = restClient
+                                .get()
+                                .uri(URI.create(url))
                                 .accept(ACCEPT_JSON)
                                 .header(HttpHeaders.AUTHORIZATION, "apikey " + twelveDataApiKey)
                                 .retrieve()

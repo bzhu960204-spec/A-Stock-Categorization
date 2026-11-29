@@ -1,12 +1,11 @@
 package com.stockcard.service.common;
 
-import org.junit.jupiter.api.Test;
+import static org.assertj.core.api.Assertions.assertThat;
 
 import java.time.LocalDate;
 import java.util.ArrayList;
 import java.util.List;
-
-import static org.assertj.core.api.Assertions.assertThat;
+import org.junit.jupiter.api.Test;
 
 class SeriesDownsamplerTest {
 
@@ -34,7 +33,8 @@ class SeriesDownsamplerTest {
 
     @Test
     void moreThanThirtyYearsKeepsTheLastPointOfEachMonth() {
-        List<SeriesPoint> out = SeriesDownsampler.downsample(daily(LocalDate.of(1990, 1, 1), LocalDate.of(2026, 11, 27)));
+        List<SeriesPoint> out =
+                SeriesDownsampler.downsample(daily(LocalDate.of(1990, 1, 1), LocalDate.of(2026, 11, 27)));
 
         assertThat(out).hasSize(36 * 12 + 11);
         assertThat(out.get(0).date()).isEqualTo(LocalDate.of(1990, 1, 31));

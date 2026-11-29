@@ -1,40 +1,46 @@
 package com.stockcard.service.liquidity;
 
-import com.stockcard.service.common.SeriesPoint;
-import tools.jackson.databind.ObjectMapper;
-import tools.jackson.databind.json.JsonMapper;
+import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatThrownBy;
+
 import com.stockcard.entity.LiquidityObservation;
 import com.stockcard.repository.LiquidityManualSeriesRepository;
 import com.stockcard.repository.LiquidityObservationRepository;
 import com.stockcard.repository.LiquidityThresholdRepository;
 import com.stockcard.repository.LiquidityWeeklyReportRepository;
+import com.stockcard.service.common.SeriesPoint;
 import com.stockcard.service.liquidity.LiquidityWeeklyService.WeeklyReport;
 import com.stockcard.service.liquidity.LiquidityWeeklyService.WeeklyRow;
 import com.stockcard.service.liquidity.qe.QeRadarService;
-import org.junit.jupiter.api.BeforeEach;
-import org.junit.jupiter.api.Test;
-import org.springframework.beans.factory.annotation.Autowired;
-import org.springframework.boot.data.jpa.test.autoconfigure.DataJpaTest;
-import org.springframework.web.server.ResponseStatusException;
-
 import java.time.LocalDate;
 import java.time.LocalDateTime;
 import java.time.ZoneId;
 import java.time.ZonedDateTime;
 import java.util.List;
-
-import static org.assertj.core.api.Assertions.assertThat;
-import static org.assertj.core.api.Assertions.assertThatThrownBy;
+import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.Test;
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.boot.data.jpa.test.autoconfigure.DataJpaTest;
+import org.springframework.web.server.ResponseStatusException;
+import tools.jackson.databind.ObjectMapper;
+import tools.jackson.databind.json.JsonMapper;
 
 @DataJpaTest
 class LiquidityWeeklyServiceTest {
 
     private static final LocalDate WEEK_END = LocalDate.of(2026, 11, 20); // a Friday
 
-    @Autowired LiquidityObservationRepository obsRepo;
-    @Autowired LiquidityManualSeriesRepository manualRepo;
-    @Autowired LiquidityThresholdRepository thresholdRepo;
-    @Autowired LiquidityWeeklyReportRepository snapshotRepo;
+    @Autowired
+    LiquidityObservationRepository obsRepo;
+
+    @Autowired
+    LiquidityManualSeriesRepository manualRepo;
+
+    @Autowired
+    LiquidityThresholdRepository thresholdRepo;
+
+    @Autowired
+    LiquidityWeeklyReportRepository snapshotRepo;
 
     LiquidityWeeklyService weekly;
     LiquidityManualService manual;
@@ -45,7 +51,8 @@ class LiquidityWeeklyServiceTest {
         LiquidityThresholdService thresholds = new LiquidityThresholdService(thresholdRepo, manualRepo);
         manual = new LiquidityManualService(manualRepo, obsRepo, thresholdRepo);
         ObjectMapper mapper = JsonMapper.builder().build();
-        weekly = new LiquidityWeeklyService(calc, thresholds, manual, snapshotRepo, mapper, null, java.time.Clock.systemDefaultZone());
+        weekly = new LiquidityWeeklyService(
+                calc, thresholds, manual, snapshotRepo, mapper, null, java.time.Clock.systemDefaultZone());
 
         seed("IORB", "2026-11-01", 3.90);
         // previous week (Nov 9-13): SOFR - IORB = -2, -1, -1, 0, 0 bp
@@ -58,8 +65,10 @@ class LiquidityWeeklyServiceTest {
         for (int i = 0; i < curSofr.length; i++) {
             seed("SOFR", LocalDate.of(2026, 11, 16).plusDays(i).toString(), curSofr[i]);
         }
-        for (int i = 0; i < 5; i++) seed("EFFR", LocalDate.of(2026, 11, 9).plusDays(i).toString(), 3.88);
-        for (int i = 0; i < 4; i++) seed("EFFR", LocalDate.of(2026, 11, 16).plusDays(i).toString(), 3.88);
+        for (int i = 0; i < 5; i++)
+            seed("EFFR", LocalDate.of(2026, 11, 9).plusDays(i).toString(), 3.88);
+        for (int i = 0; i < 4; i++)
+            seed("EFFR", LocalDate.of(2026, 11, 16).plusDays(i).toString(), 3.88);
 
         seed("RESERVES", "2026-11-04", 2950);
         seed("RESERVES", "2026-11-11", 2965.4); // the Nov 18 value is not published yet
@@ -81,7 +90,10 @@ class LiquidityWeeklyServiceTest {
     }
 
     private static WeeklyRow row(WeeklyReport report, String key) {
-        return report.rows().stream().filter(r -> r.key().equals(key)).findFirst().orElseThrow();
+        return report.rows().stream()
+                .filter(r -> r.key().equals(key))
+                .findFirst()
+                .orElseThrow();
     }
 
     @Test
@@ -145,7 +157,8 @@ class LiquidityWeeklyServiceTest {
 
         assertThat(report.overallStatus()).isEqualTo(LiquidityStatus.RED);
         assertThat(report.observations()).contains("SOFR 本周有 3 天高于 IORB，最高 +2.0bp。");
-        assertThat(report.observations()).anyMatch(s -> s.startsWith("准备金比例 10.98%") && s.contains("已低于 11% 警戒线 0.02 个百分点"));
+        assertThat(report.observations())
+                .anyMatch(s -> s.startsWith("准备金比例 10.98%") && s.contains("已低于 11% 警戒线 0.02 个百分点"));
         assertThat(report.observations()).contains("ON RRP 已降至 4.0 亿美元，缓冲垫基本耗尽。");
         assertThat(report.observations()).contains("TGA 较上周增加 520 亿美元，抽走准备金。");
         assertThat(report.observations().size()).isBetween(3, 6);
@@ -154,9 +167,12 @@ class LiquidityWeeklyServiceTest {
     @Test
     void manualSeriesAppearWithTheirLatestValueOfTheWeek() {
         manual.create("CDS_ORCL_5Y", "甲骨文 5Y CDS", "bp", null);
-        manual.upsertObservations("CDS_ORCL_5Y", java.util.List.of(
-                new SeriesPoint(LocalDate.of(2026, 11, 12), 292), new SeriesPoint(LocalDate.of(2026, 11, 18), 305),
-                new SeriesPoint(LocalDate.of(2026, 11, 19), 257)));
+        manual.upsertObservations(
+                "CDS_ORCL_5Y",
+                java.util.List.of(
+                        new SeriesPoint(LocalDate.of(2026, 11, 12), 292),
+                        new SeriesPoint(LocalDate.of(2026, 11, 18), 305),
+                        new SeriesPoint(LocalDate.of(2026, 11, 19), 257)));
 
         WeeklyRow cds = row(weekly.report(WEEK_END), "CDS_ORCL_5Y");
 
@@ -167,16 +183,21 @@ class LiquidityWeeklyServiceTest {
 
     @Test
     void weekEndMustBeAFriday() {
-        assertThatThrownBy(() -> weekly.report(LocalDate.of(2026, 11, 19))).isInstanceOf(IllegalArgumentException.class);
+        assertThatThrownBy(() -> weekly.report(LocalDate.of(2026, 11, 19)))
+                .isInstanceOf(IllegalArgumentException.class);
     }
 
     @Test
     void theDefaultWeekIsTheLatestFinishedFriday() {
         ZoneId beijing = ZoneId.of("Asia/Shanghai");
-        assertThat(LiquidityWeeklyService.lastFinishedFriday(ZonedDateTime.of(2026, 11, 22, 10, 0, 0, 0, beijing))).isEqualTo(WEEK_END); // Sunday
-        assertThat(LiquidityWeeklyService.lastFinishedFriday(ZonedDateTime.of(2026, 11, 25, 10, 0, 0, 0, beijing))).isEqualTo(WEEK_END); // Wednesday
-        assertThat(LiquidityWeeklyService.lastFinishedFriday(ZonedDateTime.of(2026, 11, 20, 22, 29, 0, 0, beijing))).isEqualTo(WEEK_END.minusWeeks(1));
-        assertThat(LiquidityWeeklyService.lastFinishedFriday(ZonedDateTime.of(2026, 11, 20, 22, 30, 0, 0, beijing))).isEqualTo(WEEK_END);
+        assertThat(LiquidityWeeklyService.lastFinishedFriday(ZonedDateTime.of(2026, 11, 22, 10, 0, 0, 0, beijing)))
+                .isEqualTo(WEEK_END); // Sunday
+        assertThat(LiquidityWeeklyService.lastFinishedFriday(ZonedDateTime.of(2026, 11, 25, 10, 0, 0, 0, beijing)))
+                .isEqualTo(WEEK_END); // Wednesday
+        assertThat(LiquidityWeeklyService.lastFinishedFriday(ZonedDateTime.of(2026, 11, 20, 22, 29, 0, 0, beijing)))
+                .isEqualTo(WEEK_END.minusWeeks(1));
+        assertThat(LiquidityWeeklyService.lastFinishedFriday(ZonedDateTime.of(2026, 11, 20, 22, 30, 0, 0, beijing)))
+                .isEqualTo(WEEK_END);
     }
 
     @Test
@@ -184,7 +205,8 @@ class LiquidityWeeklyServiceTest {
         LiquidityWeeklyService.SnapshotDetail first = weekly.saveSnapshot(WEEK_END, "第一版点评");
         seed("SOFR", "2026-11-20", 4.50); // data arriving later must not change the frozen payload
 
-        assertThat(weekly.getSnapshot(first.id()).report().path("rows").toString()).isEqualTo(first.report().path("rows").toString());
+        assertThat(weekly.getSnapshot(first.id()).report().path("rows").toString())
+                .isEqualTo(first.report().path("rows").toString());
         LiquidityWeeklyService.SnapshotDetail second = weekly.saveSnapshot(WEEK_END, "第二版点评");
 
         assertThat(second.id()).isEqualTo(first.id());
@@ -203,22 +225,37 @@ class LiquidityWeeklyServiceTest {
     @Test
     void theRadarPartIsEmbeddedFrozenInSnapshotsAndAFailureOnlyDropsIt() {
         QeRadarService radar = org.mockito.Mockito.mock(QeRadarService.class);
-        QeRadarService.WeeklyRadar part = new QeRadarService.WeeklyRadar(WEEK_END, 1, "中性", LocalDate.of(2026, 9, 9), "MEDIUM", List.of(),
-                List.of(new QeRadarService.StageBand(LocalDate.of(2025, 11, 19), LocalDate.of(2026, 9, 2), 2),
+        QeRadarService.WeeklyRadar part = new QeRadarService.WeeklyRadar(
+                WEEK_END,
+                1,
+                "中性",
+                LocalDate.of(2026, 9, 9),
+                "MEDIUM",
+                List.of(),
+                List.of(
+                        new QeRadarService.StageBand(LocalDate.of(2025, 11, 19), LocalDate.of(2026, 9, 2), 2),
                         new QeRadarService.StageBand(LocalDate.of(2026, 9, 9), WEEK_END, 1)));
-        org.mockito.Mockito.when(radar.weekly(WEEK_END, LiquidityWeeklyService.RADAR_HISTORY_WEEKS)).thenReturn(part);
+        org.mockito.Mockito.when(radar.weekly(WEEK_END, LiquidityWeeklyService.RADAR_HISTORY_WEEKS))
+                .thenReturn(part);
         ObjectMapper mapper = JsonMapper.builder().build();
-        LiquidityWeeklyService withRadar = new LiquidityWeeklyService(new LiquidityCalcService(obsRepo, manualRepo),
-                new LiquidityThresholdService(thresholdRepo, manualRepo), manual, snapshotRepo, mapper, radar,
+        LiquidityWeeklyService withRadar = new LiquidityWeeklyService(
+                new LiquidityCalcService(obsRepo, manualRepo),
+                new LiquidityThresholdService(thresholdRepo, manualRepo),
+                manual,
+                snapshotRepo,
+                mapper,
+                radar,
                 java.time.Clock.systemDefaultZone());
 
         WeeklyReport report = withRadar.report(WEEK_END);
         assertThat(report.radar()).isEqualTo(part);
         assertThat(report.observations().get(report.observations().size() - 1))
                 .isEqualTo("放水雷达：当前 L1 中性（自 2026-09-09），升级可能性中。");
-        assertThat(withRadar.saveSnapshot(WEEK_END, null).report().path("radar").path("history")).hasSize(2);
+        assertThat(withRadar.saveSnapshot(WEEK_END, null).report().path("radar").path("history"))
+                .hasSize(2);
 
-        org.mockito.Mockito.when(radar.weekly(WEEK_END, LiquidityWeeklyService.RADAR_HISTORY_WEEKS)).thenThrow(new IllegalStateException("boom"));
+        org.mockito.Mockito.when(radar.weekly(WEEK_END, LiquidityWeeklyService.RADAR_HISTORY_WEEKS))
+                .thenThrow(new IllegalStateException("boom"));
         WeeklyReport degraded = withRadar.report(WEEK_END);
         assertThat(degraded.radar()).isNull();
         assertThat(degraded.observations()).noneMatch(o -> o.startsWith("放水雷达"));

@@ -24,8 +24,7 @@ public record StockRequest(
         String structuralWeaknesses,
         String future,
         String founderCeoHolding,
-        String industryPosition
-) {
+        String industryPosition) {
     public Stock toEntity() {
         Stock s = new Stock();
         s.setCode(code.trim());

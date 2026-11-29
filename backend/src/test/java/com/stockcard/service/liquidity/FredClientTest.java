@@ -1,19 +1,5 @@
 package com.stockcard.service.liquidity;
 
-import com.stockcard.service.common.FredApi;
-import com.stockcard.service.common.MissingApiKeyException;
-import com.stockcard.service.common.ThrottledHttp;
-import com.stockcard.service.common.SeriesPoint;
-import tools.jackson.databind.JsonNode;
-import tools.jackson.databind.ObjectMapper;
-import com.stockcard.service.AppConfigService;
-import org.junit.jupiter.api.Test;
-
-import java.net.URI;
-import java.time.LocalDate;
-import java.util.List;
-import java.util.Map;
-
 import static com.stockcard.service.liquidity.Fixtures.json;
 import static com.stockcard.service.liquidity.Fixtures.valueOn;
 import static org.assertj.core.api.Assertions.assertThat;
@@ -25,6 +11,19 @@ import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
+
+import com.stockcard.service.AppConfigService;
+import com.stockcard.service.common.FredApi;
+import com.stockcard.service.common.MissingApiKeyException;
+import com.stockcard.service.common.SeriesPoint;
+import com.stockcard.service.common.ThrottledHttp;
+import java.net.URI;
+import java.time.LocalDate;
+import java.util.List;
+import java.util.Map;
+import org.junit.jupiter.api.Test;
+import tools.jackson.databind.JsonNode;
+import tools.jackson.databind.ObjectMapper;
 
 class FredClientTest {
 
@@ -47,10 +46,14 @@ class FredClientTest {
         JsonNode percent = MAPPER.readTree("{\"seriess\":[{\"units\":\"Percent\"}]}");
         assertThat(FredApi.unitDivisor(billions)).isEqualTo(1.0);
         assertThat(FredApi.unitDivisor(percent)).isEqualTo(1.0);
-        // the QE radar series: index levels and percentage points are not rescaled, only the H.4.1 balances in millions are
-        assertThat(FredApi.unitDivisor(MAPPER.readTree("{\"seriess\":[{\"units\":\"Index\"}]}"))).isEqualTo(1.0);
-        assertThat(FredApi.unitDivisor(MAPPER.readTree("{\"seriess\":[{\"units\":\"Percentage Points\"}]}"))).isEqualTo(1.0);
-        assertThat(FredApi.unitDivisor(MAPPER.readTree("{\"seriess\":[{\"units\":\"Millions of U.S. Dollars\"}]}"))).isEqualTo(1000.0);
+        // the QE radar series: index levels and percentage points are not rescaled, only the H.4.1 balances in millions
+        // are
+        assertThat(FredApi.unitDivisor(MAPPER.readTree("{\"seriess\":[{\"units\":\"Index\"}]}")))
+                .isEqualTo(1.0);
+        assertThat(FredApi.unitDivisor(MAPPER.readTree("{\"seriess\":[{\"units\":\"Percentage Points\"}]}")))
+                .isEqualTo(1.0);
+        assertThat(FredApi.unitDivisor(MAPPER.readTree("{\"seriess\":[{\"units\":\"Millions of U.S. Dollars\"}]}")))
+                .isEqualTo(1000.0);
     }
 
     @Test
@@ -73,16 +76,20 @@ class FredClientTest {
             if (uri.contains("/series?")) {
                 return MAPPER.readTree("{\"seriess\":[{\"units\":\"Percent\"}]}");
             }
-            if (uri.contains("series_id=IOER")) return MAPPER.readTree(
-                    "{\"observations\":[{\"date\":\"2021-07-28\",\"value\":\"0.15\"},{\"date\":\"2021-07-29\",\"value\":\"0.15\"}]}");
-            if (uri.contains("series_id=IORB&")) return MAPPER.readTree(
-                    "{\"observations\":[{\"date\":\"2021-07-29\",\"value\":\"0.15\"},{\"date\":\"2025-12-11\",\"value\":\"3.65\"}]}");
+            if (uri.contains("series_id=IOER"))
+                return MAPPER.readTree(
+                        "{\"observations\":[{\"date\":\"2021-07-28\",\"value\":\"0.15\"},{\"date\":\"2021-07-29\",\"value\":\"0.15\"}]}");
+            if (uri.contains("series_id=IORB&"))
+                return MAPPER.readTree(
+                        "{\"observations\":[{\"date\":\"2021-07-29\",\"value\":\"0.15\"},{\"date\":\"2025-12-11\",\"value\":\"3.65\"}]}");
             return MAPPER.readTree("{\"observations\":[]}");
         });
 
-        Map<String, List<SeriesPoint>> out = new FredClient(new FredApi(http, config)).fetch(LocalDate.of(2018, 4, 1), LocalDate.of(2026, 11, 22));
+        Map<String, List<SeriesPoint>> out =
+                new FredClient(new FredApi(http, config)).fetch(LocalDate.of(2018, 4, 1), LocalDate.of(2026, 11, 22));
 
-        assertThat(out.get("IORB")).extracting(p -> p.date().toString())
+        assertThat(out.get("IORB"))
+                .extracting(p -> p.date().toString())
                 .containsExactly("2021-07-28", "2021-07-29", "2025-12-11");
         assertThat(valueOn(out, "IORB", "2025-12-11")).isEqualTo(3.65);
     }

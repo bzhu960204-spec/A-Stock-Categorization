@@ -1,6 +1,5 @@
 package com.stockcard.controller;
 
-import tools.jackson.databind.JsonNode;
 import com.stockcard.entity.MvAlert;
 import com.stockcard.entity.MvAlertRule;
 import com.stockcard.entity.MvFactsetReport;
@@ -25,13 +24,6 @@ import com.stockcard.service.marketvaluation.MvStatsService;
 import com.stockcard.service.marketvaluation.MvSyncService;
 import jakarta.validation.Valid;
 import jakarta.validation.constraints.NotNull;
-import lombok.RequiredArgsConstructor;
-import org.springframework.data.domain.PageRequest;
-import org.springframework.format.annotation.DateTimeFormat;
-import org.springframework.http.HttpStatus;
-import org.springframework.http.ResponseEntity;
-import org.springframework.web.bind.annotation.*;
-
 import java.time.Clock;
 import java.time.LocalDate;
 import java.util.ArrayList;
@@ -41,6 +33,13 @@ import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
+import lombok.RequiredArgsConstructor;
+import org.springframework.data.domain.PageRequest;
+import org.springframework.format.annotation.DateTimeFormat;
+import org.springframework.http.HttpStatus;
+import org.springframework.http.ResponseEntity;
+import org.springframework.web.bind.annotation.*;
+import tools.jackson.databind.JsonNode;
 
 @RestController
 @RequestMapping("/api/market-valuation")
@@ -77,9 +76,10 @@ public class MarketValuationController {
 
     /** GET /temperature?window=&sample=own|common — the thermometer alone; {@code common} ranks all components over a shared period (V-D1). */
     @GetMapping("/temperature")
-    public MvStatsService.Temperature temperature(@RequestParam(required = false) String window,
-                                                  @RequestParam(defaultValue = "own") String sample) {
-        if (!sample.equals("own") && !sample.equals("common")) throw new IllegalArgumentException("sample 必须是 own 或 common");
+    public MvStatsService.Temperature temperature(
+            @RequestParam(required = false) String window, @RequestParam(defaultValue = "own") String sample) {
+        if (!sample.equals("own") && !sample.equals("common"))
+            throw new IllegalArgumentException("sample 必须是 own 或 common");
         return dashboardService.temperature(window, sample.equals("common"));
     }
 
@@ -107,10 +107,11 @@ public class MarketValuationController {
      * Spans over 10 years are thinned to weekly / monthly points; the stats always use the full series.
      */
     @GetMapping("/series")
-    public Map<String, Object> series(@RequestParam String codes,
-                                      @RequestParam(required = false) @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate from,
-                                      @RequestParam(required = false) @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate to,
-                                      @RequestParam(required = false) String window) {
+    public Map<String, Object> series(
+            @RequestParam String codes,
+            @RequestParam(required = false) @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate from,
+            @RequestParam(required = false) @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate to,
+            @RequestParam(required = false) String window) {
         Set<String> codeSet = parseCodes(codes);
         LocalDate end = to != null ? to : MarketDates.today(clock);
         LocalDate start = from != null ? from : end.minusYears(10);
@@ -121,9 +122,12 @@ public class MarketValuationController {
         Map<String, List<Object[]>> series = new LinkedHashMap<>();
         Map<String, MvStatsService.Stats> stats = new LinkedHashMap<>();
         for (String code : codeSet) {
-            List<SeriesPoint> points = session.get(code, start).stream().filter(p -> !p.date().isAfter(end)).toList();
+            List<SeriesPoint> points = session.get(code, start).stream()
+                    .filter(p -> !p.date().isAfter(end))
+                    .toList();
             List<Object[]> rows = new ArrayList<>(points.size());
-            for (SeriesPoint p : SeriesDownsampler.downsample(points)) rows.add(new Object[]{p.date().toString(), p.value()});
+            for (SeriesPoint p : SeriesDownsampler.downsample(points))
+                rows.add(new Object[] {p.date().toString(), p.value()});
             series.put(code, rows);
             if (win != null) {
                 SeriesPoint last = MvCalcService.last(points);
@@ -141,9 +145,10 @@ public class MarketValuationController {
      * earliest data.
      */
     @GetMapping("/series.csv")
-    public ResponseEntity<byte[]> seriesCsv(@RequestParam String codes,
-                                            @RequestParam(required = false) @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate from,
-                                            @RequestParam(required = false) @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate to) {
+    public ResponseEntity<byte[]> seriesCsv(
+            @RequestParam String codes,
+            @RequestParam(required = false) @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate from,
+            @RequestParam(required = false) @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate to) {
         Set<String> codeSet = parseCodes(codes);
         LocalDate end = to != null ? to : MarketDates.today(clock);
         LocalDate start = from != null ? from : CSV_EARLIEST;
@@ -153,7 +158,9 @@ public class MarketValuationController {
         MvCalcService.Session session = calcService.session();
         List<SeriesCsv.Column> columns = new ArrayList<>();
         for (String code : codeSet) {
-            List<SeriesPoint> points = session.get(code, start).stream().filter(p -> !p.date().isAfter(end)).toList();
+            List<SeriesPoint> points = session.get(code, start).stream()
+                    .filter(p -> !p.date().isAfter(end))
+                    .toList();
             String name = names.get(code);
             columns.add(new SeriesCsv.Column(name == null ? code : name + " [" + code + "]", points));
         }
@@ -161,7 +168,10 @@ public class MarketValuationController {
     }
 
     private static Set<String> parseCodes(String codes) {
-        Set<String> codeSet = new LinkedHashSet<>(Arrays.stream(codes.split(",")).map(String::trim).filter(s -> !s.isEmpty()).toList());
+        Set<String> codeSet = new LinkedHashSet<>(Arrays.stream(codes.split(","))
+                .map(String::trim)
+                .filter(s -> !s.isEmpty())
+                .toList());
         if (codeSet.isEmpty()) throw new IllegalArgumentException("codes 不能为空");
         if (codeSet.size() > MAX_SERIES) throw new IllegalArgumentException("codes 最多 " + MAX_SERIES + " 个");
         return codeSet;
@@ -186,10 +196,12 @@ public class MarketValuationController {
     // ---- sync ----
 
     @PostMapping("/sync")
-    public ResponseEntity<Map<String, String>> sync(@RequestParam(defaultValue = "INCREMENTAL") FetchMode mode,
-                                                    @RequestParam(required = false) MvSource source) {
+    public ResponseEntity<Map<String, String>> sync(
+            @RequestParam(defaultValue = "INCREMENTAL") FetchMode mode,
+            @RequestParam(required = false) MvSource source) {
         String runId = syncService.triggerAsync(mode, source);
-        return ResponseEntity.status(HttpStatus.ACCEPTED).body(Map.of("status", "started", "mode", mode.name(), "runId", runId));
+        return ResponseEntity.status(HttpStatus.ACCEPTED)
+                .body(Map.of("status", "started", "mode", mode.name(), "runId", runId));
     }
 
     @PostMapping("/refresh-if-stale")
@@ -203,14 +215,16 @@ public class MarketValuationController {
         status.put("running", syncService.isRunning());
         status.put("current", syncService.currentProgress());
         status.put("lastLogs", syncService.recentLogs());
-        // C3: the run in progress, otherwise the last one, with every source's outcome (null before the first run with an id).
+        // C3: the run in progress, otherwise the last one, with every source's outcome (null before the first run with
+        // an id).
         status.put("run", syncService.currentRun());
         return status;
     }
 
     @GetMapping("/factset/reports")
     public Map<String, Object> factsetReports(@RequestParam(defaultValue = "30") int limit) {
-        if (limit < 1 || limit > MAX_REPORTS) throw new IllegalArgumentException("limit 必须在 1 到 " + MAX_REPORTS + " 之间");
+        if (limit < 1 || limit > MAX_REPORTS)
+            throw new IllegalArgumentException("limit 必须在 1 到 " + MAX_REPORTS + " 之间");
         List<MvFactsetReport> reports = factsetRepo.findAllByOrderByWeekFridayDesc(PageRequest.of(0, limit));
         Map<String, Object> out = new LinkedHashMap<>();
         out.put("reports", reports);
@@ -230,15 +244,17 @@ public class MarketValuationController {
     public record FactsetManualRequest(@NotNull Double forwardPe, LocalDate reportDate) {}
 
     @PutMapping("/factset/reports/{weekFriday}/manual")
-    public MvFactsetReport saveFactsetManual(@PathVariable @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate weekFriday,
-                                             @Valid @RequestBody FactsetManualRequest request) {
+    public MvFactsetReport saveFactsetManual(
+            @PathVariable @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate weekFriday,
+            @Valid @RequestBody FactsetManualRequest request) {
         return syncService.saveFactsetManual(weekFriday, request.forwardPe(), request.reportDate());
     }
 
     // ---- alerts (stage 5) ----
 
     @GetMapping("/alerts")
-    public List<MvAlert> alerts(@RequestParam(defaultValue = "false") boolean unreadOnly, @RequestParam(defaultValue = "50") int limit) {
+    public List<MvAlert> alerts(
+            @RequestParam(defaultValue = "false") boolean unreadOnly, @RequestParam(defaultValue = "50") int limit) {
         return alertService.alerts(unreadOnly, limit);
     }
 
@@ -263,7 +279,11 @@ public class MarketValuationController {
         return alertService.rules();
     }
 
-    public record AlertRuleRequest(@NotNull String seriesCode, @NotNull String ruleType, @NotNull Double threshold, Double hysteresis) {}
+    public record AlertRuleRequest(
+            @NotNull String seriesCode,
+            @NotNull String ruleType,
+            @NotNull Double threshold,
+            Double hysteresis) {}
 
     @PostMapping("/alert-rules")
     public MvAlertRule createAlertRule(@Valid @RequestBody AlertRuleRequest request) {
@@ -291,8 +311,11 @@ public class MarketValuationController {
         return manualService.latestObservations(code, limit);
     }
 
-
-    public record ManualSeriesRequest(@NotNull String code, @NotNull String name, @NotNull String unit, String description) {}
+    public record ManualSeriesRequest(
+            @NotNull String code,
+            @NotNull String name,
+            @NotNull String unit,
+            String description) {}
 
     @GetMapping("/manual-series")
     public List<MvManualSeries> manualSeries() {
@@ -322,14 +345,14 @@ public class MarketValuationController {
     @PostMapping("/manual-series/{code}/observations")
     public Map<String, Integer> saveObservations(@PathVariable String code, @RequestBody JsonNode body) {
         // "Today" is the user's (server's) date, which is never behind the US date.
-        return Map.of("saved", manualService.upsertObservations(code, ObservationInput.parse(body, LocalDate.now(clock))));
+        return Map.of(
+                "saved", manualService.upsertObservations(code, ObservationInput.parse(body, LocalDate.now(clock))));
     }
 
     @DeleteMapping("/manual-series/{code}/observations/{date}")
-    public ResponseEntity<Void> deleteObservation(@PathVariable String code,
-                                                  @PathVariable @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate date) {
+    public ResponseEntity<Void> deleteObservation(
+            @PathVariable String code, @PathVariable @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate date) {
         manualService.deleteObservation(code, date);
         return ResponseEntity.noContent().build();
     }
-
 }

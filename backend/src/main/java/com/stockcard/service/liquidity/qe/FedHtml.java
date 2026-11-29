@@ -11,11 +11,12 @@ public final class FedHtml {
     private static final String TITLE_PREFIX = "Federal Reserve Board - ";
     private static final Pattern TITLE = Pattern.compile("(?is)<title[^>]*>(.*?)</title>");
     private static final Pattern SCRIPT_STYLE = Pattern.compile("(?is)<(script|style)\\b[^>]*>.*?</\\1\\s*>");
-    private static final Pattern INLINE_TAG = Pattern.compile("(?is)</?(?:a|em|strong|span|b|i|u|sup|sub|font)\\b[^>]*>");
+    private static final Pattern INLINE_TAG =
+            Pattern.compile("(?is)</?(?:a|em|strong|span|b|i|u|sup|sub|font)\\b[^>]*>");
     private static final Pattern TAG = Pattern.compile("(?s)<[^>]*>");
     private static final Pattern NUMERIC_ENTITY = Pattern.compile("&#(?:x([0-9a-fA-F]+)|(\\d+));");
-    private static final Pattern IMPL_NOTE_LINK = Pattern.compile(
-            "href=\"(/newsevents/pressreleases/monetary\\d{8}a1\\.htm)\"[^>]*>\\s*Implementation Note");
+    private static final Pattern IMPL_NOTE_LINK =
+            Pattern.compile("href=\"(/newsevents/pressreleases/monetary\\d{8}a1\\.htm)\"[^>]*>\\s*Implementation Note");
     private static final String[] END_MARKERS = {"Last Update", "For media inquiries"};
 
     private FedHtml() {}
@@ -48,7 +49,9 @@ public final class FedHtml {
         Matcher m = TITLE.matcher(html);
         if (!m.find()) return "";
         String title = collapseWhitespace(decodeEntities(m.group(1)));
-        return title.startsWith(TITLE_PREFIX) ? title.substring(TITLE_PREFIX.length()).trim() : title;
+        return title.startsWith(TITLE_PREFIX)
+                ? title.substring(TITLE_PREFIX.length()).trim()
+                : title;
     }
 
     /** The absolute URL of the statement's "Implementation Note" link, if it has one. */
@@ -59,14 +62,25 @@ public final class FedHtml {
     }
 
     static String decodeEntities(String text) {
-        String s = text.replace("&nbsp;", " ").replace("&ndash;", "–").replace("&mdash;", "—")
-                .replace("&rsquo;", "’").replace("&lsquo;", "‘").replace("&rdquo;", "”").replace("&ldquo;", "“")
-                .replace("&quot;", "\"").replace("&#39;", "'").replace("&lt;", "<").replace("&gt;", ">");
+        String s = text.replace("&nbsp;", " ")
+                .replace("&ndash;", "–")
+                .replace("&mdash;", "—")
+                .replace("&rsquo;", "’")
+                .replace("&lsquo;", "‘")
+                .replace("&rdquo;", "”")
+                .replace("&ldquo;", "“")
+                .replace("&quot;", "\"")
+                .replace("&#39;", "'")
+                .replace("&lt;", "<")
+                .replace("&gt;", ">");
         Matcher m = NUMERIC_ENTITY.matcher(s);
         StringBuilder out = new StringBuilder();
         while (m.find()) {
             int code = m.group(1) != null ? Integer.parseInt(m.group(1), 16) : Integer.parseInt(m.group(2));
-            m.appendReplacement(out, Matcher.quoteReplacement(Character.isValidCodePoint(code) ? new String(Character.toChars(code)) : " "));
+            m.appendReplacement(
+                    out,
+                    Matcher.quoteReplacement(
+                            Character.isValidCodePoint(code) ? new String(Character.toChars(code)) : " "));
         }
         m.appendTail(out);
         // &amp; last, so that "&amp;lt;" decodes to "&lt;" rather than "<"

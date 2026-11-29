@@ -9,6 +9,11 @@ import com.stockcard.repository.MvManualSeriesRepository;
 import com.stockcard.service.AppConfigService;
 import com.stockcard.service.common.MarketDates;
 import com.stockcard.service.common.SeriesPoint;
+import java.time.Clock;
+import java.time.LocalDate;
+import java.time.LocalDateTime;
+import java.util.List;
+import java.util.Locale;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -22,12 +27,6 @@ import org.springframework.transaction.support.TransactionOperations;
 import org.springframework.transaction.support.TransactionTemplate;
 import org.springframework.web.server.ResponseStatusException;
 
-import java.time.Clock;
-import java.time.LocalDate;
-import java.time.LocalDateTime;
-import java.util.List;
-import java.util.Locale;
-
 /**
  * Valuation alerts (stage 5): after every sync each enabled rule is evaluated against the thermometer (20-year window) or the
  * latest value of a series; a confirmed change raises an in-app alert, which the home page shows as a badge.
@@ -39,12 +38,25 @@ public class MvAlertService {
     public static final String TEMPERATURE = "TEMPERATURE";
     /** The thermometer the rules watch; the overview's window switch is a per-browser view setting. */
     static final MvStatsService.Window WINDOW = MvStatsService.Window.Y20;
+
     private static final int VALUE_LOOKBACK_DAYS = 400;
     private static final int MAX_RULES = 50;
 
     /** A rule as the settings page shows it, with the value it currently sees. */
-    public record RuleView(Long id, String ruleType, String seriesCode, String name, String unit, Double threshold, double hysteresis,
-                           boolean enabled, boolean builtin, String state, String pendingState, Double value, LocalDate valueDate) {}
+    public record RuleView(
+            Long id,
+            String ruleType,
+            String seriesCode,
+            String name,
+            String unit,
+            Double threshold,
+            double hysteresis,
+            boolean enabled,
+            boolean builtin,
+            String state,
+            String pendingState,
+            Double value,
+            LocalDate valueDate) {}
 
     private final MvAlertRuleRepository ruleRepo;
     private final MvAlertRepository alertRepo;
@@ -56,15 +68,28 @@ public class MvAlertService {
     private final Clock clock;
 
     @Autowired
-    public MvAlertService(MvAlertRuleRepository ruleRepo, MvAlertRepository alertRepo, MvManualSeriesRepository manualRepo,
-                          MvCalcService calc, MvStatsService stats, AppConfigService config, PlatformTransactionManager txManager,
-                          Clock clock) {
+    public MvAlertService(
+            MvAlertRuleRepository ruleRepo,
+            MvAlertRepository alertRepo,
+            MvManualSeriesRepository manualRepo,
+            MvCalcService calc,
+            MvStatsService stats,
+            AppConfigService config,
+            PlatformTransactionManager txManager,
+            Clock clock) {
         this(ruleRepo, alertRepo, manualRepo, calc, stats, config, new TransactionTemplate(txManager), clock);
     }
 
     /** Tests already run inside a transaction. */
-    MvAlertService(MvAlertRuleRepository ruleRepo, MvAlertRepository alertRepo, MvManualSeriesRepository manualRepo, MvCalcService calc,
-                   MvStatsService stats, AppConfigService config, TransactionOperations tx, Clock clock) {
+    MvAlertService(
+            MvAlertRuleRepository ruleRepo,
+            MvAlertRepository alertRepo,
+            MvManualSeriesRepository manualRepo,
+            MvCalcService calc,
+            MvStatsService stats,
+            AppConfigService config,
+            TransactionOperations tx,
+            Clock clock) {
         this.ruleRepo = ruleRepo;
         this.alertRepo = alertRepo;
         this.manualRepo = manualRepo;
@@ -93,22 +118,28 @@ public class MvAlertService {
     void evaluate() {
         LocalDate today = MarketDates.today(clock);
         MvCalcService.Session session = calc.session();
-        List<MvAlertRule> rules = ruleRepo.findAllByOrderByIdAsc().stream().filter(MvAlertRule::isEnabled).toList();
+        List<MvAlertRule> rules = ruleRepo.findAllByOrderByIdAsc().stream()
+                .filter(MvAlertRule::isEnabled)
+                .toList();
         if (rules.isEmpty()) return;
         MvStatsService.Temperature temperature = rules.stream().anyMatch(r -> TEMPERATURE.equals(r.getSeriesCode()))
-                ? stats.temperature(session, WINDOW, today, !config.resolveFredApiKey().isBlank()) : null;
+                ? stats.temperature(
+                        session, WINDOW, today, !config.resolveFredApiKey().isBlank())
+                : null;
         tx.executeWithoutResult(status -> {
             for (MvAlertRule rule : rules) evaluate(rule, reading(rule, session, temperature, today), today);
         });
     }
 
-    private Reading reading(MvAlertRule rule, MvCalcService.Session session, MvStatsService.Temperature temperature, LocalDate today) {
+    private Reading reading(
+            MvAlertRule rule, MvCalcService.Session session, MvStatsService.Temperature temperature, LocalDate today) {
         if (TEMPERATURE.equals(rule.getSeriesCode())) {
             // Missing components can move the reading a lot; an inconclusive thermometer is not judged at all.
             return temperature == null || !temperature.conclusive() ? null : new Reading(temperature.value(), today);
         }
         try {
-            SeriesPoint last = MvCalcService.last(session.get(rule.getSeriesCode(), today.minusDays(VALUE_LOOKBACK_DAYS)));
+            SeriesPoint last =
+                    MvCalcService.last(session.get(rule.getSeriesCode(), today.minusDays(VALUE_LOOKBACK_DAYS)));
             return last == null ? null : new Reading(last.value(), last.date());
         } catch (IllegalArgumentException e) {
             return null; // the series was deleted
@@ -120,7 +151,8 @@ public class MvAlertService {
         double v = reading.value();
         String current = "LEVEL_CHANGE".equals(rule.getRuleType())
                 ? MvAlertRules.levelState(rule.getState(), v, rule.getHysteresis())
-                : MvAlertRules.thresholdState(rule.getRuleType(), rule.getThreshold(), rule.getHysteresis(), rule.getState(), v);
+                : MvAlertRules.thresholdState(
+                        rule.getRuleType(), rule.getThreshold(), rule.getHysteresis(), rule.getState(), v);
         MvAlertRules.Step step = MvAlertRules.debounce(rule.getState(), rule.getPendingState(), current, today);
         boolean changed = !java.util.Objects.equals(step.confirmed(), rule.getState())
                 || !java.util.Objects.equals(step.pending(), rule.getPendingState());
@@ -145,7 +177,8 @@ public class MvAlertService {
             boolean on = MvAlertRules.ON.equals(to);
             type = on ? "THRESHOLD_ON" : "THRESHOLD_OFF";
             String line = conditionText(rule);
-            title = on ? name + " " + (rule.getRuleType().equals("ABOVE") ? "升至 " : "降至 ") + value + "，" + line
+            title = on
+                    ? name + " " + (rule.getRuleType().equals("ABOVE") ? "升至 " : "降至 ") + value + "，" + line
                     : name + " 回到 " + value + "，解除「" + line + "」";
         }
         MvAlert alert = new MvAlert();
@@ -183,14 +216,18 @@ public class MvAlertService {
 
     private String nameOf(String code) {
         if (TEMPERATURE.equals(code)) return "估值温度";
-        return MvCatalog.find(code).map(MvCatalog.Info::name)
-                .orElseGet(() -> manualRepo.findById(code).map(MvManualSeries::getName).orElse(code));
+        return MvCatalog.find(code)
+                .map(MvCatalog.Info::name)
+                .orElseGet(() ->
+                        manualRepo.findById(code).map(MvManualSeries::getName).orElse(code));
     }
 
     private String unitOf(String code) {
         if (TEMPERATURE.equals(code)) return "";
-        return MvCatalog.find(code).map(MvCatalog.Info::unit)
-                .orElseGet(() -> manualRepo.findById(code).map(MvManualSeries::getUnit).orElse(""));
+        return MvCatalog.find(code)
+                .map(MvCatalog.Info::unit)
+                .orElseGet(() ->
+                        manualRepo.findById(code).map(MvManualSeries::getUnit).orElse(""));
     }
 
     // ---- rules (REST) ----
@@ -200,13 +237,28 @@ public class MvAlertService {
         MvCalcService.Session session = calc.session();
         List<MvAlertRule> all = ruleRepo.findAllByOrderByIdAsc();
         MvStatsService.Temperature temperature = all.stream().anyMatch(r -> TEMPERATURE.equals(r.getSeriesCode()))
-                ? stats.temperature(session, WINDOW, today, !config.resolveFredApiKey().isBlank()) : null;
-        return all.stream().map(r -> {
-            Reading reading = reading(r, session, temperature, today);
-            return new RuleView(r.getId(), r.getRuleType(), r.getSeriesCode(), nameOf(r.getSeriesCode()), unitOf(r.getSeriesCode()),
-                    r.getThreshold(), r.getHysteresis(), r.isEnabled(), r.isBuiltin(), r.getState(), r.getPendingState(),
-                    reading == null ? null : reading.value(), reading == null ? null : reading.date());
-        }).toList();
+                ? stats.temperature(
+                        session, WINDOW, today, !config.resolveFredApiKey().isBlank())
+                : null;
+        return all.stream()
+                .map(r -> {
+                    Reading reading = reading(r, session, temperature, today);
+                    return new RuleView(
+                            r.getId(),
+                            r.getRuleType(),
+                            r.getSeriesCode(),
+                            nameOf(r.getSeriesCode()),
+                            unitOf(r.getSeriesCode()),
+                            r.getThreshold(),
+                            r.getHysteresis(),
+                            r.isEnabled(),
+                            r.isBuiltin(),
+                            r.getState(),
+                            r.getPendingState(),
+                            reading == null ? null : reading.value(),
+                            reading == null ? null : reading.date());
+                })
+                .toList();
     }
 
     /** A user rule on any series: ABOVE / BELOW a threshold, with a hysteresis band. */
@@ -230,7 +282,11 @@ public class MvAlertService {
     public MvAlertRule update(Long id, Boolean enabled, Double threshold, Double hysteresis) {
         MvAlertRule rule = require(id);
         boolean levelRule = "LEVEL_CHANGE".equals(rule.getRuleType());
-        if (!levelRule) apply(rule, threshold == null ? rule.getThreshold() : threshold, hysteresis == null ? rule.getHysteresis() : hysteresis);
+        if (!levelRule)
+            apply(
+                    rule,
+                    threshold == null ? rule.getThreshold() : threshold,
+                    hysteresis == null ? rule.getHysteresis() : hysteresis);
         else if (hysteresis != null) apply(rule, null, hysteresis);
         if (enabled != null) rule.setEnabled(enabled);
         rule.setState(null);
@@ -248,7 +304,8 @@ public class MvAlertService {
 
     private void apply(MvAlertRule rule, Double threshold, Double hysteresis) {
         boolean levelRule = "LEVEL_CHANGE".equals(rule.getRuleType());
-        if (!levelRule && (threshold == null || !Double.isFinite(threshold))) throw new IllegalArgumentException("threshold 必须是有效数字");
+        if (!levelRule && (threshold == null || !Double.isFinite(threshold)))
+            throw new IllegalArgumentException("threshold 必须是有效数字");
         double h = hysteresis == null ? 0 : hysteresis;
         if (!Double.isFinite(h) || h < 0) throw new IllegalArgumentException("hysteresis 不能为负数");
         if (!levelRule) rule.setThreshold(threshold);
@@ -259,7 +316,8 @@ public class MvAlertService {
     }
 
     private static String requireThresholdType(String type) {
-        if (!"ABOVE".equals(type) && !"BELOW".equals(type)) throw new IllegalArgumentException("ruleType 必须是 ABOVE 或 BELOW");
+        if (!"ABOVE".equals(type) && !"BELOW".equals(type))
+            throw new IllegalArgumentException("ruleType 必须是 ABOVE 或 BELOW");
         return type;
     }
 
@@ -271,7 +329,9 @@ public class MvAlertService {
 
     public List<MvAlert> alerts(boolean unreadOnly, int limit) {
         PageRequest page = PageRequest.of(0, Math.max(1, Math.min(limit, 200)));
-        return unreadOnly ? alertRepo.findByAcknowledgedFalseOrderByIdDesc(page) : alertRepo.findAllByOrderByIdDesc(page);
+        return unreadOnly
+                ? alertRepo.findByAcknowledgedFalseOrderByIdDesc(page)
+                : alertRepo.findAllByOrderByIdDesc(page);
     }
 
     public long unreadCount() {
@@ -280,7 +340,8 @@ public class MvAlertService {
 
     @Transactional
     public void acknowledge(Long id) {
-        MvAlert alert = alertRepo.findById(id).orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "提醒不存在"));
+        MvAlert alert =
+                alertRepo.findById(id).orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "提醒不存在"));
         alert.setAcknowledged(true);
         alertRepo.save(alert);
     }

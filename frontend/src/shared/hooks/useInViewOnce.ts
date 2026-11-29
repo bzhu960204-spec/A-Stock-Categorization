@@ -11,12 +11,15 @@ export function useInViewOnce(ref: RefObject<Element | null>, rootMargin = '300p
   useEffect(() => {
     const el = ref.current;
     if (seen || !supported || !el) return;
-    const observer = new IntersectionObserver(entries => {
-      if (entries.some(e => e.isIntersecting)) {
-        setSeen(true);
-        observer.disconnect();
-      }
-    }, { rootMargin });
+    const observer = new IntersectionObserver(
+      entries => {
+        if (entries.some(e => e.isIntersecting)) {
+          setSeen(true);
+          observer.disconnect();
+        }
+      },
+      { rootMargin },
+    );
     observer.observe(el);
     return () => observer.disconnect();
   }, [ref, rootMargin, seen, supported]);

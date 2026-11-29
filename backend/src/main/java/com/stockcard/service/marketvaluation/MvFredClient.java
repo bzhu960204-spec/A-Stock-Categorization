@@ -3,13 +3,12 @@ package com.stockcard.service.marketvaluation;
 import com.stockcard.service.common.FredApi;
 import com.stockcard.service.common.SeriesPoint;
 import com.stockcard.service.common.ThrottledHttp;
-import org.springframework.stereotype.Component;
-
 import java.time.LocalDate;
 import java.util.ArrayList;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
+import org.springframework.stereotype.Component;
 
 /** FRED: GDP, Z.1 equity market values, corporate profits and the 10-year yields (design §3.1.5, §4.5). Needs the shared free key. */
 @Component

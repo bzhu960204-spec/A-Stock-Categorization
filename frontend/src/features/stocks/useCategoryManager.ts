@@ -95,8 +95,35 @@ export function useCategoryManager({ categories, onChanged, onDeleted }: Options
   };
 
   return {
-    add: { open: showAdd, name: newName, color: newColor, desc: newDesc, setName: setNewName, setColor: setNewColor, setDesc: setNewDesc, openAdd, close: closeAdd, confirm: confirmAdd },
-    edit: { category: editing, name: editName, color: editColor, desc: editDesc, setName: setEditName, setColor: setEditColor, setDesc: setEditDesc, open: openEdit, close: () => setEditing(null), save: saveEdit },
-    remove: { pending: pendingDelete, request: setPendingDelete, cancel: () => setPendingDelete(null), confirm: confirmDelete },
+    add: {
+      open: showAdd,
+      name: newName,
+      color: newColor,
+      desc: newDesc,
+      setName: setNewName,
+      setColor: setNewColor,
+      setDesc: setNewDesc,
+      openAdd,
+      close: closeAdd,
+      confirm: confirmAdd,
+    },
+    edit: {
+      category: editing,
+      name: editName,
+      color: editColor,
+      desc: editDesc,
+      setName: setEditName,
+      setColor: setEditColor,
+      setDesc: setEditDesc,
+      open: openEdit,
+      close: () => setEditing(null),
+      save: saveEdit,
+    },
+    remove: {
+      pending: pendingDelete,
+      request: setPendingDelete,
+      cancel: () => setPendingDelete(null),
+      confirm: confirmDelete,
+    },
   };
 }

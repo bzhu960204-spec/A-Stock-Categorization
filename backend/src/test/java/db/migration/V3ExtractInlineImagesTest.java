@@ -1,20 +1,19 @@
 package db.migration;
 
-import org.flywaydb.core.Flyway;
-import org.junit.jupiter.api.Test;
+import static org.assertj.core.api.Assertions.assertThat;
 
 import java.sql.Connection;
 import java.sql.DriverManager;
 import java.sql.ResultSet;
 import java.sql.Statement;
 import java.util.Base64;
-
-import static org.assertj.core.api.Assertions.assertThat;
+import org.flywaydb.core.Flyway;
+import org.junit.jupiter.api.Test;
 
 class V3ExtractInlineImagesTest {
 
     private static final String URL = "jdbc:h2:mem:v3-inline-images;DB_CLOSE_DELAY=-1";
-    private static final String PNG = Base64.getEncoder().encodeToString(new byte[]{(byte) 0x89, 'P', 'N', 'G'});
+    private static final String PNG = Base64.getEncoder().encodeToString(new byte[] {(byte) 0x89, 'P', 'N', 'G'});
 
     private static Flyway flyway(String target) {
         var config = Flyway.configure().dataSource(URL, "sa", "").locations("classpath:db/migration");
@@ -26,17 +25,23 @@ class V3ExtractInlineImagesTest {
     void movesBase64ImagesIntoStockImagesAndRewritesContent() throws Exception {
         flyway("2").migrate();
         String dataUrl = "data:image/png;base64," + PNG;
-        try (Connection c = DriverManager.getConnection(URL, "sa", ""); Statement st = c.createStatement()) {
-            st.execute("INSERT INTO stocks (id, code, name, archived, business) VALUES (1, '600519', 'MT', false, '![a](" + dataUrl + ")')");
-            st.execute("INSERT INTO stock_documents (id, stock_id, stock_code, stock_name, title, content, created_at, updated_at) VALUES "
-                    + "(1, 1, '600519', 'MT', 'doc', '<p>x</p><img src=\"" + dataUrl + "\"><img src=\"" + dataUrl + "\">', CURRENT_TIMESTAMP, CURRENT_TIMESTAMP)");
+        try (Connection c = DriverManager.getConnection(URL, "sa", "");
+                Statement st = c.createStatement()) {
+            st.execute(
+                    "INSERT INTO stocks (id, code, name, archived, business) VALUES (1, '600519', 'MT', false, '![a]("
+                            + dataUrl + ")')");
+            st.execute(
+                    "INSERT INTO stock_documents (id, stock_id, stock_code, stock_name, title, content, created_at, updated_at) VALUES "
+                            + "(1, 1, '600519', 'MT', 'doc', '<p>x</p><img src=\"" + dataUrl + "\"><img src=\""
+                            + dataUrl + "\">', CURRENT_TIMESTAMP, CURRENT_TIMESTAMP)");
             st.execute("INSERT INTO ideas (id, title, content, rating, created_at, updated_at) VALUES "
                     + "(1, 'plain', '<p>no images</p>', 0, CURRENT_TIMESTAMP, CURRENT_TIMESTAMP)");
         }
 
         flyway(null).migrate();
 
-        try (Connection c = DriverManager.getConnection(URL, "sa", ""); Statement st = c.createStatement()) {
+        try (Connection c = DriverManager.getConnection(URL, "sa", "");
+                Statement st = c.createStatement()) {
             long imageId;
             try (ResultSet rs = st.executeQuery("SELECT id, content_type, data FROM stock_images")) {
                 assertThat(rs.next()).isTrue();

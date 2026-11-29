@@ -21,10 +21,7 @@ export const PHASE_COLORS: Record<PhaseType, string> = {
   CUSTOM: '#a855f7',
 };
 
-export const CYCLE_PALETTE = [
-  '#6366f1', '#f97316', '#22c55e', '#14b8a6',
-  '#e05252', '#a855f7', '#eab308', '#06b6d4',
-];
+export const CYCLE_PALETTE = ['#6366f1', '#f97316', '#22c55e', '#14b8a6', '#e05252', '#a855f7', '#eab308', '#06b6d4'];
 
 export const DEFAULT_CYCLE_COLOR = '#6366f1';
 
@@ -98,7 +95,15 @@ export interface PhaseFormData {
 }
 
 export function emptyPhaseForm(year = new Date().getFullYear()): PhaseFormData {
-  return { title: '', phaseType: 'GROWTH', startYear: year, startQuarter: '', endYear: year + 1, endQuarter: '', notes: '' };
+  return {
+    title: '',
+    phaseType: 'GROWTH',
+    startYear: year,
+    startQuarter: '',
+    endYear: year + 1,
+    endQuarter: '',
+    notes: '',
+  };
 }
 
 export function phaseToForm(p: TechCyclePhase): PhaseFormData {

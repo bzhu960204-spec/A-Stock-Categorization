@@ -1,10 +1,9 @@
 package com.stockcard.entity;
 
 import jakarta.persistence.*;
+import java.time.LocalDateTime;
 import lombok.Data;
 import lombok.NoArgsConstructor;
-
-import java.time.LocalDateTime;
 
 /** A valuation alert rule (stage 5): see V9__stage5_alerts_pinned.sql for the semantics. */
 @Entity

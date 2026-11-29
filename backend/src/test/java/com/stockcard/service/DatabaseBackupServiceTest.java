@@ -1,9 +1,6 @@
 package com.stockcard.service;
 
-import org.junit.jupiter.api.Test;
-import org.junit.jupiter.api.io.TempDir;
-import org.springframework.jdbc.core.JdbcTemplate;
-import org.springframework.jdbc.datasource.DriverManagerDataSource;
+import static org.assertj.core.api.Assertions.assertThat;
 
 import java.nio.file.Files;
 import java.nio.file.Path;
@@ -13,12 +10,15 @@ import java.time.Instant;
 import java.time.ZoneId;
 import java.util.List;
 import java.util.zip.ZipFile;
-
-import static org.assertj.core.api.Assertions.assertThat;
+import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.io.TempDir;
+import org.springframework.jdbc.core.JdbcTemplate;
+import org.springframework.jdbc.datasource.DriverManagerDataSource;
 
 class DatabaseBackupServiceTest {
 
-    @TempDir Path tmp;
+    @TempDir
+    Path tmp;
 
     private JdbcTemplate fileDb() {
         DriverManagerDataSource ds = new DriverManagerDataSource(
@@ -34,9 +34,21 @@ class DatabaseBackupServiceTest {
         Instant start = Instant.parse("2026-01-01T00:00:00Z");
         return new Clock() {
             private int ticks;
-            @Override public ZoneId getZone() { return ZoneId.of("UTC"); }
-            @Override public Clock withZone(ZoneId zone) { return this; }
-            @Override public Instant instant() { return start.plusSeconds(ticks++); }
+
+            @Override
+            public ZoneId getZone() {
+                return ZoneId.of("UTC");
+            }
+
+            @Override
+            public Clock withZone(ZoneId zone) {
+                return this;
+            }
+
+            @Override
+            public Instant instant() {
+                return start.plusSeconds(ticks++);
+            }
         };
     }
 
@@ -63,15 +75,19 @@ class DatabaseBackupServiceTest {
         Path second = service.backupNow();
         Path third = service.backupNow();
 
-        List<String> names = service.listBackups().stream().map(DatabaseBackupService.BackupInfo::fileName).toList();
-        assertThat(names).containsExactly(third.getFileName().toString(), second.getFileName().toString());
+        List<String> names = service.listBackups().stream()
+                .map(DatabaseBackupService.BackupInfo::fileName)
+                .toList();
+        assertThat(names)
+                .containsExactly(
+                        third.getFileName().toString(), second.getFileName().toString());
     }
 
     @Test
     void autoBackupRunsWhenNoneExistsAndSkipsWhenRecent() throws Exception {
         Path dir = tmp.resolve("backups");
-        DatabaseBackupService service = new DatabaseBackupService(
-                fileDb(), dir, 5, Duration.ofHours(24), true, Clock.systemDefaultZone());
+        DatabaseBackupService service =
+                new DatabaseBackupService(fileDb(), dir, 5, Duration.ofHours(24), true, Clock.systemDefaultZone());
 
         service.backupIfDue();
         assertThat(service.listBackups()).hasSize(1);

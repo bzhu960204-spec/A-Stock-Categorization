@@ -17,12 +17,20 @@ export function StageLadder({ stage }: Props) {
         {STAGE_INFO.map(s => {
           const isAnnounced = announced?.level === s.level;
           return (
-            <div key={s.level} role="listitem" className={styles.ladderStep} data-current={s.level === stage.level}
-                 data-announced={isAnnounced} style={{ '--stage-color': stageCssColor(s.level) } as CSSProperties}
-                 title={`${s.plain}\n典型时期：${s.periods}`}>
+            <div
+              key={s.level}
+              role="listitem"
+              className={styles.ladderStep}
+              data-current={s.level === stage.level}
+              data-announced={isAnnounced}
+              style={{ '--stage-color': stageCssColor(s.level) } as CSSProperties}
+              title={`${s.plain}\n典型时期：${s.periods}`}
+            >
               <span className={styles.ladderLevel}>L{s.level}</span>
               <span className={styles.ladderName}>{s.name}</span>
-              {s.level === stage.level && stage.since && <span className={styles.ladderSince}>自 {stage.since} 起</span>}
+              {s.level === stage.level && stage.since && (
+                <span className={styles.ladderSince}>自 {stage.since} 起</span>
+              )}
               {isAnnounced && <span className={styles.ladderTag}>已宣布，待执行</span>}
             </div>
           );
@@ -30,7 +38,10 @@ export function StageLadder({ stage }: Props) {
       </div>
 
       <p className={styles.ladderPlain}>
-        <strong>L{stage.level} {info?.name ?? stage.name}</strong>：{info?.plain ?? ''}
+        <strong>
+          L{stage.level} {info?.name ?? stage.name}
+        </strong>
+        ：{info?.plain ?? ''}
       </p>
       {announced && (
         <p className={styles.ladderPlain}>
@@ -39,7 +50,9 @@ export function StageLadder({ stage }: Props) {
       )}
       {stage.triggers.length > 0 && (
         <ul className={styles.obsList}>
-          {stage.triggers.map(t => <li key={t}>{t}</li>)}
+          {stage.triggers.map(t => (
+            <li key={t}>{t}</li>
+          ))}
         </ul>
       )}
     </section>

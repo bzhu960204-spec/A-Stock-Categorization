@@ -26,16 +26,16 @@ export function ThemePicker() {
     return () => window.removeEventListener('mousedown', onClick);
   }, [open]);
 
-  const current = THEMES.find((t) => t.id === theme) ?? THEMES[0];
-  const darkThemes = THEMES.filter((t) => t.group === 'dark');
-  const lightThemes = THEMES.filter((t) => t.group === 'light');
+  const current = THEMES.find(t => t.id === theme) ?? THEMES[0];
+  const darkThemes = THEMES.filter(t => t.group === 'dark');
+  const lightThemes = THEMES.filter(t => t.group === 'light');
 
   return (
     <div className={styles.picker} ref={ref}>
       <button
         type="button"
         className={`icon-btn ${styles.pickerTrigger}${open ? ' active' : ''}`}
-        onClick={() => setOpen((v) => !v)}
+        onClick={() => setOpen(v => !v)}
         title="切换主题"
       >
         <span className={styles.dot} style={{ ['--tp-swatch' as string]: current.swatch }} />
@@ -43,10 +43,15 @@ export function ThemePicker() {
       </button>
       {open && (
         <div className={styles.pickerMenu}>
-          {([['dark', darkThemes], ['light', lightThemes]] as const).map(([group, items]) => (
+          {(
+            [
+              ['dark', darkThemes],
+              ['light', lightThemes],
+            ] as const
+          ).map(([group, items]) => (
             <div key={group}>
               <div className={styles.pickerGroupLabel}>{GROUP_LABELS[group]}</div>
-              {items.map((t) => (
+              {items.map(t => (
                 <button
                   key={t.id}
                   type="button"

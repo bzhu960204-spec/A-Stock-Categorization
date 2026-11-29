@@ -1,16 +1,15 @@
 package com.stockcard.service.liquidity;
 
-import com.stockcard.service.common.SeriesPoint;
-import org.junit.jupiter.api.Test;
-
-import java.time.LocalDate;
-import java.util.List;
-import java.util.Map;
-
 import static com.stockcard.service.liquidity.Fixtures.json;
 import static com.stockcard.service.liquidity.Fixtures.valueOn;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.within;
+
+import com.stockcard.service.common.SeriesPoint;
+import java.time.LocalDate;
+import java.util.List;
+import java.util.Map;
+import org.junit.jupiter.api.Test;
 
 class NyFedClientTest {
 
@@ -85,10 +84,13 @@ class NyFedClientTest {
 
         assertThat(valueOn(s, "SOMA_TOTAL", "2026-11-18")).isCloseTo(6364.865229, within(1e-6));
         assertThat(valueOn(s, "SOMA_BILLS", "2026-11-18")).isCloseTo(580.659927, within(1e-6));
-        assertThat(valueOn(s, "SOMA_COUPONS", "2026-11-18")).isCloseTo(3597.864735 + 277.655586 + 22.873047, within(1e-6));
+        assertThat(valueOn(s, "SOMA_COUPONS", "2026-11-18"))
+                .isCloseTo(3597.864735 + 277.655586 + 22.873047, within(1e-6));
         assertThat(valueOn(s, "SOMA_MBS", "2026-11-18")).isCloseTo(1876.153374 + 7.311561 + 2.347, within(1e-6));
         // the three groups add up to the total (inflation compensation is not part of it)
-        double sum = valueOn(s, "SOMA_BILLS", "2026-11-18") + valueOn(s, "SOMA_COUPONS", "2026-11-18") + valueOn(s, "SOMA_MBS", "2026-11-18");
+        double sum = valueOn(s, "SOMA_BILLS", "2026-11-18")
+                + valueOn(s, "SOMA_COUPONS", "2026-11-18")
+                + valueOn(s, "SOMA_MBS", "2026-11-18");
         assertThat(sum).isCloseTo(valueOn(s, "SOMA_TOTAL", "2026-11-18"), within(0.01));
         // a blank frn field is 0
         assertThat(valueOn(s, "SOMA_COUPONS", "2003-07-09")).isCloseTo(398.852847 + 12.814483, within(1e-6));
@@ -104,11 +106,13 @@ class NyFedClientTest {
         assertThat(valueOn(s, "COUPON_OPS_NET", "2025-11-04")).isNull(); // 0.05 bn test purchase
         assertThat(valueOn(s, "COUPON_OPS_NET", "2026-11-03")).isNull(); // 0.05 bn test sale
         assertThat(valueOn(s, "COUPON_OPS_NET", "2020-04-30")).isCloseTo(3.0, within(1e-9));
-        assertThat(valueOn(s, "COUPON_OPS_NET", "2012-09-26")).isCloseTo(0.5, within(1e-9)); // Operation Twist: buy 8.0, sell 7.5
+        assertThat(valueOn(s, "COUPON_OPS_NET", "2012-09-26"))
+                .isCloseTo(0.5, within(1e-9)); // Operation Twist: buy 8.0, sell 7.5
         assertThat(valueOn(s, "COUPON_OPS_NET", "2012-09-27")).isNull(); // buys and sells cancel out exactly
         assertThat(valueOn(s, "COUPON_OPS_NET", "2026-11-23")).isNull(); // announced only
         assertThat(valueOn(s, "AGENCY_OPS_NET", "2009-03-25")).isCloseTo(2.0, within(1e-9));
-        assertThat(valueOn(s, "RMP_BILLS", "2020-04-30")).isCloseTo(0.04, within(1e-9)); // bill purchases are not filtered
+        assertThat(valueOn(s, "RMP_BILLS", "2020-04-30"))
+                .isCloseTo(0.04, within(1e-9)); // bill purchases are not filtered
     }
 
     @Test
@@ -133,7 +137,8 @@ class NyFedClientTest {
         assertThat(rates.get(1)[0]).isEqualTo(LocalDate.of(2021, 4, 1));
         assertThat(rates.get(2)[1]).isEqualTo(LocalDate.of(2026, 11, 22));
 
-        List<LocalDate[]> years = NyFedClient.calendarYearChunks(LocalDate.of(2025, 11, 12), LocalDate.of(2026, 11, 22));
+        List<LocalDate[]> years =
+                NyFedClient.calendarYearChunks(LocalDate.of(2025, 11, 12), LocalDate.of(2026, 11, 22));
         assertThat(years).hasSize(2);
         assertThat(years.get(0)[1]).isEqualTo(LocalDate.of(2025, 12, 31));
         assertThat(years.get(1)[0]).isEqualTo(LocalDate.of(2026, 1, 1));

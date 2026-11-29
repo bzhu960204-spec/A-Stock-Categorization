@@ -28,13 +28,25 @@
   animation: toastIn 0.15s ease-out;
 }
 
-.success { border-left-color: #2e7d32; }
-.error { border-left-color: var(--danger, #c62828); }
-.info { border-left-color: var(--accent, #1565c0); }
+.success {
+  border-left-color: #2e7d32;
+}
+.error {
+  border-left-color: var(--danger, #c62828);
+}
+.info {
+  border-left-color: var(--accent, #1565c0);
+}
 
 @keyframes toastIn {
-  from { opacity: 0; transform: translateY(-6px); }
-  to { opacity: 1; transform: none; }
+  from {
+    opacity: 0;
+    transform: translateY(-6px);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
 }
 
 .overlay {
@@ -88,7 +100,9 @@
   cursor: pointer;
 }
 
-.button:hover { background: var(--hover-bg, #e8e8e8); }
+.button:hover {
+  background: var(--hover-bg, #e8e8e8);
+}
 
 .primary {
   border-color: var(--accent, #1565c0);
@@ -96,7 +110,9 @@
   color: #fff;
 }
 
-.primary:hover { background: var(--accent-hover, #1976d2); }
+.primary:hover {
+  background: var(--accent-hover, #1976d2);
+}
 
 .danger {
   border-color: var(--danger, #c62828);
@@ -104,4 +120,7 @@
   color: #fff;
 }
 
-.danger:hover { filter: brightness(1.1); background: var(--danger, #c62828); }
+.danger:hover {
+  filter: brightness(1.1);
+  background: var(--danger, #c62828);
+}

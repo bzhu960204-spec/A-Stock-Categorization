@@ -70,11 +70,15 @@
   padding: 8px 12px;
   cursor: pointer;
   border-left: 3px solid transparent;
-  transition: background 0.1s, border-color 0.1s;
+  transition:
+    background 0.1s,
+    border-color 0.1s;
   position: relative;
 }
 
-.cycleItem:hover { background: var(--hover-bg); }
+.cycleItem:hover {
+  background: var(--hover-bg);
+}
 
 .cycleItem:global(.active) {
   background: var(--accent-dim);
@@ -88,7 +92,10 @@
   flex-shrink: 0;
 }
 
-.cycleInfo { flex: 1; min-width: 0; }
+.cycleInfo {
+  flex: 1;
+  min-width: 0;
+}
 
 .cycleName {
   font-size: 0.84rem;
@@ -114,7 +121,9 @@
   align-items: center;
 }
 
-.cycleItem:hover .cycleActions { display: flex; }
+.cycleItem:hover .cycleActions {
+  display: flex;
+}
 
 .iconBtn {
   background: transparent;
@@ -124,14 +133,23 @@
   font-size: 0.8rem;
   padding: 2px 5px;
   border-radius: 2px;
-  transition: color 0.1s, background 0.1s;
+  transition:
+    color 0.1s,
+    background 0.1s;
 }
 
-.iconBtn:hover { background: var(--hover-bg); color: var(--text-primary); }
+.iconBtn:hover {
+  background: var(--hover-bg);
+  color: var(--text-primary);
+}
 
-.iconBtnDanger { color: var(--danger) !important; }
+.iconBtnDanger {
+  color: var(--danger) !important;
+}
 
-.iconBtnMuted { color: var(--text-muted); }
+.iconBtnMuted {
+  color: var(--text-muted);
+}
 
 /* ── main area ── */
 
@@ -212,11 +230,22 @@
   font-size: 0.88rem;
 }
 
-.emptyIcon { font-size: 2.5rem; margin-bottom: 4px; }
+.emptyIcon {
+  font-size: 2.5rem;
+  margin-bottom: 4px;
+}
 
-.emptySub { font-size: 0.74rem; color: var(--text-muted); }
+.emptySub {
+  font-size: 0.74rem;
+  color: var(--text-muted);
+}
 
-.loading { color: var(--text-muted); font-size: 0.8rem; padding: 24px; text-align: center; }
+.loading {
+  color: var(--text-muted);
+  font-size: 0.8rem;
+  padding: 24px;
+  text-align: center;
+}
 
 /* ── timeline ── */
 
@@ -314,7 +343,9 @@
   min-width: 40px;
 }
 
-.phaseBar:hover { filter: brightness(1.1); }
+.phaseBar:hover {
+  filter: brightness(1.1);
+}
 
 .phaseBarFill {
   position: absolute;
@@ -438,7 +469,7 @@
   max-height: 90vh;
   display: flex;
   flex-direction: column;
-  box-shadow: 0 24px 60px rgba(0,0,0,0.55);
+  box-shadow: 0 24px 60px rgba(0, 0, 0, 0.55);
   animation: slideUp 0.15s ease;
 }
 
@@ -497,9 +528,13 @@
 
 .modalForm input:focus,
 .modalForm select:focus,
-.modalForm textarea:focus { border-color: var(--accent); }
+.modalForm textarea:focus {
+  border-color: var(--accent);
+}
 
-.modalForm textarea { resize: vertical; }
+.modalForm textarea {
+  resize: vertical;
+}
 
 .modalRow {
   display: grid;
@@ -541,10 +576,16 @@
   font-size: 0.78rem;
   cursor: pointer;
   font-family: inherit;
-  transition: background 0.1s, border-color 0.1s, color 0.1s;
+  transition:
+    background 0.1s,
+    border-color 0.1s,
+    color 0.1s;
 }
 
-.phaseTypeBtn:hover { border-color: var(--border-bright); background: var(--hover-bg); }
+.phaseTypeBtn:hover {
+  border-color: var(--border-bright);
+  background: var(--hover-bg);
+}
 
 .phaseTypeBtn:global(.active) {
   background: color-mix(in srgb, var(--phase-c) 15%, transparent);
@@ -568,16 +609,36 @@
   border-radius: 50%;
   border: 2px solid transparent;
   cursor: pointer;
-  transition: transform 0.1s, border-color 0.1s;
+  transition:
+    transform 0.1s,
+    border-color 0.1s;
 }
 
-.colorDot:hover { transform: scale(1.15); }
+.colorDot:hover {
+  transform: scale(1.15);
+}
 
-.colorDot:global(.active) { border-color: var(--text-primary); transform: scale(1.15); }
+.colorDot:global(.active) {
+  border-color: var(--text-primary);
+  transform: scale(1.15);
+}
 
-@keyframes fadeIn { from { opacity: 0; } to { opacity: 1; } }
+@keyframes fadeIn {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
+}
 
 @keyframes slideUp {
-  from { opacity: 0; transform: translateY(10px); }
-  to { opacity: 1; transform: translateY(0); }
+  from {
+    opacity: 0;
+    transform: translateY(10px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
 }

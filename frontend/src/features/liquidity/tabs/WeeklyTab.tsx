@@ -1,12 +1,23 @@
 import { useState } from 'react';
 import { useQueryClient } from '@tanstack/react-query';
 import {
-  deleteLiquiditySnapshot, getErrorMessage, saveLiquiditySnapshot, updateLiquiditySnapshot, type LiquidityWeeklyReport,
+  deleteLiquiditySnapshot,
+  getErrorMessage,
+  saveLiquiditySnapshot,
+  updateLiquiditySnapshot,
+  type LiquidityWeeklyReport,
 } from '../../../api';
 import { useConfirm, useToast } from '../../../shared/ui/feedback/useFeedback';
 import { LIQUIDITY_KEY, useLiquiditySnapshot, useLiquiditySnapshots, useLiquidityWeekly } from '../liquidityQueries';
 import {
-  addDays, buildWeeklyMarkdown, downloadTextFile, formatChange, formatValue, STATUS_EMOJI, STATUS_LABEL, weeklyFileName,
+  addDays,
+  buildWeeklyMarkdown,
+  downloadTextFile,
+  formatChange,
+  formatValue,
+  STATUS_EMOJI,
+  STATUS_LABEL,
+  weeklyFileName,
 } from '../liquidityUtils';
 import { InlineError } from '../../../shared/ui/macro/States';
 import { WeeklyRadarStrip } from '../qeRadar/WeeklyRadarStrip';
@@ -21,29 +32,43 @@ function ReportView({ report }: { report: LiquidityWeeklyReport }) {
       </div>
       {report.radar && <WeeklyRadarStrip radar={report.radar} />}
       <div className={styles.tableScroll}>
-      <table className={styles.table}>
-        <thead>
-          <tr><th>指标</th><th className={styles.num}>本周</th><th className={styles.num}>上周</th><th className={styles.num}>变化</th><th>状态</th></tr>
-        </thead>
-        <tbody>
-          {report.rows.map(r => (
-            <tr key={r.key}>
-              <td title={r.basis}>
-                {r.label}
-                {r.note && <div className={styles.rowNote}>{r.note}</div>}
-              </td>
-              <td className={styles.num}>{formatValue(r.current, r.unit)}</td>
-              <td className={styles.num}>{formatValue(r.previous, r.unit)}</td>
-              <td className={styles.num}>{formatChange(r.change, r.unit)}</td>
-              <td>{r.status === 'NONE' ? <span className={styles.muted}>—</span> : <span title={STATUS_LABEL[r.status]}>{STATUS_EMOJI[r.status]}</span>}</td>
+        <table className={styles.table}>
+          <thead>
+            <tr>
+              <th>指标</th>
+              <th className={styles.num}>本周</th>
+              <th className={styles.num}>上周</th>
+              <th className={styles.num}>变化</th>
+              <th>状态</th>
             </tr>
-          ))}
-        </tbody>
-      </table>
+          </thead>
+          <tbody>
+            {report.rows.map(r => (
+              <tr key={r.key}>
+                <td title={r.basis}>
+                  {r.label}
+                  {r.note && <div className={styles.rowNote}>{r.note}</div>}
+                </td>
+                <td className={styles.num}>{formatValue(r.current, r.unit)}</td>
+                <td className={styles.num}>{formatValue(r.previous, r.unit)}</td>
+                <td className={styles.num}>{formatChange(r.change, r.unit)}</td>
+                <td>
+                  {r.status === 'NONE' ? (
+                    <span className={styles.muted}>—</span>
+                  ) : (
+                    <span title={STATUS_LABEL[r.status]}>{STATUS_EMOJI[r.status]}</span>
+                  )}
+                </td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
       </div>
       <h4 className={styles.subTitle}>观察要点</h4>
       <ul className={styles.obsList}>
-        {report.observations.map(o => <li key={o}>{o}</li>)}
+        {report.observations.map(o => (
+          <li key={o}>{o}</li>
+        ))}
       </ul>
     </>
   );
@@ -66,8 +91,10 @@ function CommentaryEditor({ report, initialCommentary, mode, snapshotId, onDelet
   const [commentary, setCommentary] = useState(initialCommentary);
   const [saving, setSaving] = useState(false);
 
-  const refresh = () => queryClient.invalidateQueries({ queryKey: [...LIQUIDITY_KEY, 'snapshots'] })
-    .then(() => queryClient.invalidateQueries({ queryKey: [...LIQUIDITY_KEY, 'snapshot'] }));
+  const refresh = () =>
+    queryClient
+      .invalidateQueries({ queryKey: [...LIQUIDITY_KEY, 'snapshots'] })
+      .then(() => queryClient.invalidateQueries({ queryKey: [...LIQUIDITY_KEY, 'snapshot'] }));
 
   async function save() {
     setSaving(true);
@@ -84,7 +111,7 @@ function CommentaryEditor({ report, initialCommentary, mode, snapshotId, onDelet
   }
 
   async function remove() {
-    if (!await confirm({ message: '确定删除这份周报快照？', confirmText: '删除', danger: true })) return;
+    if (!(await confirm({ message: '确定删除这份周报快照？', confirmText: '删除', danger: true }))) return;
     try {
       await deleteLiquiditySnapshot(snapshotId as number);
       await refresh();
@@ -106,18 +133,32 @@ function CommentaryEditor({ report, initialCommentary, mode, snapshotId, onDelet
   return (
     <>
       <h4 className={styles.subTitle}>我的点评</h4>
-      <textarea className={styles.commentary} rows={6} value={commentary} onChange={e => setCommentary(e.target.value)}
-                placeholder="写下本周的判断与跟踪事项（支持 Markdown，导出周报时一并带出）" />
+      <textarea
+        className={styles.commentary}
+        rows={6}
+        value={commentary}
+        onChange={e => setCommentary(e.target.value)}
+        placeholder="写下本周的判断与跟踪事项（支持 Markdown，导出周报时一并带出）"
+      />
       <div className={styles.btnRow}>
         <button type="button" className="confirm-btn" onClick={save} disabled={saving}>
           {mode === 'live' ? '保存快照' : '保存点评'}
         </button>
-        <button type="button" className="cancel-btn" onClick={copy}>复制 Markdown</button>
-        <button type="button" className="cancel-btn"
-                onClick={() => downloadTextFile(buildWeeklyMarkdown(report, commentary), weeklyFileName(report.weekEnd))}>
+        <button type="button" className="cancel-btn" onClick={copy}>
+          复制 Markdown
+        </button>
+        <button
+          type="button"
+          className="cancel-btn"
+          onClick={() => downloadTextFile(buildWeeklyMarkdown(report, commentary), weeklyFileName(report.weekEnd))}
+        >
           下载 .md
         </button>
-        {mode === 'snapshot' && <button type="button" className="cancel-btn" onClick={remove}>删除快照</button>}
+        {mode === 'snapshot' && (
+          <button type="button" className="cancel-btn" onClick={remove}>
+            删除快照
+          </button>
+        )}
       </div>
     </>
   );
@@ -150,39 +191,63 @@ export function WeeklyTab() {
         {viewingId != null ? (
           <>
             <div className={styles.weekNav}>
-              <button type="button" className="cancel-btn" onClick={() => setViewingId(null)}>← 返回当前周</button>
+              <button type="button" className="cancel-btn" onClick={() => setViewingId(null)}>
+                ← 返回当前周
+              </button>
               <strong>快照 {viewed.data?.weekEnd ?? ''}（只读数据，点评可编辑）</strong>
             </div>
-            {viewed.isError ? <InlineError message={getErrorMessage(viewed.error, '快照加载失败')} onRetry={() => void viewed.refetch()} />
-              : !viewed.data ? <div className={styles.notice}>加载中…</div>
-              : (
-                <>
-                  <h3 className={styles.panelTitle}>美元环流周报 {viewed.data.report.weekStart} ~ {viewed.data.report.weekEnd}</h3>
-                  <ReportView report={viewed.data.report} />
-                  <CommentaryEditor key={`${viewed.data.id}:${viewed.data.updatedAt}`} report={viewed.data.report}
-                                    initialCommentary={viewed.data.commentary ?? ''} mode="snapshot"
-                                    snapshotId={viewed.data.id} onDeleted={() => setViewingId(null)} />
-                </>
-              )}
+            {viewed.isError ? (
+              <InlineError
+                message={getErrorMessage(viewed.error, '快照加载失败')}
+                onRetry={() => void viewed.refetch()}
+              />
+            ) : !viewed.data ? (
+              <div className={styles.notice}>加载中…</div>
+            ) : (
+              <>
+                <h3 className={styles.panelTitle}>
+                  美元环流周报 {viewed.data.report.weekStart} ~ {viewed.data.report.weekEnd}
+                </h3>
+                <ReportView report={viewed.data.report} />
+                <CommentaryEditor
+                  key={`${viewed.data.id}:${viewed.data.updatedAt}`}
+                  report={viewed.data.report}
+                  initialCommentary={viewed.data.commentary ?? ''}
+                  mode="snapshot"
+                  snapshotId={viewed.data.id}
+                  onDeleted={() => setViewingId(null)}
+                />
+              </>
+            )}
           </>
         ) : (
           <>
             <div className={styles.weekNav}>
-              <button type="button" className="cancel-btn" onClick={() => goToWeek(-7)} disabled={!report}>← 上一周</button>
+              <button type="button" className="cancel-btn" onClick={() => goToWeek(-7)} disabled={!report}>
+                ← 上一周
+              </button>
               <strong>{report ? `${report.weekStart} ~ ${report.weekEnd}` : '加载中…'}</strong>
-              <button type="button" className="cancel-btn" onClick={() => goToWeek(7)} disabled={!canGoNext}>下一周 →</button>
+              <button type="button" className="cancel-btn" onClick={() => goToWeek(7)} disabled={!canGoNext}>
+                下一周 →
+              </button>
               {existing && <span className={styles.muted}>已有快照（保存会覆盖）</span>}
             </div>
-            {live.isError ? <InlineError message={getErrorMessage(live.error, '周报加载失败')} onRetry={() => void live.refetch()} />
-              : !report || (existing && existingDetail.isLoading) ? <div className={styles.notice}>加载中…</div>
-              : (
-                <>
-                  <h3 className={styles.panelTitle}>美元环流周报（实时计算）</h3>
-                  <ReportView report={report} />
-                  <CommentaryEditor key={`${report.weekEnd}:${existingDetail.data?.updatedAt ?? 'new'}`} report={report}
-                                    initialCommentary={existingDetail.data?.commentary ?? ''} mode="live" />
-                </>
-              )}
+            {live.isError ? (
+              <InlineError message={getErrorMessage(live.error, '周报加载失败')} onRetry={() => void live.refetch()} />
+            ) : !report || (existing && existingDetail.isLoading) ? (
+              <div className={styles.notice}>加载中…</div>
+            ) : (
+              <>
+                <h3 className={styles.panelTitle}>美元环流周报（实时计算）</h3>
+                <ReportView report={report} />
+                <CommentaryEditor
+                  key={`${report.weekEnd}:${existingDetail.data?.updatedAt ?? 'new'}`}
+                  report={report}
+                  initialCommentary={existingDetail.data?.commentary ?? ''}
+                  mode="live"
+                />
+              </>
+            )}
           </>
         )}
       </div>
@@ -193,7 +258,12 @@ export function WeeklyTab() {
         <ul className={styles.snapshotList}>
           {snapshots.data?.map(s => (
             <li key={s.id}>
-              <button type="button" className={styles.snapshotItem} data-active={viewingId === s.id} onClick={() => setViewingId(s.id)}>
+              <button
+                type="button"
+                className={styles.snapshotItem}
+                data-active={viewingId === s.id}
+                onClick={() => setViewingId(s.id)}
+              >
                 <span>{s.weekEnd}</span>
                 <span className={styles.muted}>{s.hasCommentary ? '有点评' : '无点评'}</span>
               </button>

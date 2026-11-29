@@ -1,17 +1,16 @@
 package com.stockcard.util;
 
-import org.junit.jupiter.api.Test;
+import static org.assertj.core.api.Assertions.assertThat;
 
 import java.util.ArrayList;
 import java.util.Base64;
 import java.util.List;
-
-import static org.assertj.core.api.Assertions.assertThat;
+import org.junit.jupiter.api.Test;
 
 class InlineImagesTest {
 
-    private static final String PNG = Base64.getEncoder().encodeToString(new byte[]{1, 2, 3});
-    private static final String GIF = Base64.getEncoder().encodeToString(new byte[]{9, 9});
+    private static final String PNG = Base64.getEncoder().encodeToString(new byte[] {1, 2, 3});
+    private static final String GIF = Base64.getEncoder().encodeToString(new byte[] {9, 9});
 
     private final List<String> stored = new ArrayList<>();
     private final InlineImages images = new InlineImages((type, data) -> {

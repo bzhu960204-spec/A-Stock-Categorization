@@ -2,7 +2,6 @@ package com.stockcard.config;
 
 import java.io.IOException;
 import java.nio.file.Paths;
-
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.beans.factory.annotation.Value;
@@ -38,7 +37,8 @@ public class StaticSpaConfig implements WebMvcConfigurer {
 
     @Override
     public void addResourceHandlers(ResourceHandlerRegistry registry) {
-        String location = Paths.get(distDir).toAbsolutePath().normalize().toUri().toString();
+        String location =
+                Paths.get(distDir).toAbsolutePath().normalize().toUri().toString();
         log.info("Serving static frontend from {}", location);
 
         registry.addResourceHandler("/**")
@@ -52,8 +52,7 @@ public class StaticSpaConfig implements WebMvcConfigurer {
                             return requested;
                         }
                         // Never hijack backend endpoints — let them 404 normally.
-                        if (resourcePath.startsWith("api/")
-                                || resourcePath.startsWith("h2-console")) {
+                        if (resourcePath.startsWith("api/") || resourcePath.startsWith("h2-console")) {
                             return null;
                         }
                         // SPA fallback: unknown client routes load index.html.

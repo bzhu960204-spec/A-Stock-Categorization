@@ -16,7 +16,9 @@ export function Timeline({ cycle, phases, onEditPhase, onAddPhase }: Readonly<Ti
     return (
       <div className={styles.timelineEmpty}>
         <div>暂无阶段</div>
-        <button className="cal-btn cal-btn-primary" onClick={onAddPhase}>＋ 添加第一个阶段</button>
+        <button className="cal-btn cal-btn-primary" onClick={onAddPhase}>
+          ＋ 添加第一个阶段
+        </button>
       </div>
     );
   }
@@ -28,7 +30,9 @@ export function Timeline({ cycle, phases, onEditPhase, onAddPhase }: Readonly<Ti
     <div className={styles.timelineWrap}>
       <div className={styles.yearRuler}>
         {yearMarks.map(m => (
-          <div key={m.year} className={styles.yearMark} style={{ left: `${m.left}%` }}>{m.year}</div>
+          <div key={m.year} className={styles.yearMark} style={{ left: `${m.left}%` }}>
+            {m.year}
+          </div>
         ))}
         {todayLeft !== null && <div className={styles.todayLine} style={{ left: `${todayLeft}%` }} title="今天" />}
       </div>
@@ -40,12 +44,14 @@ export function Timeline({ cycle, phases, onEditPhase, onAddPhase }: Readonly<Ti
               className={styles.phaseBar}
               title="点击编辑"
               onClick={() => onEditPhase(phase)}
-              style={{
-                left: `${left}%`,
-                width: `${Math.max(width, 2)}%`,
-                '--pc': phaseColor(phase.phaseType, cycle.color),
-                cursor: 'pointer',
-              } as CSSProperties}
+              style={
+                {
+                  left: `${left}%`,
+                  width: `${Math.max(width, 2)}%`,
+                  '--pc': phaseColor(phase.phaseType, cycle.color),
+                  cursor: 'pointer',
+                } as CSSProperties
+              }
             >
               <div className={styles.phaseBarFill} />
               <div className={styles.phaseBarLabel}>

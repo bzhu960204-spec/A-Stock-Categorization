@@ -1,5 +1,11 @@
 import type {
-  FedTextDocType, LiquidityStatus, QeAlertType, QeBacktestEpisode, QeLikelihoodLevel, QeReplayLead, QeStageSegment,
+  FedTextDocType,
+  LiquidityStatus,
+  QeAlertType,
+  QeBacktestEpisode,
+  QeLikelihoodLevel,
+  QeReplayLead,
+  QeStageSegment,
 } from '../../../api';
 import type { ChartPalette } from '../../../shared/charts/chartPalette';
 
@@ -21,27 +27,32 @@ export interface StageInfo {
 
 export const STAGE_INFO: StageInfo[] = [
   {
-    level: 0, name: '收水（QT）',
+    level: 0,
+    name: '收水（QT）',
     plain: '美联储让持有的债券到期后不再续买，市场上的钱被慢慢抽走。',
     periods: '2017-10 ~ 2019-07；2022-06 ~ 2025-11',
   },
   {
-    level: 1, name: '中性',
+    level: 1,
+    name: '中性',
     plain: '不抽也不加：到期的钱再买回去，资产负债表大体持平。',
     periods: '2014-11 ~ 2017-09；2026 年下半年',
   },
   {
-    level: 2, name: '技术性扩表',
+    level: 2,
+    name: '技术性扩表',
     plain: '主动买短期国债给银行补准备金。官方说法是“不是 QE”，但效果是往系统里加钱。',
     periods: '2019-10 ~ 2020-02；2025-12 ~ 2026 年上半年',
   },
   {
-    level: 3, name: '紧急注入',
+    level: 3,
+    name: '紧急注入',
     plain: '市场出事，用回购、贴现窗口、央行货币互换或临时工具救急。规模大，但通常是临时的。',
     periods: '2008-09；2019-09；2023-03（硅谷银行）',
   },
   {
-    level: 4, name: 'QE',
+    level: 4,
+    name: 'QE',
     plain: '大规模、持续地买长期国债或 MBS，压低长期利率，持续加钱。',
     periods: '2008-11 ~ 2014-10；2020-03 ~ 2022-03',
   },
@@ -57,18 +68,29 @@ export function stageLabel(level: number, fallbackName = ''): string {
 }
 
 /** CSS colour of a stage, from the theme variables (--liq-yellow is defined by the liquidity body). */
-const STAGE_CSS_COLORS = ['var(--text-muted)', 'var(--accent-3)', 'var(--accent)', 'var(--liq-yellow)', 'var(--danger)'];
+const STAGE_CSS_COLORS = [
+  'var(--text-muted)',
+  'var(--accent-3)',
+  'var(--accent)',
+  'var(--liq-yellow)',
+  'var(--danger)',
+];
 export const stageCssColor = (level: number): string => STAGE_CSS_COLORS[level] ?? STAGE_CSS_COLORS[0];
 
 /** The same colours for canvas charts, which cannot read CSS variables. */
 export function stageChartColor(level: number, palette: ChartPalette): string {
-  return [palette.textMuted, palette.success, palette.series[0], palette.warning, palette.danger][level] ?? palette.textMuted;
+  return (
+    [palette.textMuted, palette.success, palette.series[0], palette.warning, palette.danger][level] ?? palette.textMuted
+  );
 }
 
 export const LIKELIHOOD_LABEL: Record<QeLikelihoodLevel, string> = { LOW: '低', MEDIUM: '中', HIGH: '高' };
 
 export const DOC_TYPE_LABEL: Record<FedTextDocType, string> = {
-  STATEMENT: 'FOMC 声明', IMPL_NOTE: '实施细则', MINUTES: '会议纪要', OTHER: '其他',
+  STATEMENT: 'FOMC 声明',
+  IMPL_NOTE: '实施细则',
+  MINUTES: '会议纪要',
+  OTHER: '其他',
 };
 
 export const ALERT_TYPE_INFO: Record<QeAlertType, { icon: string; label: string }> = {
@@ -98,8 +120,12 @@ export function categoryInfo(category: string): { label: string; level: number |
 /** Leading indicators first: the earlier the weak signal, the higher the row; indicators that never fired go last. */
 export function sortLeads(leads: QeReplayLead[]): QeReplayLead[] {
   const days = (v: number | null) => v ?? Number.NEGATIVE_INFINITY;
-  return [...leads].sort((a, b) =>
-    days(b.leadDaysYellow) - days(a.leadDaysYellow) || days(b.leadDaysRed) - days(a.leadDaysRed) || a.code.localeCompare(b.code));
+  return [...leads].sort(
+    (a, b) =>
+      days(b.leadDaysYellow) - days(a.leadDaysYellow) ||
+      days(b.leadDaysRed) - days(a.leadDaysRed) ||
+      a.code.localeCompare(b.code),
+  );
 }
 
 export function formatLeadDays(days: number | null | undefined): string {
@@ -124,7 +150,14 @@ export function formatBacktestStage(e: QeBacktestEpisode): string {
 
 /** Points for the step chart: both ends of each segment, so the level holds until the next segment starts. */
 export function stageStepPoints(segments: QeStageSegment[]): [string, number][] {
-  return segments.flatMap((s): [string, number][] => (s.from === s.to ? [[s.from, s.level]] : [[s.from, s.level], [s.to, s.level]]));
+  return segments.flatMap((s): [string, number][] =>
+    s.from === s.to
+      ? [[s.from, s.level]]
+      : [
+          [s.from, s.level],
+          [s.to, s.level],
+        ],
+  );
 }
 
 export interface StripPart {
@@ -148,7 +181,12 @@ export function stageStrip(runs: { from: string; to: string; level: number }[], 
   const total = Math.max(1, dayNumber(end) - start);
   return runs.map((r, i) => {
     const until = i + 1 < runs.length ? runs[i + 1].from : end;
-    return { level: r.level, from: r.from, to: i + 1 < runs.length ? r.to : end, pct: ((dayNumber(until) - dayNumber(r.from)) / total) * 100 };
+    return {
+      level: r.level,
+      from: r.from,
+      to: i + 1 < runs.length ? r.to : end,
+      pct: ((dayNumber(until) - dayNumber(r.from)) / total) * 100,
+    };
   });
 }
 

@@ -20,7 +20,9 @@ const { useStockList } = await import('./useStockData');
 
 function deferred<T>() {
   let resolve!: (v: T) => void;
-  const promise = new Promise<T>(r => { resolve = r; });
+  const promise = new Promise<T>(r => {
+    resolve = r;
+  });
   return { promise, resolve };
 }
 
@@ -53,7 +55,9 @@ describe('useStockList', () => {
 
     // The superseded request is aborted, and even if it still resolves it must not win.
     expect(signals[0].aborted).toBe(true);
-    await act(async () => { slow.resolve({ data: [stock(1, 'a-result')] }); });
+    await act(async () => {
+      slow.resolve({ data: [stock(1, 'a-result')] });
+    });
     expect(result.current.stocks.map(s => s.name)).toEqual(['ab-result']);
   });
 });

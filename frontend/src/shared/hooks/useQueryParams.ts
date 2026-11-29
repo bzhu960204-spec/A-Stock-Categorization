@@ -20,7 +20,12 @@ export function pickEnum<T extends string>(value: string | null, allowed: readon
 
 /** "A,B" → ['A', 'B'] (empty items dropped). */
 export function parseList(value: string | null): string[] {
-  return value ? value.split(',').map(s => s.trim()).filter(Boolean) : [];
+  return value
+    ? value
+        .split(',')
+        .map(s => s.trim())
+        .filter(Boolean)
+    : [];
 }
 
 /**

@@ -1,5 +1,10 @@
 package com.stockcard.config;
 
+import java.sql.SQLException;
+import java.time.DateTimeException;
+import java.time.Instant;
+import java.util.Map;
+import java.util.stream.Collectors;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.dao.DataIntegrityViolationException;
@@ -19,12 +24,6 @@ import org.springframework.web.method.annotation.MethodArgumentTypeMismatchExcep
 import org.springframework.web.multipart.MaxUploadSizeExceededException;
 import org.springframework.web.server.ResponseStatusException;
 import org.springframework.web.servlet.resource.NoResourceFoundException;
-
-import java.sql.SQLException;
-import java.time.DateTimeException;
-import java.time.Instant;
-import java.util.Map;
-import java.util.stream.Collectors;
 
 /** Centralizes error responses so all endpoints return a consistent JSON shape: {timestamp, status, error, message}. */
 @RestControllerAdvice
@@ -61,10 +60,10 @@ public class GlobalExceptionHandler {
     }
 
     @ExceptionHandler({
-            MissingServletRequestParameterException.class,
-            MethodArgumentTypeMismatchException.class,
-            IllegalArgumentException.class,
-            DateTimeException.class
+        MissingServletRequestParameterException.class,
+        MethodArgumentTypeMismatchException.class,
+        IllegalArgumentException.class,
+        DateTimeException.class
     })
     public ResponseEntity<Map<String, Object>> handleBadRequest(Exception ex) {
         return build(HttpStatus.BAD_REQUEST, ex.getMessage());
@@ -122,11 +121,14 @@ public class GlobalExceptionHandler {
     private ResponseEntity<Map<String, Object>> build(HttpStatusCode status, String message) {
         HttpStatus resolved = HttpStatus.resolve(status.value());
         Map<String, Object> body = Map.of(
-                "timestamp", Instant.now().toString(),
-                "status", status.value(),
-                "error", resolved != null ? resolved.getReasonPhrase() : "",
-                "message", message == null ? "" : message
-        );
+                "timestamp",
+                Instant.now().toString(),
+                "status",
+                status.value(),
+                "error",
+                resolved != null ? resolved.getReasonPhrase() : "",
+                "message",
+                message == null ? "" : message);
         return ResponseEntity.status(status).body(body);
     }
 }

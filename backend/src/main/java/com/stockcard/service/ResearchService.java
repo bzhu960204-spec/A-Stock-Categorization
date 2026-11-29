@@ -2,16 +2,15 @@ package com.stockcard.service;
 
 import com.stockcard.entity.Sector;
 import com.stockcard.entity.SectorReport;
-import com.stockcard.repository.SectorRepository;
 import com.stockcard.repository.SectorReportRepository;
-import lombok.RequiredArgsConstructor;
-import org.springframework.stereotype.Service;
-import org.springframework.transaction.annotation.Transactional;
-
+import com.stockcard.repository.SectorRepository;
 import java.time.LocalDateTime;
 import java.util.List;
 import java.util.Optional;
 import java.util.stream.Collectors;
+import lombok.RequiredArgsConstructor;
+import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
 
 @Service
 @RequiredArgsConstructor
@@ -20,7 +19,11 @@ public class ResearchService {
     private final SectorRepository sectorRepository;
     private final SectorReportRepository sectorReportRepository;
 
-    public enum SectorDeleteResult { NOT_FOUND, HAS_REPORTS, DELETED }
+    public enum SectorDeleteResult {
+        NOT_FOUND,
+        HAS_REPORTS,
+        DELETED
+    }
 
     // ── Sectors ───────────────────────────────────────────────────────────────
 
@@ -109,7 +112,8 @@ public class ResearchService {
 
     @Transactional
     public Optional<SectorReport> setReportArchived(Long sectorId, Long reportId, boolean archived) {
-        return sectorReportRepository.findById(reportId)
+        return sectorReportRepository
+                .findById(reportId)
                 .filter(r -> r.getSector().getId().equals(sectorId))
                 .map(report -> {
                     report.setArchived(archived);
@@ -123,8 +127,14 @@ public class ResearchService {
                 });
     }
 
-    public Optional<SectorReport> createReport(Long sectorId, String title, String content,
-                                               String source, String reportDate, String category, Integer rating) {
+    public Optional<SectorReport> createReport(
+            Long sectorId,
+            String title,
+            String content,
+            String source,
+            String reportDate,
+            String category,
+            Integer rating) {
         return sectorRepository.findById(sectorId).map(sector -> {
             SectorReport report = new SectorReport();
             report.setSector(sector);
@@ -138,10 +148,18 @@ public class ResearchService {
         });
     }
 
-    public Optional<SectorReport> updateReport(Long sectorId, Long reportId, String title, String content,
-                                               String source, String reportDate, String category, Integer rating,
-                                               Long targetSectorId) {
-        return sectorReportRepository.findById(reportId)
+    public Optional<SectorReport> updateReport(
+            Long sectorId,
+            Long reportId,
+            String title,
+            String content,
+            String source,
+            String reportDate,
+            String category,
+            Integer rating,
+            Long targetSectorId) {
+        return sectorReportRepository
+                .findById(reportId)
                 .filter(r -> r.getSector().getId().equals(sectorId))
                 .map(report -> {
                     if (title != null && !title.isBlank()) {
@@ -162,7 +180,8 @@ public class ResearchService {
     /** Move a report to another sector. empty = report/target not found. */
     public Optional<SectorReport> moveReport(Long sectorId, Long reportId, Long targetSectorId) {
         if (targetSectorId == null) return Optional.empty();
-        return sectorReportRepository.findById(reportId)
+        return sectorReportRepository
+                .findById(reportId)
                 .filter(r -> r.getSector().getId().equals(sectorId))
                 .flatMap(report -> sectorRepository.findById(targetSectorId).map(target -> {
                     report.setSector(target);
@@ -171,7 +190,8 @@ public class ResearchService {
     }
 
     public Optional<SectorReport> updateReportRating(Long sectorId, Long reportId, int rating) {
-        return sectorReportRepository.findById(reportId)
+        return sectorReportRepository
+                .findById(reportId)
                 .filter(r -> r.getSector().getId().equals(sectorId))
                 .map(report -> {
                     report.setRating(rating);
@@ -180,20 +200,22 @@ public class ResearchService {
     }
 
     public boolean deleteReport(Long sectorId, Long reportId) {
-        return sectorReportRepository.findById(reportId)
+        return sectorReportRepository
+                .findById(reportId)
                 .filter(r -> r.getSector().getId().equals(sectorId))
                 .map(report -> {
                     sectorReportRepository.delete(report);
                     return true;
-                }).orElse(false);
+                })
+                .orElse(false);
     }
 
     public List<SectorReport> searchReports(String kw) {
         return sectorReportRepository.findAll().stream()
                 .filter(r -> !r.isArchived())
                 .filter(r -> containsIgnoreCase(r.getTitle(), kw)
-                          || containsIgnoreCase(r.getContent(), kw)
-                          || containsIgnoreCase(r.getSource(), kw))
+                        || containsIgnoreCase(r.getContent(), kw)
+                        || containsIgnoreCase(r.getSource(), kw))
                 .sorted((a, b) -> b.getCreatedAt().compareTo(a.getCreatedAt()))
                 .collect(Collectors.toList());
     }

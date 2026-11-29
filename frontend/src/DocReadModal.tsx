@@ -31,8 +31,18 @@ interface DocReadModalProps {
 
 /** Shared read-only view modal for the research / idea / trade document modules. */
 export default function DocReadModal({
-  title, categoryTag, metaTags, rating, onRate, content,
-  onExportPdf, onEdit, headerExtra, onClose, bodyExtra, scrollBody,
+  title,
+  categoryTag,
+  metaTags,
+  rating,
+  onRate,
+  content,
+  onExportPdf,
+  onEdit,
+  headerExtra,
+  onClose,
+  bodyExtra,
+  scrollBody,
 }: Readonly<DocReadModalProps>) {
   useEscapeKey(onClose);
   const [fullscreen, toggleFullscreen] = useFullscreen();
@@ -71,10 +81,20 @@ export default function DocReadModal({
           </div>
           <div className="rp-modal-header-right">
             <FullscreenToggle fullscreen={fullscreen} onToggle={toggleFullscreen} />
-            {onExportPdf && <button className="icon-btn" onClick={onExportPdf} title="导出为 PDF">⬇ 导出PDF</button>}
-            {onEdit && <button className="icon-btn" onClick={onEdit}>✎ 编辑</button>}
+            {onExportPdf && (
+              <button className="icon-btn" onClick={onExportPdf} title="导出为 PDF">
+                ⬇ 导出PDF
+              </button>
+            )}
+            {onEdit && (
+              <button className="icon-btn" onClick={onEdit}>
+                ✎ 编辑
+              </button>
+            )}
             {headerExtra}
-            <button className="icon-btn" onClick={onClose}>✕ 关闭</button>
+            <button className="icon-btn" onClick={onClose}>
+              ✕ 关闭
+            </button>
           </div>
         </div>
 

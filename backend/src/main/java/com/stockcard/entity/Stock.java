@@ -1,10 +1,10 @@
 package com.stockcard.entity;
 
 import jakarta.persistence.*;
-import lombok.Data;
-import lombok.NoArgsConstructor;
 import java.util.HashSet;
 import java.util.Set;
+import lombok.Data;
+import lombok.NoArgsConstructor;
 
 @Entity
 @Table(name = "stocks")
@@ -76,9 +76,8 @@ public class Stock {
 
     @ManyToMany(fetch = FetchType.LAZY)
     @JoinTable(
-        name = "stock_categories",
-        joinColumns = @JoinColumn(name = "stock_id"),
-        inverseJoinColumns = @JoinColumn(name = "category_id")
-    )
+            name = "stock_categories",
+            joinColumns = @JoinColumn(name = "stock_id"),
+            inverseJoinColumns = @JoinColumn(name = "category_id"))
     private Set<Category> categories = new HashSet<>();
 }

@@ -4,13 +4,15 @@ import type { StockSummary, IndustryChain } from './api';
 /** Build the standalone printable HTML document for a stock's industry chains. */
 export function buildChainsPrintHtml(stock: StockSummary, chains: IndustryChain[]): string {
   const stockLabel = `${stock.name}（${stock.code}）`;
-  const chainHtmlBlocks = chains.map(chain => {
-    const html = renderMarkdownSafe(autoFenceBoxArt(chain.content));
-    return `<section class="chain-section">
+  const chainHtmlBlocks = chains
+    .map(chain => {
+      const html = renderMarkdownSafe(autoFenceBoxArt(chain.content));
+      return `<section class="chain-section">
   <h2 class="chain-title">${chain.title}</h2>
   <div class="chain-body">${html}</div>
 </section>`;
-  }).join('\n');
+    })
+    .join('\n');
 
   return `<!DOCTYPE html>
 <html lang="zh-CN">
@@ -123,5 +125,8 @@ export function printDocument(opts: {
 </body>
 </html>`;
   const win = window.open('', '_blank', 'width=900,height=700');
-  if (win) { win.document.write(html); win.document.close(); }
+  if (win) {
+    win.document.write(html);
+    win.document.close();
+  }
 }

@@ -14,6 +14,19 @@ import com.stockcard.service.common.SyncRunner.Job;
 import com.stockcard.service.common.SyncRunner.Outcome;
 import com.stockcard.service.common.SyncRunner.Range;
 import com.stockcard.service.common.SyncRunner.Trigger;
+import java.time.Clock;
+import java.time.DayOfWeek;
+import java.time.Duration;
+import java.time.LocalDate;
+import java.time.LocalDateTime;
+import java.util.ArrayList;
+import java.util.Comparator;
+import java.util.HashMap;
+import java.util.LinkedHashMap;
+import java.util.List;
+import java.util.Map;
+import java.util.Optional;
+import java.util.concurrent.ExecutorService;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -29,20 +42,6 @@ import org.springframework.transaction.PlatformTransactionManager;
 import org.springframework.transaction.support.TransactionTemplate;
 import org.springframework.web.server.ResponseStatusException;
 
-import java.time.Clock;
-import java.time.DayOfWeek;
-import java.time.Duration;
-import java.time.LocalDate;
-import java.time.LocalDateTime;
-import java.util.ArrayList;
-import java.util.Comparator;
-import java.util.HashMap;
-import java.util.LinkedHashMap;
-import java.util.List;
-import java.util.Map;
-import java.util.Optional;
-import java.util.concurrent.ExecutorService;
-
 /**
  * Entry points of the market valuation sync (design §5.4): what to sync and how, on the shared {@link SyncRunner}. The FactSet
  * week planning lives in {@link FactsetBackfillPlanner}, the timers in {@link MvSyncScheduler}, the fetch log in a
@@ -54,8 +53,13 @@ public class MvSyncService {
     private static final Logger log = LoggerFactory.getLogger(MvSyncService.class);
 
     /** {@code consecutiveFailures} ≥ 2 puts a "retry this source" banner on the overview (C4). */
-    public record SourceStatus(String source, LocalDateTime lastSuccessAt, String lastStatus, LocalDate latestObsDate,
-                               int consecutiveFailures, String lastError) {}
+    public record SourceStatus(
+            String source,
+            LocalDateTime lastSuccessAt,
+            String lastStatus,
+            LocalDate latestObsDate,
+            int consecutiveFailures,
+            String lastError) {}
 
     public record RefreshResult(boolean triggered, LocalDateTime lastSuccessAt) {}
 
@@ -69,6 +73,7 @@ public class MvSyncService {
     private static final Duration MAX_SOURCE_DURATION = Duration.ofMinutes(15);
     /** FactSet stops starting new weeks after this, well inside {@link #MAX_SOURCE_DURATION}; the rest waits for the next run. */
     static final Duration FACTSET_BUDGET = Duration.ofMinutes(12);
+
     private static final Duration RETRY_DELAY = Duration.ofSeconds(30);
     private static final Duration BACKOFF_BASE = Duration.ofHours(1);
     private static final Duration BACKOFF_CAP = Duration.ofHours(12);
@@ -77,7 +82,8 @@ public class MvSyncService {
     private static final LocalDate FRED_HISTORY_START = LocalDate.of(1945, 1, 1);
     private static final List<String> SUCCESS_STATUSES = List.of("SUCCESS", "PARTIAL");
     /** FactSet last: it is the slowest and its history back-fills over several runs. */
-    private static final List<MvSource> ORDER = List.of(MvSource.YAHOO, MvSource.MULTPL, MvSource.SHILLER, MvSource.WPR, MvSource.FRED, MvSource.FACTSET);
+    private static final List<MvSource> ORDER =
+            List.of(MvSource.YAHOO, MvSource.MULTPL, MvSource.SHILLER, MvSource.WPR, MvSource.FRED, MvSource.FACTSET);
 
     private final List<MvSourceClient> clients;
     private final FactsetClient factset;
@@ -95,30 +101,59 @@ public class MvSyncService {
     private final SyncRunner runner;
 
     @Autowired
-    public MvSyncService(List<MvSourceClient> clients,
-                         FactsetClient factset,
-                         JdbcTemplate jdbc,
-                         PlatformTransactionManager txManager,
-                         MvFetchLogRepository logRepo,
-                         MvObservationRepository obsRepo,
-                         MvFactsetReportRepository factsetRepo,
-                         ApplicationEventPublisher events,
-                         @Qualifier("marketValuationSyncExecutor") ExecutorService executor,
-                         @Value("${app.market-valuation.price-history-start:1990-01-01}") String priceHistoryStart,
-                         @Value("${app.market-valuation.factset-history-start:2017-01-06}") String factsetHistoryStart,
-                         @Value("${app.market-valuation.factset-max-per-run:60}") int factsetMaxPerRun,
-                         @Value("${app.market-valuation.stale-after:6h}") Duration staleAfter,
-                         @Value("${app.market-valuation.enabled:true}") boolean enabled,
-                         Clock clock) {
-        this(clients, factset, jdbc, txManager, logRepo, obsRepo, factsetRepo, events, executor, LocalDate.parse(priceHistoryStart),
-                LocalDate.parse(factsetHistoryStart), factsetMaxPerRun, staleAfter, enabled, clock);
+    public MvSyncService(
+            List<MvSourceClient> clients,
+            FactsetClient factset,
+            JdbcTemplate jdbc,
+            PlatformTransactionManager txManager,
+            MvFetchLogRepository logRepo,
+            MvObservationRepository obsRepo,
+            MvFactsetReportRepository factsetRepo,
+            ApplicationEventPublisher events,
+            @Qualifier("marketValuationSyncExecutor") ExecutorService executor,
+            @Value("${app.market-valuation.price-history-start:1990-01-01}") String priceHistoryStart,
+            @Value("${app.market-valuation.factset-history-start:2017-01-06}") String factsetHistoryStart,
+            @Value("${app.market-valuation.factset-max-per-run:60}") int factsetMaxPerRun,
+            @Value("${app.market-valuation.stale-after:6h}") Duration staleAfter,
+            @Value("${app.market-valuation.enabled:true}") boolean enabled,
+            Clock clock) {
+        this(
+                clients,
+                factset,
+                jdbc,
+                txManager,
+                logRepo,
+                obsRepo,
+                factsetRepo,
+                events,
+                executor,
+                LocalDate.parse(priceHistoryStart),
+                LocalDate.parse(factsetHistoryStart),
+                factsetMaxPerRun,
+                staleAfter,
+                enabled,
+                clock);
     }
 
-    MvSyncService(List<MvSourceClient> clients, FactsetClient factset, JdbcTemplate jdbc, PlatformTransactionManager txManager,
-                  MvFetchLogRepository logRepo, MvObservationRepository obsRepo, MvFactsetReportRepository factsetRepo,
-                  ApplicationEventPublisher events, ExecutorService executor, LocalDate priceHistoryStart, LocalDate factsetHistoryStart,
-                  int factsetMaxPerRun, Duration staleAfter, boolean enabled, Clock clock) {
-        this.clients = clients.stream().sorted(Comparator.comparingInt(c -> ORDER.indexOf(c.source()))).toList();
+    MvSyncService(
+            List<MvSourceClient> clients,
+            FactsetClient factset,
+            JdbcTemplate jdbc,
+            PlatformTransactionManager txManager,
+            MvFetchLogRepository logRepo,
+            MvObservationRepository obsRepo,
+            MvFactsetReportRepository factsetRepo,
+            ApplicationEventPublisher events,
+            ExecutorService executor,
+            LocalDate priceHistoryStart,
+            LocalDate factsetHistoryStart,
+            int factsetMaxPerRun,
+            Duration staleAfter,
+            boolean enabled,
+            Clock clock) {
+        this.clients = clients.stream()
+                .sorted(Comparator.comparingInt(c -> ORDER.indexOf(c.source())))
+                .toList();
         this.factset = factset;
         this.tx = new TransactionTemplate(txManager);
         this.obsRepo = obsRepo;
@@ -131,7 +166,8 @@ public class MvSyncService {
         this.planner = new FactsetBackfillPlanner(factsetRepo, factsetHistoryStart, factsetMaxPerRun, clock);
         this.store = new FetchLogStore<>(logRepo, MvFetchLog::new, jdbc, "mv_fetch_log");
         this.writer = new ObservationWriter(jdbc, txManager, "mv_observation", true, clock);
-        this.runner = new SyncRunner("market-valuation", executor, clock, store, MAX_SOURCE_DURATION, RETRY_DELAY, this::publishFinished);
+        this.runner = new SyncRunner(
+                "market-valuation", executor, clock, store, MAX_SOURCE_DURATION, RETRY_DELAY, this::publishFinished);
     }
 
     /** Tests run without the 30 s pause before a failed source's second attempt. */
@@ -172,6 +208,7 @@ public class MvSyncService {
 
     /** A plausible range for a hand-entered forward PE; FactSet's history since 2000 stays between about 10 and 25. */
     static final double MANUAL_FWD_PE_MIN = 5;
+
     static final double MANUAL_FWD_PE_MAX = 60;
 
     /**
@@ -182,27 +219,36 @@ public class MvSyncService {
     public MvFactsetReport saveFactsetManual(LocalDate weekFriday, double forwardPe, LocalDate reportDate) {
         if (weekFriday.getDayOfWeek() != DayOfWeek.FRIDAY) throw new IllegalArgumentException("weekFriday 必须是周五");
         if (weekFriday.isAfter(MarketDates.today(clock))) throw new IllegalArgumentException("weekFriday 不能晚于今天");
-        if (weekFriday.isBefore(planner.historyStart())) throw new IllegalArgumentException("weekFriday 早于 FactSet 历史起点 " + planner.historyStart());
+        if (weekFriday.isBefore(planner.historyStart()))
+            throw new IllegalArgumentException("weekFriday 早于 FactSet 历史起点 " + planner.historyStart());
         if (!Double.isFinite(forwardPe) || forwardPe < MANUAL_FWD_PE_MIN || forwardPe > MANUAL_FWD_PE_MAX) {
-            throw new IllegalArgumentException("远期 PE 应在 " + (int) MANUAL_FWD_PE_MIN + " 到 " + (int) MANUAL_FWD_PE_MAX + " 之间");
+            throw new IllegalArgumentException(
+                    "远期 PE 应在 " + (int) MANUAL_FWD_PE_MIN + " 到 " + (int) MANUAL_FWD_PE_MAX + " 之间");
         }
         if (reportDate != null && (reportDate.isAfter(weekFriday) || reportDate.isBefore(weekFriday.minusDays(6)))) {
             throw new IllegalArgumentException("reportDate 必须在该周内");
         }
         MvFactsetReport existing = factsetRepo.findById(weekFriday).orElse(null);
-        if (existing != null && "PARSED".equals(existing.getStatus())
-                && (existing.getMissingFields() == null || !List.of(existing.getMissingFields().split(",")).contains("FS_FWD_PE"))) {
+        if (existing != null
+                && "PARSED".equals(existing.getStatus())
+                && (existing.getMissingFields() == null
+                        || !List.of(existing.getMissingFields().split(",")).contains("FS_FWD_PE"))) {
             throw new ResponseStatusException(HttpStatus.CONFLICT, "该周报告已解析出远期 PE，无需手动录入");
         }
         MvFactsetReport saved = tx.execute(status -> {
             MvFactsetReport row = factsetRepo.findById(weekFriday).orElse(null);
             boolean parsed = row != null && "PARSED".equals(row.getStatus());
-            LocalDate date = row != null && row.getReportDate() != null ? row.getReportDate() : reportDate != null ? reportDate : weekFriday;
-            writer.write(MvSource.FACTSET.name(), Map.of("FS_FWD_PE", List.of(new MvPoint(date, forwardPe, false))),
+            LocalDate date = row != null && row.getReportDate() != null
+                    ? row.getReportDate()
+                    : reportDate != null ? reportDate : weekFriday;
+            writer.write(
+                    MvSource.FACTSET.name(),
+                    Map.of("FS_FWD_PE", List.of(new MvPoint(date, forwardPe, false))),
                     p -> new ObservationWriter.Obs(p.date(), p.value(), p.estimate()));
             String note = "远期 PE " + forwardPe + " 为手动录入";
             if (parsed) {
-                List<String> missing = new ArrayList<>(List.of(row.getMissingFields().split(",")));
+                List<String> missing =
+                        new ArrayList<>(List.of(row.getMissingFields().split(",")));
                 missing.remove("FS_FWD_PE");
                 row.setMissingFields(missing.isEmpty() ? null : String.join(",", missing));
             } else {
@@ -215,7 +261,9 @@ public class MvSyncService {
                 row.setMissingFields(null);
                 row.setParserVersion(FactsetClient.PARSER_VERSION);
             }
-            String message = row.getMessage() == null || row.getMessage().isBlank() || !parsed ? note : row.getMessage() + "；" + note;
+            String message = row.getMessage() == null || row.getMessage().isBlank() || !parsed
+                    ? note
+                    : row.getMessage() + "；" + note;
             row.setMessage(message.length() > MAX_MESSAGE ? message.substring(0, MAX_MESSAGE) : message);
             row.setFetchedAt(LocalDateTime.now(clock));
             return factsetRepo.save(row);
@@ -228,7 +276,9 @@ public class MvSyncService {
     public String retryFactsetWeek(LocalDate weekFriday) {
         if (weekFriday.getDayOfWeek() != DayOfWeek.FRIDAY) throw new IllegalArgumentException("weekFriday 必须是周五");
         if (weekFriday.isAfter(MarketDates.today(clock))) throw new IllegalArgumentException("weekFriday 不能晚于今天");
-        return runner.startAsync(FetchMode.INCREMENTAL.name(), Trigger.MANUAL,
+        return runner.startAsync(
+                FetchMode.INCREMENTAL.name(),
+                Trigger.MANUAL,
                 jobs(Map.of(MvSource.FACTSET, FetchMode.INCREMENTAL), weekFriday));
     }
 
@@ -258,18 +308,32 @@ public class MvSyncService {
                 out.add(factsetJob(mode, retryWeek));
                 continue;
             }
-            MvSourceClient client = clients.stream().filter(c -> c.source() == source).findFirst().orElse(null);
+            MvSourceClient client = clients.stream()
+                    .filter(c -> c.source() == source)
+                    .findFirst()
+                    .orElse(null);
             if (client == null) continue;
-            out.add(new Job(source.name(), mode.name(), today -> new Range(resolveFrom(source, mode), today), (range, steps) -> {
-                MvFetchResult result = client.fetchDetailed(range.from(), range.to(), mode, steps::onStep);
-                MvIntegrityCheck.Result checked = MvIntegrityCheck.check(source, range.from(), range.to(), result.points(),
-                        storedFor(result.points().keySet(), range.from(), range.to()));
-                int rows = writer.write(source.name(), checked.points(), p -> new ObservationWriter.Obs(p.date(), p.value(), p.estimate()));
-                List<String> warnings = new ArrayList<>(result.warnings());
-                warnings.addAll(checked.warnings());
-                if (!checked.warnings().isEmpty()) log.warn("{} integrity: {}", source, checked.warnings());
-                return new Outcome(rows, warnings, null);
-            }));
+            out.add(new Job(
+                    source.name(),
+                    mode.name(),
+                    today -> new Range(resolveFrom(source, mode), today),
+                    (range, steps) -> {
+                        MvFetchResult result = client.fetchDetailed(range.from(), range.to(), mode, steps::onStep);
+                        MvIntegrityCheck.Result checked = MvIntegrityCheck.check(
+                                source,
+                                range.from(),
+                                range.to(),
+                                result.points(),
+                                storedFor(result.points().keySet(), range.from(), range.to()));
+                        int rows = writer.write(
+                                source.name(),
+                                checked.points(),
+                                p -> new ObservationWriter.Obs(p.date(), p.value(), p.estimate()));
+                        List<String> warnings = new ArrayList<>(result.warnings());
+                        warnings.addAll(checked.warnings());
+                        if (!checked.warnings().isEmpty()) log.warn("{} integrity: {}", source, checked.warnings());
+                        return new Outcome(rows, warnings, null);
+                    }));
         }
         return out;
     }
@@ -278,34 +342,48 @@ public class MvSyncService {
     private Map<String, List<MvPoint>> storedFor(java.util.Set<String> codes, LocalDate from, LocalDate to) {
         Map<String, List<MvPoint>> out = new HashMap<>();
         for (String code : codes) {
-            out.put(code, obsRepo.findRange(code, from.minusDays(400), to).stream()
-                    .map(o -> new MvPoint(o.getObsDate(), o.getObsValue(), o.isEstimate())).toList());
+            out.put(
+                    code,
+                    obsRepo.findRange(code, from.minusDays(400), to).stream()
+                            .map(o -> new MvPoint(o.getObsDate(), o.getObsValue(), o.isEstimate()))
+                            .toList());
         }
         return out;
     }
 
     /** The weeks are planned when the job starts, so a retry after a network error carries on from the bookkeeping. */
     private Job factsetJob(FetchMode mode, LocalDate retryWeek) {
-        return new Job(MvSource.FACTSET.name(), mode.name(), today -> new Range(planner.historyStart(), today), (range, steps) -> {
-            List<LocalDate> weeks;
-            if (retryWeek != null) {
-                factsetRepo.deleteById(retryWeek);
-                weeks = List.of(retryWeek);
-            } else {
-                weeks = planner.plan(mode, range.to());
-            }
-            if (weeks.isEmpty()) return new Outcome(0, List.of(), "没有待处理的周");
-            int[] counts = new int[4]; // rows, parsed, not found, parse failed
-            String knownFile = factsetRepo.findFirstByStatusOrderByWeekFridayDesc("PARSED").map(MvFactsetReport::getFileName).orElse(null);
-            int done = factset.fetchWeeks(weeks, steps::onStep, result -> counts[0] += tx.execute(status -> storeWeek(result, counts)),
-                    knownFile, FACTSET_BUDGET);
-            List<String> warnings = counts[3] > 0 ? List.of(counts[3] + " 周解析失败（可在设置页重试）") : List.of();
-            String summary = "处理 " + done + " 周：解析 " + counts[1] + "，未找到 " + counts[2] + "，失败 " + counts[3];
-            if (done < weeks.size()) {
-                summary += "（计划 " + weeks.size() + " 周，达到本轮 " + FACTSET_BUDGET.toMinutes() + " 分钟上限，其余下次继续）";
-            }
-            return new Outcome(counts[0], warnings, summary);
-        });
+        return new Job(
+                MvSource.FACTSET.name(),
+                mode.name(),
+                today -> new Range(planner.historyStart(), today),
+                (range, steps) -> {
+                    List<LocalDate> weeks;
+                    if (retryWeek != null) {
+                        factsetRepo.deleteById(retryWeek);
+                        weeks = List.of(retryWeek);
+                    } else {
+                        weeks = planner.plan(mode, range.to());
+                    }
+                    if (weeks.isEmpty()) return new Outcome(0, List.of(), "没有待处理的周");
+                    int[] counts = new int[4]; // rows, parsed, not found, parse failed
+                    String knownFile = factsetRepo
+                            .findFirstByStatusOrderByWeekFridayDesc("PARSED")
+                            .map(MvFactsetReport::getFileName)
+                            .orElse(null);
+                    int done = factset.fetchWeeks(
+                            weeks,
+                            steps::onStep,
+                            result -> counts[0] += tx.execute(status -> storeWeek(result, counts)),
+                            knownFile,
+                            FACTSET_BUDGET);
+                    List<String> warnings = counts[3] > 0 ? List.of(counts[3] + " 周解析失败（可在设置页重试）") : List.of();
+                    String summary = "处理 " + done + " 周：解析 " + counts[1] + "，未找到 " + counts[2] + "，失败 " + counts[3];
+                    if (done < weeks.size()) {
+                        summary += "（计划 " + weeks.size() + " 周，达到本轮 " + FACTSET_BUDGET.toMinutes() + " 分钟上限，其余下次继续）";
+                    }
+                    return new Outcome(counts[0], warnings, summary);
+                });
     }
 
     /**
@@ -317,7 +395,8 @@ public class MvSyncService {
         if (previous != null && "PARSED".equals(previous.getStatus()) && !"PARSED".equals(result.status())) {
             previous.setParserVersion(FactsetClient.PARSER_VERSION);
             factsetRepo.save(previous);
-            if ("NOT_FOUND".equals(result.status())) counts[2]++; else counts[3]++;
+            if ("NOT_FOUND".equals(result.status())) counts[2]++;
+            else counts[3]++;
             return 0;
         }
         int rows = 0;
@@ -325,9 +404,17 @@ public class MvSyncService {
             case "PARSED" -> {
                 counts[1]++;
                 Map<String, List<MvPoint>> points = new LinkedHashMap<>();
-                result.values().forEach((code, value) -> points.put(code,
-                        List.of(new MvPoint(result.reportDate(), value, result.estimated().contains(code)))));
-                rows = writer.write(MvSource.FACTSET.name(), points, p -> new ObservationWriter.Obs(p.date(), p.value(), p.estimate()));
+                result.values()
+                        .forEach((code, value) -> points.put(
+                                code,
+                                List.of(new MvPoint(
+                                        result.reportDate(),
+                                        value,
+                                        result.estimated().contains(code)))));
+                rows = writer.write(
+                        MvSource.FACTSET.name(),
+                        points,
+                        p -> new ObservationWriter.Obs(p.date(), p.value(), p.estimate()));
             }
             case "NOT_FOUND" -> counts[2]++;
             default -> counts[3]++;
@@ -338,9 +425,16 @@ public class MvSyncService {
         row.setFileName(result.fileName());
         row.setStatus(result.status());
         row.setFiscalQuarter(result.fiscalQuarter());
-        row.setMessage(result.message() == null ? null
-                : result.message().length() > MAX_MESSAGE ? result.message().substring(0, MAX_MESSAGE) + "…" : result.message());
-        row.setMissingFields("PARSED".equals(result.status()) && !result.missing().isEmpty() ? String.join(",", result.missing()) : null);
+        row.setMessage(
+                result.message() == null
+                        ? null
+                        : result.message().length() > MAX_MESSAGE
+                                ? result.message().substring(0, MAX_MESSAGE) + "…"
+                                : result.message());
+        row.setMissingFields(
+                "PARSED".equals(result.status()) && !result.missing().isEmpty()
+                        ? String.join(",", result.missing())
+                        : null);
         row.setParserVersion(FactsetClient.PARSER_VERSION);
         row.setFetchedAt(LocalDateTime.now(clock));
         factsetRepo.save(row);
@@ -364,12 +458,20 @@ public class MvSyncService {
         Map<String, LocalDateTime> lastSuccess = store.lastFinishedBySource(SUCCESS_STATUSES);
         Map<String, LocalDate> latest = new HashMap<>();
         for (Object[] row : obsRepo.maxObsDateBySourceGrouped()) latest.put((String) row[0], (LocalDate) row[1]);
-        return ORDER.stream().filter(this::available).map(s -> {
-            List<FetchLogStore.Row> rows = recent.getOrDefault(s.name(), List.of());
-            SourceHealth h = health.getOrDefault(s.name(), SourceHealth.of(List.of()));
-            return new SourceStatus(s.name(), lastSuccess.get(s.name()), rows.isEmpty() ? null : rows.get(0).status(), latest.get(s.name()),
-                    h.consecutiveFailures(), h.lastError());
-        }).toList();
+        return ORDER.stream()
+                .filter(this::available)
+                .map(s -> {
+                    List<FetchLogStore.Row> rows = recent.getOrDefault(s.name(), List.of());
+                    SourceHealth h = health.getOrDefault(s.name(), SourceHealth.of(List.of()));
+                    return new SourceStatus(
+                            s.name(),
+                            lastSuccess.get(s.name()),
+                            rows.isEmpty() ? null : rows.get(0).status(),
+                            latest.get(s.name()),
+                            h.consecutiveFailures(),
+                            h.lastError());
+                })
+                .toList();
     }
 
     public Optional<LocalDateTime> lastSuccessAt() {
@@ -401,8 +503,8 @@ public class MvSyncService {
 
     /** Per-field hit rates over the newest PARSED weeks, for the FactSet bookkeeping on the settings page (V-D4). */
     public List<FactsetFieldStats.FieldStat> factsetFieldStats() {
-        return FactsetFieldStats.of(factsetRepo.findByStatusOrderByWeekFridayDesc("PARSED",
-                org.springframework.data.domain.PageRequest.of(0, FactsetFieldStats.WINDOW_WEEKS)));
+        return FactsetFieldStats.of(factsetRepo.findByStatusOrderByWeekFridayDesc(
+                "PARSED", org.springframework.data.domain.PageRequest.of(0, FactsetFieldStats.WINDOW_WEEKS)));
     }
 
     List<LocalDate> planFactsetWeeks(FetchMode mode, LocalDate today) {
@@ -431,15 +533,18 @@ public class MvSyncService {
     Map<MvSource, FetchMode> catchUpPlan() {
         if (!hasData()) return select(FetchMode.FULL, null);
         LocalDateTime now = LocalDateTime.now(clock);
-        boolean stale = lastSuccessAt().map(t -> t.isBefore(now.minus(CATCH_UP_AFTER))).orElse(true);
+        boolean stale =
+                lastSuccessAt().map(t -> t.isBefore(now.minus(CATCH_UP_AFTER))).orElse(true);
         Map<String, SourceHealth> health = FetchLogStore.health(store.recentBySource(HEALTH_ROWS));
         LocalDateTime dayStart = now.toLocalDate().atStartOfDay();
 
         Map<MvSource, FetchMode> plan = new LinkedHashMap<>();
         for (MvSource source : ORDER) {
             if (!available(source)) continue;
-            boolean failingDue = health.getOrDefault(source.name(), SourceHealth.of(List.of())).retryDue(now, BACKOFF_BASE, BACKOFF_CAP);
-            if (source != MvSource.FACTSET && !obsRepo.existsBySource(source.name())
+            boolean failingDue = health.getOrDefault(source.name(), SourceHealth.of(List.of()))
+                    .retryDue(now, BACKOFF_BASE, BACKOFF_CAP);
+            if (source != MvSource.FACTSET
+                    && !obsRepo.existsBySource(source.name())
                     && store.countStarted(source.name(), FetchMode.FULL.name(), dayStart) < MAX_AUTO_FULL_PER_DAY) {
                 plan.put(source, FetchMode.FULL);
             } else if (stale || failingDue) {
@@ -474,8 +579,11 @@ public class MvSyncService {
         LocalDate from = null;
         for (MvSeries s : MvSeries.rawOf(source)) {
             LocalDate latest = obsRepo.maxObsDate(s.code());
-            LocalDate candidate = latest == null ? start
-                    : s.frequency() == MvSeries.Frequency.DAILY ? latest.minusDays(DAILY_LOOKBACK_DAYS) : latest.minusYears(SLOW_LOOKBACK_YEARS);
+            LocalDate candidate = latest == null
+                    ? start
+                    : s.frequency() == MvSeries.Frequency.DAILY
+                            ? latest.minusDays(DAILY_LOOKBACK_DAYS)
+                            : latest.minusYears(SLOW_LOOKBACK_YEARS);
             if (from == null || candidate.isBefore(from)) from = candidate;
         }
         if (from == null || from.isBefore(start)) return start;

@@ -1,13 +1,12 @@
 package com.stockcard.service.liquidity;
 
-import tools.jackson.databind.ObjectMapper;
 import com.stockcard.service.common.ThrottledHttp;
+import java.util.Map;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.beans.factory.annotation.Qualifier;
 import org.springframework.stereotype.Component;
 import org.springframework.web.client.RestClient;
-
-import java.util.Map;
+import tools.jackson.databind.ObjectMapper;
 
 /** The liquidity clients' {@link ThrottledHttp}: NY Fed / Treasury / Fed press releases, two retries, no per-host spacing. */
 @Component

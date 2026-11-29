@@ -47,10 +47,18 @@
   font-size: 0.78rem;
 }
 
-.warn { font-size: 0.75rem; color: var(--danger); }
-.muted { font-size: 0.75rem; color: var(--text-muted); }
+.warn {
+  font-size: 0.75rem;
+  color: var(--danger);
+}
+.muted {
+  font-size: 0.75rem;
+  color: var(--text-muted);
+}
 
-.tableWrap { overflow-x: auto; }
+.tableWrap {
+  overflow-x: auto;
+}
 
 .table {
   width: 100%;
@@ -88,18 +96,36 @@
   color: var(--text-secondary);
 }
 
-.center { text-align: center; }
+.center {
+  text-align: center;
+}
 
 .attempt {
   font-family: 'JetBrains Mono', monospace;
   font-size: 0.72rem;
   white-space: nowrap;
 }
-.attempt[data-ok='true'] { color: var(--accent-3, var(--accent)); }
-.attempt[data-ok='false'] { color: var(--danger); }
+.attempt[data-ok='true'] {
+  color: var(--accent-3, var(--accent));
+}
+.attempt[data-ok='false'] {
+  color: var(--danger);
+}
 
-.advice[data-kind='PROXY'] { color: var(--accent); font-weight: 700; }
-.advice[data-kind='DIRECT'] { color: var(--text-secondary); }
-.advice[data-kind='UNREACHABLE'] { color: var(--danger); }
+.advice[data-kind='PROXY'] {
+  color: var(--accent);
+  font-weight: 700;
+}
+.advice[data-kind='DIRECT'] {
+  color: var(--text-secondary);
+}
+.advice[data-kind='UNREACHABLE'] {
+  color: var(--danger);
+}
 
-.actionsLeft { margin-right: auto; display: flex; align-items: center; gap: 8px; }
+.actionsLeft {
+  margin-right: auto;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}

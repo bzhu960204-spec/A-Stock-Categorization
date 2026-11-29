@@ -1,13 +1,6 @@
 package com.stockcard.service.common;
 
-import tools.jackson.databind.JsonNode;
-import tools.jackson.databind.ObjectMapper;
 import com.stockcard.service.AppConfigService;
-import org.springframework.beans.factory.annotation.Autowired;
-import org.springframework.beans.factory.annotation.Qualifier;
-import org.springframework.stereotype.Component;
-import org.springframework.web.client.RestClient;
-
 import java.net.URI;
 import java.net.URLEncoder;
 import java.nio.charset.StandardCharsets;
@@ -17,6 +10,12 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
 import java.util.concurrent.ConcurrentHashMap;
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.beans.factory.annotation.Qualifier;
+import org.springframework.stereotype.Component;
+import org.springframework.web.client.RestClient;
+import tools.jackson.databind.JsonNode;
+import tools.jackson.databind.ObjectMapper;
 
 /**
  * The one FRED client (C1): both monitors share the API key, the unit cache and the request spacing (FRED allows 120 requests a
@@ -35,8 +34,12 @@ public class FredApi {
     private final Map<String, Double> divisors = new ConcurrentHashMap<>();
 
     @Autowired
-    public FredApi(@Qualifier("liquidityRestClient") RestClient restClient, ObjectMapper mapper, AppConfigService config) {
-        this(new ThrottledHttp(restClient, mapper, new ThrottledHttp.Settings(2, 2000, 0, Map.of(HOST, INTERVAL_MS))), config);
+    public FredApi(
+            @Qualifier("liquidityRestClient") RestClient restClient, ObjectMapper mapper, AppConfigService config) {
+        this(
+                new ThrottledHttp(
+                        restClient, mapper, new ThrottledHttp.Settings(2, 2000, 0, Map.of(HOST, INTERVAL_MS))),
+                config);
     }
 
     public FredApi(ThrottledHttp http, AppConfigService config) {

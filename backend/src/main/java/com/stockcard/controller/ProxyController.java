@@ -2,14 +2,13 @@ package com.stockcard.controller;
 
 import com.stockcard.service.net.ProxyProbeService;
 import com.stockcard.service.net.ProxySettingsService;
+import java.util.List;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.PutMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
-
-import java.util.List;
 
 /** Per-data-source HTTP proxy settings (首页 ⚙ → 网络代理). Changes apply to the next outgoing request, no restart needed. */
 @RestController

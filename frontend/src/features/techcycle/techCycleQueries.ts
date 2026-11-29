@@ -1,8 +1,15 @@
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import {
-  createTechCycle, createTechCyclePhase, deleteTechCycle, deleteTechCyclePhase, getTechCyclePhases,
-  getTechCycles, updateTechCycle, updateTechCyclePhase,
-  type TechCycle, type TechCyclePhase,
+  createTechCycle,
+  createTechCyclePhase,
+  deleteTechCycle,
+  deleteTechCyclePhase,
+  getTechCyclePhases,
+  getTechCycles,
+  updateTechCycle,
+  updateTechCyclePhase,
+  type TechCycle,
+  type TechCyclePhase,
 } from '../../api';
 import type { PhasePayload } from './techCycleUtils';
 
@@ -38,9 +45,18 @@ export function useTechCycleApi() {
   const refreshPhases = (cycleId: number) => queryClient.invalidateQueries({ queryKey: phasesKey(cycleId) });
 
   return {
-    createCycle: async (c: CycleInput) => { await createTechCycle(c); await refresh(); },
-    updateCycle: async (id: number, c: CycleInput) => { await updateTechCycle(id, c); await refresh(); },
-    deleteCycle: async (id: number) => { await deleteTechCycle(id); await refresh(); },
+    createCycle: async (c: CycleInput) => {
+      await createTechCycle(c);
+      await refresh();
+    },
+    updateCycle: async (id: number, c: CycleInput) => {
+      await updateTechCycle(id, c);
+      await refresh();
+    },
+    deleteCycle: async (id: number) => {
+      await deleteTechCycle(id);
+      await refresh();
+    },
     createPhase: async (cycleId: number, p: PhasePayload) => {
       await createTechCyclePhase(cycleId, p);
       await refreshPhases(cycleId);

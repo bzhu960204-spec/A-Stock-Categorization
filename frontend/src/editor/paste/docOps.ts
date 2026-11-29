@@ -48,9 +48,9 @@ export function collectMathOps(doc: PMNode): MathOp[] {
       return true;
     }
     if (node.isText) {
-      if (node.marks.some((m) => m.type.name === 'code')) return true; // skip inline code
+      if (node.marks.some(m => m.type.name === 'code')) return true; // skip inline code
       const s = node.text ?? '';
-      const masked = s.replace(/\$\$[\s\S]+?\$\$/g, (m) => '\u0000'.repeat(m.length));
+      const masked = s.replace(/\$\$[\s\S]+?\$\$/g, m => '\u0000'.repeat(m.length));
       let m: RegExpExecArray | null;
       INLINE_MATH_RE.lastIndex = 0;
       while ((m = INLINE_MATH_RE.exec(masked)) !== null) {
@@ -81,7 +81,7 @@ export function collectBrokenCodeOps(doc: PMNode): BrokenCodeOp[] {
     if (node.type.name === 'codeBlock') return false;
     if (node.type.name !== 'paragraph') return true;
     const child = node.childCount === 1 ? node.firstChild : null;
-    if (!child?.isText || !child.marks.some((m) => m.type.name === 'code')) return false;
+    if (!child?.isText || !child.marks.some(m => m.type.name === 'code')) return false;
     const text = repairEscapedCodeLines(child.text ?? '');
     if (text === null) return false;
 
@@ -89,8 +89,7 @@ export function collectBrokenCodeOps(doc: PMNode): BrokenCodeOp[] {
     const $pos = doc.resolve(pos);
     const parent = $pos.parent;
     const idx = $pos.index();
-    const isEmptyP = (n: PMNode | null | undefined) =>
-      !!n && n.type.name === 'paragraph' && n.content.size === 0;
+    const isEmptyP = (n: PMNode | null | undefined) => !!n && n.type.name === 'paragraph' && n.content.size === 0;
     let from = pos;
     let to = pos + node.nodeSize;
     const prev = idx > 0 ? parent.child(idx - 1) : null;

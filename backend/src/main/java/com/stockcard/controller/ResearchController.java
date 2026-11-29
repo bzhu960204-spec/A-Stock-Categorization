@@ -8,15 +8,14 @@ import com.stockcard.entity.Sector;
 import com.stockcard.entity.SectorReport;
 import com.stockcard.service.ResearchService;
 import jakarta.validation.Valid;
+import java.util.List;
+import java.util.stream.Collectors;
 import lombok.Data;
 import lombok.RequiredArgsConstructor;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
 import org.springframework.web.server.ResponseStatusException;
-
-import java.util.List;
-import java.util.stream.Collectors;
 
 @RestController
 @RequestMapping("/api/research")
@@ -36,14 +35,16 @@ public class ResearchController {
     public Sector createSector(@Valid @RequestBody SectorRequest payload) {
         Sector sector = new Sector();
         sector.setName(payload.trimmedName());
-        return researchService.createSector(sector)
-                .orElseThrow(() -> new ResponseStatusException(HttpStatus.CONFLICT,
-                        "行业「" + payload.trimmedName() + "」已存在"));
+        return researchService
+                .createSector(sector)
+                .orElseThrow(
+                        () -> new ResponseStatusException(HttpStatus.CONFLICT, "行业「" + payload.trimmedName() + "」已存在"));
     }
 
     @PutMapping("/sectors/{id}")
     public ResponseEntity<Sector> updateSector(@PathVariable Long id, @Valid @RequestBody SectorRequest payload) {
-        return researchService.updateSector(id, payload.trimmedName())
+        return researchService
+                .updateSector(id, payload.trimmedName())
                 .map(ResponseEntity::ok)
                 .orElseGet(() -> ResponseEntity.notFound().build());
     }
@@ -59,14 +60,16 @@ public class ResearchController {
 
     @PatchMapping("/sectors/{id}/archive")
     public ResponseEntity<Sector> archiveSector(@PathVariable Long id) {
-        return researchService.archiveSector(id)
+        return researchService
+                .archiveSector(id)
                 .map(ResponseEntity::ok)
                 .orElseGet(() -> ResponseEntity.notFound().build());
     }
 
     @PatchMapping("/sectors/{id}/unarchive")
     public ResponseEntity<Sector> unarchiveSector(@PathVariable Long id) {
-        return researchService.unarchiveSector(id)
+        return researchService
+                .unarchiveSector(id)
                 .map(ResponseEntity::ok)
                 .orElseGet(() -> ResponseEntity.notFound().build());
     }
@@ -110,31 +113,49 @@ public class ResearchController {
 
     @GetMapping("/sectors/{sectorId}/reports")
     public ResponseEntity<List<ReportDto>> getReports(@PathVariable Long sectorId) {
-        return researchService.getReports(sectorId)
-                .map(list -> ResponseEntity.ok(list.stream().map(ReportDto::from).collect(Collectors.toList())))
+        return researchService
+                .getReports(sectorId)
+                .map(list ->
+                        ResponseEntity.ok(list.stream().map(ReportDto::from).collect(Collectors.toList())))
                 .orElseGet(() -> ResponseEntity.notFound().build());
     }
 
     @GetMapping("/reports")
     public List<ReportDto> getAllReports() {
-        return researchService.getAllActiveReports().stream().map(ReportDto::from).collect(Collectors.toList());
+        return researchService.getAllActiveReports().stream()
+                .map(ReportDto::from)
+                .collect(Collectors.toList());
     }
 
     @PostMapping("/sectors/{sectorId}/reports")
-    public ResponseEntity<ReportDto> createReport(@PathVariable Long sectorId, @Valid @RequestBody SectorReportRequest payload) {
-        return researchService.createReport(sectorId, payload.title(), payload.content(),
-                        payload.source(), payload.reportDate(), payload.category(), payload.rating())
+    public ResponseEntity<ReportDto> createReport(
+            @PathVariable Long sectorId, @Valid @RequestBody SectorReportRequest payload) {
+        return researchService
+                .createReport(
+                        sectorId,
+                        payload.title(),
+                        payload.content(),
+                        payload.source(),
+                        payload.reportDate(),
+                        payload.category(),
+                        payload.rating())
                 .map(report -> ResponseEntity.ok(ReportDto.from(report)))
                 .orElseGet(() -> ResponseEntity.notFound().build());
     }
 
     @PutMapping("/sectors/{sectorId}/reports/{reportId}")
     public ResponseEntity<ReportDto> updateReport(
-            @PathVariable Long sectorId,
-            @PathVariable Long reportId,
-            @Valid @RequestBody SectorReportRequest payload) {
-        return researchService.updateReport(sectorId, reportId, payload.title(), payload.content(),
-                        payload.source(), payload.reportDate(), payload.category(), payload.rating(),
+            @PathVariable Long sectorId, @PathVariable Long reportId, @Valid @RequestBody SectorReportRequest payload) {
+        return researchService
+                .updateReport(
+                        sectorId,
+                        reportId,
+                        payload.title(),
+                        payload.content(),
+                        payload.source(),
+                        payload.reportDate(),
+                        payload.category(),
+                        payload.rating(),
                         payload.targetSectorId())
                 .map(report -> ResponseEntity.ok(ReportDto.from(report)))
                 .orElseGet(() -> ResponseEntity.notFound().build());
@@ -142,20 +163,18 @@ public class ResearchController {
 
     @PatchMapping("/sectors/{sectorId}/reports/{reportId}/move")
     public ResponseEntity<ReportDto> moveReport(
-            @PathVariable Long sectorId,
-            @PathVariable Long reportId,
-            @Valid @RequestBody MoveRequest payload) {
-        return researchService.moveReport(sectorId, reportId, payload.targetSectorId())
+            @PathVariable Long sectorId, @PathVariable Long reportId, @Valid @RequestBody MoveRequest payload) {
+        return researchService
+                .moveReport(sectorId, reportId, payload.targetSectorId())
                 .map(report -> ResponseEntity.ok(ReportDto.from(report)))
                 .orElseGet(() -> ResponseEntity.notFound().build());
     }
 
     @PatchMapping("/sectors/{sectorId}/reports/{reportId}/rating")
     public ResponseEntity<ReportDto> updateReportRating(
-            @PathVariable Long sectorId,
-            @PathVariable Long reportId,
-            @Valid @RequestBody RatingRequest payload) {
-        return researchService.updateReportRating(sectorId, reportId, payload.rating())
+            @PathVariable Long sectorId, @PathVariable Long reportId, @Valid @RequestBody RatingRequest payload) {
+        return researchService
+                .updateReportRating(sectorId, reportId, payload.rating())
                 .map(report -> ResponseEntity.ok(ReportDto.from(report)))
                 .orElseGet(() -> ResponseEntity.notFound().build());
     }
@@ -170,19 +189,23 @@ public class ResearchController {
     // ===== Archive =====
     @GetMapping("/reports/archived")
     public List<ReportDto> getArchivedReports() {
-        return researchService.getArchivedReports().stream().map(ReportDto::from).collect(Collectors.toList());
+        return researchService.getArchivedReports().stream()
+                .map(ReportDto::from)
+                .collect(Collectors.toList());
     }
 
     @PatchMapping("/sectors/{sectorId}/reports/{reportId}/archive")
     public ResponseEntity<ReportDto> archiveReport(@PathVariable Long sectorId, @PathVariable Long reportId) {
-        return researchService.setReportArchived(sectorId, reportId, true)
+        return researchService
+                .setReportArchived(sectorId, reportId, true)
                 .map(report -> ResponseEntity.ok(ReportDto.from(report)))
                 .orElseGet(() -> ResponseEntity.notFound().build());
     }
 
     @PatchMapping("/sectors/{sectorId}/reports/{reportId}/unarchive")
     public ResponseEntity<ReportDto> unarchiveReport(@PathVariable Long sectorId, @PathVariable Long reportId) {
-        return researchService.setReportArchived(sectorId, reportId, false)
+        return researchService
+                .setReportArchived(sectorId, reportId, false)
                 .map(report -> ResponseEntity.ok(ReportDto.from(report)))
                 .orElseGet(() -> ResponseEntity.notFound().build());
     }

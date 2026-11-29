@@ -4,8 +4,12 @@ import { MarkdownView } from './shared/MarkdownView';
 import { buildChainsPrintHtml } from './printExport';
 import { useEscapeKey } from './useEscapeKey';
 import {
-  getIndustryChains, createIndustryChain, updateIndustryChain, deleteIndustryChain,
-  type StockSummary, type IndustryChain,
+  getIndustryChains,
+  createIndustryChain,
+  updateIndustryChain,
+  deleteIndustryChain,
+  type StockSummary,
+  type IndustryChain,
 } from './api';
 import { useToast } from './shared/ui/feedback/useFeedback';
 import styles from './features/stocks/IndustryChain.module.css';
@@ -75,11 +79,16 @@ export function IndustryChainModal({ stock, open, onClose }: IndustryChainModalP
     const printHtml = buildChainsPrintHtml(stock, industryChains);
 
     const w = window.open('', '_blank', 'width=900,height=700');
-    if (!w) { toast.error('请允许弹出窗口以导出 PDF'); return; }
+    if (!w) {
+      toast.error('请允许弹出窗口以导出 PDF');
+      return;
+    }
     w.document.write(printHtml);
     w.document.close();
     w.focus();
-    setTimeout(() => { w.print(); }, 600);
+    setTimeout(() => {
+      w.print();
+    }, 600);
   };
 
   const handleImportChainsJson = async () => {
@@ -90,7 +99,8 @@ export function IndustryChainModal({ stock, open, onClose }: IndustryChainModalP
       if (!Array.isArray(raw)) throw new Error('顶层必须是 JSON 数组 [ ... ]');
       parsed = raw.map((item, i) => {
         if (typeof item?.title !== 'string' || !item.title.trim()) throw new Error(`第 ${i + 1} 项缺少 title 字段`);
-        if (typeof item?.content !== 'string' || !item.content.trim()) throw new Error(`第 ${i + 1} 项缺少 content 字段`);
+        if (typeof item?.content !== 'string' || !item.content.trim())
+          throw new Error(`第 ${i + 1} 项缺少 content 字段`);
         return { title: item.title.trim(), content: item.content.trim() };
       });
     } catch (e: unknown) {
@@ -120,13 +130,19 @@ export function IndustryChainModal({ stock, open, onClose }: IndustryChainModalP
     setSavingChain(true);
     try {
       if (chainFormMode === 'add') {
-        const res = await createIndustryChain(stock.id, { title: chainFormTitle.trim(), content: chainFormContent.trim() });
+        const res = await createIndustryChain(stock.id, {
+          title: chainFormTitle.trim(),
+          content: chainFormContent.trim(),
+        });
         setIndustryChains(prev => [...prev, res.data]);
         setViewingChain(res.data);
       } else if (chainFormMode === 'edit' && editingChain) {
-        const res = await updateIndustryChain(stock.id, editingChain.id, { title: chainFormTitle.trim(), content: chainFormContent.trim() });
-        setIndustryChains(prev => prev.map(c => c.id === res.data.id ? res.data : c));
-        setViewingChain(res.data);  // return to read view with updated content
+        const res = await updateIndustryChain(stock.id, editingChain.id, {
+          title: chainFormTitle.trim(),
+          content: chainFormContent.trim(),
+        });
+        setIndustryChains(prev => prev.map(c => (c.id === res.data.id ? res.data : c)));
+        setViewingChain(res.data); // return to read view with updated content
       }
       setChainFormMode('none');
       setEditingChain(null);
@@ -144,9 +160,15 @@ export function IndustryChainModal({ stock, open, onClose }: IndustryChainModalP
 
   // Overlay click / Escape steps back one level: form -> read -> list -> close.
   const handleBack = () => {
-    if (chainFormMode !== 'none') { setChainFormMode('none'); setEditingChain(null); }
-    else if (viewingChain) { setViewingChain(null); }
-    else { onClose(); setPendingDeleteChain(null); }
+    if (chainFormMode !== 'none') {
+      setChainFormMode('none');
+      setEditingChain(null);
+    } else if (viewingChain) {
+      setViewingChain(null);
+    } else {
+      onClose();
+      setPendingDeleteChain(null);
+    }
   };
 
   useEscapeKey(handleBack, open);
@@ -158,48 +180,84 @@ export function IndustryChainModal({ stock, open, onClose }: IndustryChainModalP
       <div className={styles.modal} onClick={e => e.stopPropagation()}>
         <div className={styles.modalHeader}>
           <span className={styles.modalTitle}>
-            {chainFormMode === 'add' ? '新建业务线'
-              : chainFormMode === 'edit' ? '编辑业务线'
-              : chainFormMode === 'json-import' ? 'JSON 批量导入'
-              : viewingChain ? viewingChain.title
-              : '产业链管理'}
+            {chainFormMode === 'add'
+              ? '新建业务线'
+              : chainFormMode === 'edit'
+                ? '编辑业务线'
+                : chainFormMode === 'json-import'
+                  ? 'JSON 批量导入'
+                  : viewingChain
+                    ? viewingChain.title
+                    : '产业链管理'}
           </span>
           <div className={styles.modalHeaderActions}>
             {chainFormMode === 'none' && !viewingChain && (
               <>
                 {industryChains.length > 0 && (
-                  <button className={`${styles.addBtn} ${styles.exportBtn}`} onClick={handleExportChainsPdf} title="导出 PDF">↓ 导出 PDF</button>
+                  <button
+                    className={`${styles.addBtn} ${styles.exportBtn}`}
+                    onClick={handleExportChainsPdf}
+                    title="导出 PDF"
+                  >
+                    ↓ 导出 PDF
+                  </button>
                 )}
-                <button className={styles.addBtn} onClick={() => { setChainFormMode('json-import'); setChainJsonText(''); setChainJsonError(''); }}>JSON 导入</button>
-                <button className={styles.addBtn} onClick={openAddChainForm}>+ 添加业务线</button>
+                <button
+                  className={styles.addBtn}
+                  onClick={() => {
+                    setChainFormMode('json-import');
+                    setChainJsonText('');
+                    setChainJsonError('');
+                  }}
+                >
+                  JSON 导入
+                </button>
+                <button className={styles.addBtn} onClick={openAddChainForm}>
+                  + 添加业务线
+                </button>
               </>
             )}
             {viewingChain && chainFormMode === 'none' && (
-              <button className={styles.itemBtn} onClick={() => openEditChainForm(viewingChain)}>编辑</button>
+              <button className={styles.itemBtn} onClick={() => openEditChainForm(viewingChain)}>
+                编辑
+              </button>
             )}
             {(chainFormMode === 'add' || chainFormMode === 'edit') && (
               <button
                 className="confirm-btn"
                 onClick={handleSaveChain}
                 disabled={savingChain || !chainFormTitle.trim() || !chainFormContent.trim()}
-              >{savingChain ? '保存中…' : '保存'}</button>
+              >
+                {savingChain ? '保存中…' : '保存'}
+              </button>
             )}
             {chainFormMode === 'json-import' && (
               <button
                 className="confirm-btn"
                 onClick={handleImportChainsJson}
                 disabled={importingChains || !chainJsonText.trim()}
-              >{importingChains ? '导入中…' : '确认导入'}</button>
+              >
+                {importingChains ? '导入中…' : '确认导入'}
+              </button>
             )}
             <button
               className={styles.modalClose}
-              onClick={chainFormMode !== 'none'
-                ? () => { setChainFormMode('none'); setEditingChain(null); }
-                : viewingChain
-                ? () => setViewingChain(null)
-                : () => { onClose(); setPendingDeleteChain(null); }
+              onClick={
+                chainFormMode !== 'none'
+                  ? () => {
+                      setChainFormMode('none');
+                      setEditingChain(null);
+                    }
+                  : viewingChain
+                    ? () => setViewingChain(null)
+                    : () => {
+                        onClose();
+                        setPendingDeleteChain(null);
+                      }
               }
-            >{(chainFormMode !== 'none' || viewingChain) ? '←' : '×'}</button>
+            >
+              {chainFormMode !== 'none' || viewingChain ? '←' : '×'}
+            </button>
           </div>
         </div>
 
@@ -208,7 +266,9 @@ export function IndustryChainModal({ stock, open, onClose }: IndustryChainModalP
           {chainFormMode === 'json-import' && (
             <div className={styles.form}>
               <div className={styles.jsonHint}>
-                <span>粘贴 JSON 数组，每项包含 <code>title</code> 和 <code>content</code> 字段：</span>
+                <span>
+                  粘贴 JSON 数组，每项包含 <code>title</code> 和 <code>content</code> 字段：
+                </span>
                 <pre className={styles.jsonExample}>{`[
   {
     "title": "锂电池业务",
@@ -224,20 +284,24 @@ export function IndustryChainModal({ stock, open, onClose }: IndustryChainModalP
                 className={`${styles.formContentTextarea} ${styles.jsonTextarea}`}
                 placeholder="在此粘贴 JSON…"
                 value={chainJsonText}
-                onChange={e => { setChainJsonText(e.target.value); setChainJsonError(''); }}
+                onChange={e => {
+                  setChainJsonText(e.target.value);
+                  setChainJsonError('');
+                }}
                 rows={14}
                 spellCheck={false}
                 autoFocus
               />
-              {chainJsonError && (
-                <div className={styles.jsonError}>{chainJsonError}</div>
-              )}
+              {chainJsonError && <div className={styles.jsonError}>{chainJsonError}</div>}
             </div>
           )}
 
           {/* Read view */}
           {viewingChain && chainFormMode === 'none' && (
-            <MarkdownView className={`${styles.itemContent} ${styles.readView}`} markdown={autoFenceBoxArt(viewingChain.content)} />
+            <MarkdownView
+              className={`${styles.itemContent} ${styles.readView}`}
+              markdown={autoFenceBoxArt(viewingChain.content)}
+            />
           )}
 
           {/* Add / Edit form */}
@@ -275,10 +339,7 @@ export function IndustryChainModal({ stock, open, onClose }: IndustryChainModalP
                 industryChains.map(chain => (
                   <div key={chain.id} className={styles.item}>
                     <div className={styles.itemHeader}>
-                      <button
-                        className={styles.itemToggle}
-                        onClick={() => setViewingChain(chain)}
-                      >
+                      <button className={styles.itemToggle} onClick={() => setViewingChain(chain)}>
                         <span className={styles.itemTitle}>{chain.title}</span>
                         <span className={styles.itemArrow}>▶</span>
                       </button>
@@ -286,11 +347,23 @@ export function IndustryChainModal({ stock, open, onClose }: IndustryChainModalP
                         {pendingDeleteChain?.id === chain.id ? (
                           <>
                             <span className={styles.deleteConfirmText}>确认删除？</span>
-                            <button className={`${styles.itemBtn} ${styles.itemBtnDanger}`} onClick={() => handleDeleteChain(chain)}>删除</button>
-                            <button className={styles.itemBtn} onClick={() => setPendingDeleteChain(null)}>取消</button>
+                            <button
+                              className={`${styles.itemBtn} ${styles.itemBtnDanger}`}
+                              onClick={() => handleDeleteChain(chain)}
+                            >
+                              删除
+                            </button>
+                            <button className={styles.itemBtn} onClick={() => setPendingDeleteChain(null)}>
+                              取消
+                            </button>
                           </>
                         ) : (
-                          <button className={`${styles.itemBtn} ${styles.itemBtnDanger}`} onClick={() => setPendingDeleteChain(chain)}>删除</button>
+                          <button
+                            className={`${styles.itemBtn} ${styles.itemBtnDanger}`}
+                            onClick={() => setPendingDeleteChain(chain)}
+                          >
+                            删除
+                          </button>
                         )}
                       </div>
                     </div>

@@ -113,7 +113,7 @@ export function parseImportEvents(text: string): { valid: EventFormData[]; skipp
       eventDate: item.date,
       description: item.description?.trim() ?? '',
       category: item.category?.trim() || '其他',
-      importance: IMPORTANCES.includes(item.importance ?? '') ? item.importance as Importance : 'MEDIUM',
+      importance: IMPORTANCES.includes(item.importance ?? '') ? (item.importance as Importance) : 'MEDIUM',
     });
   }
   return { valid, skipped };

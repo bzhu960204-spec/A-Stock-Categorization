@@ -44,18 +44,23 @@ export default function TradeModule({ onGoHome }: TradeModuleProps) {
   const browser = useDocBrowser<Trade>(tradeSource);
   const modal = useDocModal<Trade>();
   const actions = useDocActions({
-    source: tradeSource, categories, modal,
-    filter: browser.filter, setFilter: browser.setFilter, messages: MESSAGES,
+    source: tradeSource,
+    categories,
+    modal,
+    filter: browser.filter,
+    setFilter: browser.setFilter,
+    messages: MESSAGES,
   });
   const docEditorRef = useRef<DocEditorHandle>(null);
   const [dragTrade, setDragTrade] = useState<Trade | null>(null);
 
   const folderName = browser.filter === null ? undefined : categories.find(c => c.id === browser.filter)?.name;
 
-  const openNew = () => modal.openNew({
-    categoryName: folderName ?? '',
-    subCategory: browser.subCategory !== ALL_SUB_CATEGORIES ? browser.subCategory : '',
-  });
+  const openNew = () =>
+    modal.openNew({
+      categoryName: folderName ?? '',
+      subCategory: browser.subCategory !== ALL_SUB_CATEGORIES ? browser.subCategory : '',
+    });
 
   const dropOnFolder = (cat: TradeCategory) => {
     const trade = dragTrade;
@@ -69,7 +74,9 @@ export default function TradeModule({ onGoHome }: TradeModuleProps) {
     <div className="app-container">
       <header className="glass-header">
         <div className="header-left">
-          <button className="icon-btn" onClick={onGoHome} title="返回主页">⌂</button>
+          <button className="icon-btn" onClick={onGoHome} title="返回主页">
+            ⌂
+          </button>
           <h1 className="app-title">交易记录</h1>
         </div>
         <div className="header-right">
@@ -92,11 +99,17 @@ export default function TradeModule({ onGoHome }: TradeModuleProps) {
           <div className={docList.listWrap}>
             <DocListToolbar
               title={folderName ?? '全部记录'}
-              count={browser.isSearch
-                ? (browser.searching ? '…' : `${browser.shown.length} 条`)
-                : `${browser.shown.length}/${browser.items.length} 条`}
+              count={
+                browser.isSearch
+                  ? browser.searching
+                    ? '…'
+                    : `${browser.shown.length} 条`
+                  : `${browser.shown.length}/${browser.items.length} 条`
+              }
             >
-              <button className={docList.newBtn} onClick={openNew}>+ 新增记录</button>
+              <button className={docList.newBtn} onClick={openNew}>
+                + 新增记录
+              </button>
             </DocListToolbar>
 
             <DocFilterBar
@@ -134,7 +147,9 @@ export default function TradeModule({ onGoHome }: TradeModuleProps) {
                       style={{ color: 'var(--danger)', marginLeft: 4 }}
                       title="删除"
                       onClick={e => actions.remove(trade, e)}
-                    >✕</button>
+                    >
+                      ✕
+                    </button>
                   }
                 />
               ))}
@@ -146,15 +161,21 @@ export default function TradeModule({ onGoHome }: TradeModuleProps) {
       {modal.open && modal.mode === 'read' && current && (
         <DocReadModal
           title={current.title}
-          categoryTag={current.categoryName ? <span className={docList.globalSectorTag}>{current.categoryName}</span> : undefined}
+          categoryTag={
+            current.categoryName ? <span className={docList.globalSectorTag}>{current.categoryName}</span> : undefined
+          }
           rating={current.rating}
           onRate={n => actions.rate(current, n)}
-          metaTags={<>
-            {current.subCategory && <span className={docList.researchMetaTag}>{current.subCategory}</span>}
-            {current.createdAt && (
-              <span className={docList.researchMetaDate}>{new Date(current.createdAt).toLocaleDateString('zh-CN')}</span>
-            )}
-          </>}
+          metaTags={
+            <>
+              {current.subCategory && <span className={docList.researchMetaTag}>{current.subCategory}</span>}
+              {current.createdAt && (
+                <span className={docList.researchMetaDate}>
+                  {new Date(current.createdAt).toLocaleDateString('zh-CN')}
+                </span>
+              )}
+            </>
+          }
           content={current.content}
           onExportPdf={() => exportPdf(current)}
           onEdit={() => modal.editItem(current)}

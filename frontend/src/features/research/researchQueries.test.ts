@@ -3,8 +3,15 @@ import type { SectorReport } from '../../api';
 import { ALL_REPORT_CATEGORIES, filterReports, reportCategoryOptions } from './researchQueries';
 
 const report = (id: number, title: string, extra: Partial<SectorReport> = {}): SectorReport => ({
-  id, sectorId: 1, sectorName: '半导体', title, content: '', rating: 0,
-  createdAt: '2026-01-01', updatedAt: '2026-01-01', ...extra,
+  id,
+  sectorId: 1,
+  sectorName: '半导体',
+  title,
+  content: '',
+  rating: 0,
+  createdAt: '2026-01-01',
+  updatedAt: '2026-01-01',
+  ...extra,
 });
 
 const reports = [

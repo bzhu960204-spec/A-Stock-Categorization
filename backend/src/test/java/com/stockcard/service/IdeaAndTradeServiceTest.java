@@ -1,5 +1,7 @@
 package com.stockcard.service;
 
+import static org.assertj.core.api.Assertions.assertThat;
+
 import com.stockcard.entity.Idea;
 import com.stockcard.entity.IdeaCategory;
 import com.stockcard.entity.Trade;
@@ -10,22 +12,25 @@ import org.springframework.boot.data.jpa.test.autoconfigure.DataJpaTest;
 import org.springframework.boot.jpa.test.autoconfigure.TestEntityManager;
 import org.springframework.context.annotation.Import;
 
-import static org.assertj.core.api.Assertions.assertThat;
-
 /** Idea and Trade share the same "category folder + rated entries + search" rules. */
 @DataJpaTest
 @Import({IdeaService.class, TradeService.class})
 class IdeaAndTradeServiceTest {
 
-    @Autowired IdeaService ideaService;
-    @Autowired TradeService tradeService;
-    @Autowired TestEntityManager em;
+    @Autowired
+    IdeaService ideaService;
+
+    @Autowired
+    TradeService tradeService;
+
+    @Autowired
+    TestEntityManager em;
 
     @Test
     void deletingAnIdeaRemovesItsCommentsAndAttachments() {
         Idea idea = ideaService.create("idea", "<p>x</p>", null, 0, null);
         ideaService.createComment(idea.getId(), "note");
-        ideaService.saveAttachment(idea.getId(), "a.txt", "text/plain", 1, new byte[]{'a'});
+        ideaService.saveAttachment(idea.getId(), "a.txt", "text/plain", 1, new byte[] {'a'});
         Idea other = ideaService.create("other", null, null, 0, null);
         ideaService.createComment(other.getId(), "keep");
 
@@ -38,7 +43,10 @@ class IdeaAndTradeServiceTest {
     }
 
     private long count(String table) {
-        return ((Number) em.getEntityManager().createNativeQuery("SELECT COUNT(*) FROM " + table).getSingleResult()).longValue();
+        return ((Number) em.getEntityManager()
+                        .createNativeQuery("SELECT COUNT(*) FROM " + table)
+                        .getSingleResult())
+                .longValue();
     }
 
     // ── Trade ─────────────────────────────────────────────────────────────────
@@ -62,10 +70,12 @@ class IdeaAndTradeServiceTest {
 
     @Test
     void tradeRatingIsClampedAndTitleTrimmed() {
-        assertThat(tradeService.create("  t  ", null, null, 9, null).getRating()).isEqualTo(5);
+        assertThat(tradeService.create("  t  ", null, null, 9, null).getRating())
+                .isEqualTo(5);
         Trade low = tradeService.create("t", null, null, -3, null);
         assertThat(low.getRating()).isZero();
-        assertThat(tradeService.create("  t  ", null, null, null, null).getTitle()).isEqualTo("t");
+        assertThat(tradeService.create("  t  ", null, null, null, null).getTitle())
+                .isEqualTo("t");
     }
 
     @Test
@@ -73,7 +83,8 @@ class IdeaAndTradeServiceTest {
         TradeCategory cat = tradeService.createCategory("失败").orElseThrow();
         Trade trade = tradeService.create("t", null, null, 0, cat.getId());
 
-        Trade updated = tradeService.update(trade.getId(), " ", "new", null, null, null).orElseThrow();
+        Trade updated =
+                tradeService.update(trade.getId(), " ", "new", null, null, null).orElseThrow();
 
         assertThat(updated.getCategory()).isNull();
         assertThat(updated.getTitle()).isEqualTo("t"); // blank title keeps the old one
@@ -115,7 +126,9 @@ class IdeaAndTradeServiceTest {
         ideaService.unarchiveCategory(cat.getId());
         flushAndClear();
 
-        assertThat(ideaService.getAll(cat.getId())).extracting(Idea::getId).containsExactlyInAnyOrder(a.getId(), b.getId());
+        assertThat(ideaService.getAll(cat.getId()))
+                .extracting(Idea::getId)
+                .containsExactlyInAnyOrder(a.getId(), b.getId());
         assertThat(ideaService.getArchived()).isEmpty();
     }
 

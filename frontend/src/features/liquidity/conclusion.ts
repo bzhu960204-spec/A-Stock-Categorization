@@ -22,13 +22,21 @@ export interface Conclusion {
 }
 
 const SHORT_NAME: Record<string, string> = {
-  LIQ_RATIO: '准备金比例', SRF_AMT: 'SRF 用量', RESERVES: '准备金', ONRRP_AMT: '逆回购', TGA: 'TGA',
-  RMP_4W: '短债购买（4 周）', HY_OAS: '高收益债利差',
+  LIQ_RATIO: '准备金比例',
+  SRF_AMT: 'SRF 用量',
+  RESERVES: '准备金',
+  ONRRP_AMT: '逆回购',
+  TGA: 'TGA',
+  RMP_4W: '短债购买（4 周）',
+  HY_OAS: '高收益债利差',
 };
 export const shortName = (card: Pick<LiquidityCard, 'code' | 'name'>) => SHORT_NAME[card.code] ?? card.name;
 
 const VERDICT: Record<LiquidityStatus, string> = {
-  RED: '资金面紧张', YELLOW: '资金面偏紧', GREEN: '资金面正常', NONE: '暂无足够数据（等待同步完成，或先配置 FRED API Key）',
+  RED: '资金面紧张',
+  YELLOW: '资金面偏紧',
+  GREEN: '资金面正常',
+  NONE: '暂无足够数据（等待同步完成，或先配置 FRED API Key）',
 };
 
 /** What the worst core indicator says about the market, for the verdict's parenthesis. */
@@ -50,13 +58,17 @@ const severity = (s: LiquidityStatus) => (s === 'RED' ? 2 : s === 'YELLOW' ? 1 :
 function verdict(d: LiquidityDashboard, core: LiquidityCard[]): string {
   const status = d.overallStatus;
   const worst = core.find(c => c.status === status);
-  const cause = worst && (status === 'RED' || status === 'YELLOW') ? CAUSE[worst.code]?.[status === 'RED' ? 0 : 1] : null;
+  const cause =
+    worst && (status === 'RED' || status === 'YELLOW') ? CAUSE[worst.code]?.[status === 'RED' ? 0 : 1] : null;
   return cause ? `${VERDICT[status]}（${cause}）` : VERDICT[status];
 }
 
 function radarText(radar: Pick<QeRadarView, 'stage' | 'likelihood' | 'unreadAlerts'>): string {
   const since = radar.stage.since ? `（自 ${radar.stage.since}）` : '';
-  const parts = [`放水阶段 ${stageLabel(radar.stage.level, radar.stage.name)}${since}`, `升级可能性 ${LIKELIHOOD_LABEL[radar.likelihood.level]}`];
+  const parts = [
+    `放水阶段 ${stageLabel(radar.stage.level, radar.stage.name)}${since}`,
+    `升级可能性 ${LIKELIHOOD_LABEL[radar.likelihood.level]}`,
+  ];
   if (radar.unreadAlerts > 0) parts.push(`未读提醒 ${radar.unreadAlerts}`);
   return parts.join(' · ');
 }
@@ -71,18 +83,25 @@ function amountMove(card: LiquidityCard): string {
 }
 
 export function buildConclusion(
-  d: LiquidityDashboard, radar: Pick<QeRadarView, 'stage' | 'likelihood' | 'unreadAlerts'> | null | undefined,
+  d: LiquidityDashboard,
+  radar: Pick<QeRadarView, 'stage' | 'likelihood' | 'unreadAlerts'> | null | undefined,
 ): Conclusion {
   const core = OVERALL_CODES.map(code => d.cards.find(c => c.code === code)).filter((c): c is LiquidityCard => !!c);
   const drivers = core
     .filter(c => (c.status === 'RED' || c.status === 'YELLOW') && c.latest)
     .sort((a, b) => severity(b.status) - severity(a.status))
-    .map(c => ({ text: `${shortName(c)} ${formatValue(c.latest?.value, c.unit)}（${STATUS_LABEL[c.status]}）`, status: c.status }));
+    .map(c => ({
+      text: `${shortName(c)} ${formatValue(c.latest?.value, c.unit)}（${STATUS_LABEL[c.status]}）`,
+      status: c.status,
+    }));
 
   const lightChanges = d.cards
     .filter(c => c.prevStatus !== 'NONE' && c.status !== 'NONE' && c.prevStatus !== c.status)
     .sort((a, b) => severity(b.status) - severity(a.status))
-    .map(c => ({ text: `${shortName(c)} ${STATUS_LABEL[c.prevStatus]} → ${STATUS_LABEL[c.status]}`, status: c.status }));
+    .map(c => ({
+      text: `${shortName(c)} ${STATUS_LABEL[c.prevStatus]} → ${STATUS_LABEL[c.status]}`,
+      status: c.status,
+    }));
   const amountChanges = d.cards
     .filter(c => AMOUNT_CODES.includes(c.code) && c.change != null && Math.abs(c.change) >= MIN_AMOUNT_MOVE_BN)
     .sort((a, b) => Math.abs(b.change ?? 0) - Math.abs(a.change ?? 0))
