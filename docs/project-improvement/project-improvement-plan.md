@@ -1361,3 +1361,7 @@ PDFBox 3.0.5、POI 5.4.1 为自管版本，未动。前端无改动。
 4. **合并后要撤销**：`data` 列已删除，只回退代码不够。需要停止应用，用第 1 步的离线备份 `restore-db`，再 revert 代码；`files/images/` 中留下的文件不影响旧版本，可以手动删除。
 
 **D3b 完成。** 第 8 节剩余：提醒、统计看板、行情联动、数据导入。
+
+### 2026-11-29 · 合并 D3b（图片落盘）到 main
+
+合并前你已停止 dev（8085 / 5173 未监听，数据库无锁文件），随后运行 `backup-db.cmd` 做离线备份 `stockdb-20261129-214602.zip`（25.4 MB，含 `stockdb.mv.db` 与 `files/`），作为回滚基准。`feat/d3b-images-to-files` 以快进方式合并到 main（`95b2cc1`），无新增 Maven / npm 依赖；已删除 worktree（`%TEMP%\wt-img`）与分支。V12 将在下次启动 dev 时执行。main 未推送。
