@@ -1078,3 +1078,9 @@ PDFBox 3.0.5、POI 5.4.1 为自管版本，未动。前端无改动。
 4. 恢复备份时请使用 `restore-db.cmd`，或同时解压 `stockdb.mv.db` 与 `files/`；只恢复库会导致附件下载返回 404。
 
 **D3 完成。下一步（建议）**：D2b——在线备份改用一致的导出方式；然后做第 8 节（数据导入导出可复用 D3 的 `files/` 布局与 D2b 的导出方式）。
+
+### 2026-11-29 · 合并 D3 到 main
+
+按 D3 记录中的建议，合并前先由你停止 dev 后端（8085），再运行 `backup-db.cmd`。8080 上运行的是另一个项目（AI Knowledge Vault），其备份接口返回 401，脚本随后走离线模式，生成 `stockdb-20261129-161926.zip`（17.9 MB）。核对结果：解压出的库文件与当时的 `stockdb.mv.db` 逐字节一致，Flyway 版本为 V10，附件仍以 BLOB 保存（44,393 字节）。**这份备份就是 D3 的回滚基准**。
+
+`feat/d3-attachment-files` 以快进方式合并到 main（`8dd1099`），无新增依赖。你重启 dev 后，V11 把 1 个附件移到 `backend/data/files/idea-attachments/91/`。`backend/data` 是指向 OneDrive 的 Junction，所以 `files/` 与库、备份一样位于 OneDrive 中。附件下载结果与合并前逐字节一致（SHA-256 `4f2f86d9…`），`Content-Type` / `Content-Disposition` / `Content-Length` 不变。Idea / 交易 / 股票 / 流动性与美股估值的仪表盘及同步状态、备份列表等接口均正常。main 未推送。下一步：D2b。
