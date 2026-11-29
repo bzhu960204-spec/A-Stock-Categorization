@@ -1,4 +1,5 @@
 import { useMemo, useRef, useState, type MouseEvent } from 'react';
+import { useQueryClient } from '@tanstack/react-query';
 import { ThemePicker } from '../../ThemePicker';
 import { type DocEditorHandle } from '../../DocEditor';
 import CategorySidebar from '../../CategorySidebar';
@@ -16,6 +17,7 @@ import {
   ALL_REPORT_CATEGORIES,
   REPORT_FORM,
   filterReports,
+  findReport,
   reportCategoryOptions,
   useArchivedReports,
   useResearchApi,
@@ -23,6 +25,7 @@ import {
   useSectors,
 } from './researchQueries';
 import { ReportMetaFields } from './ReportMetaFields';
+import { useOpenFromUrl } from '../search/useOpenFromUrl';
 import docList from '../docs/DocList.module.css';
 
 interface ResearchModuleProps {
@@ -72,6 +75,8 @@ export default function ResearchModule({ onGoHome, forceArchived = false }: Rese
   const { archived, loading: loadingArchived } = useArchivedReports(forceArchived);
   const modal = useEditableModal(REPORT_FORM);
   const docEditorRef = useRef<DocEditorHandle>(null);
+  const queryClient = useQueryClient();
+  useOpenFromUrl(id => findReport(queryClient, id, forceArchived), modal.openRead);
 
   const selectedSector = sectorId === null ? null : (sectors.find(s => s.id === sectorId) ?? null);
   const categories = useMemo(() => reportCategoryOptions(reports), [reports]);

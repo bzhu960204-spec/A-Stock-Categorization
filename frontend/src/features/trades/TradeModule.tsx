@@ -1,4 +1,5 @@
 import { useRef, useState } from 'react';
+import { useQueryClient } from '@tanstack/react-query';
 import { ThemePicker } from '../../ThemePicker';
 import { type DocEditorHandle } from '../../DocEditor';
 import CategorySidebar from '../../CategorySidebar';
@@ -9,12 +10,13 @@ import DocEditModal from '../../DocEditModal';
 import DocReadModal from '../../DocReadModal';
 import { printDocument } from '../../printExport';
 import type { Trade, TradeCategory } from '../../api';
-import { ALL_SUB_CATEGORIES } from '../docs/docQueries';
+import { ALL_SUB_CATEGORIES, docKeys } from '../docs/docQueries';
 import { useDocBrowser, useDocCategories } from '../docs/useDocCollection';
 import { useDocModal } from '../docs/useDocModal';
 import { useDocActions, type DocMessages } from '../docs/useDocActions';
 import { DocItemRow, DocListState, DocMetaFields } from '../docs/DocListParts';
 import { tradeSource } from './tradeSource';
+import { findInList, useOpenFromUrl } from '../search/useOpenFromUrl';
 import docList from '../docs/DocList.module.css';
 
 interface TradeModuleProps {
@@ -52,6 +54,11 @@ export default function TradeModule({ onGoHome }: TradeModuleProps) {
     messages: MESSAGES,
   });
   const docEditorRef = useRef<DocEditorHandle>(null);
+  const queryClient = useQueryClient();
+  useOpenFromUrl(
+    id => findInList(queryClient, docKeys(tradeSource.scope).list(null), s => tradeSource.list(null, s), id),
+    modal.openRead,
+  );
   const [dragTrade, setDragTrade] = useState<Trade | null>(null);
 
   const folderName = browser.filter === null ? undefined : categories.find(c => c.id === browser.filter)?.name;

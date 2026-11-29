@@ -1,4 +1,4 @@
-import { useQuery, useQueryClient } from '@tanstack/react-query';
+import { useQuery, useQueryClient, type QueryClient } from '@tanstack/react-query';
 import {
   archiveSector,
   archiveSectorReport,
@@ -21,6 +21,7 @@ import {
 } from '../../api';
 import { docKeys } from '../docs/docQueries';
 import type { EditableForm } from '../docs/useDocModal';
+import { findInList } from '../search/useOpenFromUrl';
 
 /** Same key layout as the other document modules: report lists under `items`, sectors under `categories`. */
 export const researchKeys = docKeys('research');
@@ -90,6 +91,13 @@ export function useSectorReports(sectorId: number | null, enabled: boolean) {
     enabled,
   });
   return { reports: query.data ?? (EMPTY as SectorReport[]), loading: enabled && query.isPending };
+}
+
+/** A report for the Ctrl+K deep link, from the cached list the module shows (all active reports, or the archive). */
+export function findReport(queryClient: QueryClient, id: number, archived: boolean) {
+  return archived
+    ? findInList(queryClient, researchKeys.archived, async signal => (await getArchivedSectorReports(signal)).data, id)
+    : findInList(queryClient, researchKeys.list(null), async signal => (await getAllSectorReports(signal)).data, id);
 }
 
 export function useArchivedReports(enabled: boolean) {

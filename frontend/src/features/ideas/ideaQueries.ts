@@ -1,4 +1,4 @@
-import { useQuery, useQueryClient } from '@tanstack/react-query';
+import { useQuery, useQueryClient, type QueryClient } from '@tanstack/react-query';
 import {
   archiveIdea,
   archiveIdeaCategory,
@@ -28,6 +28,7 @@ import {
   type IdeaComment,
 } from '../../api';
 import { docKeys, type DocSource } from '../docs/docQueries';
+import { findInList } from '../search/useOpenFromUrl';
 
 export const ideaSource: DocSource<Idea, IdeaCategory> = {
   scope: 'ideas',
@@ -48,6 +49,13 @@ const attachmentsKey = (ideaId: number | null) => [ideaSource.scope, 'attachment
 const commentsKey = (ideaId: number | null) => [ideaSource.scope, 'comments', ideaId] as const;
 
 const EMPTY: never[] = [];
+
+/** An idea for the Ctrl+K deep link, from the cached list the module shows (all active ideas, or the archive). */
+export function findIdea(queryClient: QueryClient, id: number, archived: boolean) {
+  return archived
+    ? findInList(queryClient, keys.archived, async signal => (await getArchivedIdeas(signal)).data, id)
+    : findInList(queryClient, keys.list(null), signal => ideaSource.list(null, signal), id);
+}
 
 export function useArchivedIdeas(enabled: boolean) {
   const query = useQuery({

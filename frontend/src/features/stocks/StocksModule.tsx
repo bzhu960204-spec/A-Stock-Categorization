@@ -24,6 +24,7 @@ import {
   archiveStock,
   unarchiveStock,
   getErrorMessage,
+  getStock,
   type Stock,
   type StockSummary,
   type Category,
@@ -34,6 +35,7 @@ import { matchesKeyword, type CategoryFilterMode } from './stockQueries';
 import { useCategories, useStockCache, useStockList, useStockTimeline } from './useStockData';
 import { useCategoryManager } from './useCategoryManager';
 import { useBasicInfoEditor } from './useBasicInfoEditor';
+import { PANEL_PARAM, useOpenFromUrl } from '../search/useOpenFromUrl';
 import styles from './StockList.module.css';
 
 const SEARCH_DEBOUNCE_MS = 300;
@@ -89,6 +91,12 @@ export default function StocksModule({ onGoHome, forceArchived }: StocksModulePr
   const [documentStock, setDocumentStock] = useState<StockSummary | null>(null);
   const [timelineStock, setTimelineStock] = useState<StockSummary | null>(null);
   const [selectedTimelineDayKey, setSelectedTimelineDayKey] = useState<string | null>(null);
+
+  // Ctrl+K palette: ?open=<id> opens the profile, with &panel=docs the document center.
+  useOpenFromUrl<StockSummary>(
+    async id => (await getStock(id)).data,
+    (stock, params) => (params.get(PANEL_PARAM) === 'docs' ? setDocumentStock(stock) : setProfileStock(stock)),
+  );
 
   const timeline = useStockTimeline(timelineStock?.id ?? null);
   useEffect(() => {

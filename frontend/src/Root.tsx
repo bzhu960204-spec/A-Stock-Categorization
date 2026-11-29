@@ -2,6 +2,7 @@ import { lazy, Suspense, useCallback, type ComponentType } from 'react';
 import { Navigate, Route, Routes, useNavigate, useParams } from 'react-router';
 import { PageLoading } from './shared/ui/PageLoading';
 import { DesktopNotifier } from './shared/notifications/DesktopNotifier';
+import { GlobalSearch } from './features/search/GlobalSearch';
 import { isArchiveKind, modulePath, type ArchiveKind } from './app/modules';
 
 // Each module is its own chunk, fetched the first time its route is visited.
@@ -52,6 +53,7 @@ export default function Root() {
   return (
     <Suspense fallback={<PageLoading />}>
       <DesktopNotifier />
+      <GlobalSearch />
       <Routes>
         <Route path="/" element={<HomeRoute />} />
         <Route path="/stocks" element={<ModuleRoute component={StocksModule} />} />

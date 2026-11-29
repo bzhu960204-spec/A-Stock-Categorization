@@ -1,4 +1,5 @@
 import { useMemo, useRef, useState, type MouseEvent } from 'react';
+import { useQueryClient } from '@tanstack/react-query';
 import { ThemePicker } from '../../ThemePicker';
 import { type DocEditorHandle } from '../../DocEditor';
 import CategorySidebar from '../../CategorySidebar';
@@ -15,7 +16,15 @@ import { useDocActions, type DocMessages } from '../docs/useDocActions';
 import { DocItemRow, DocListState, DocMetaFields } from '../docs/DocListParts';
 import { IdeaReadModal } from './IdeaReadModal';
 import { IdeaAttachmentsSection } from './IdeaAttachmentsSection';
-import { ideaSource, useArchivedIdeas, useIdeaArchive, useIdeaAttachments, useIdeaComments } from './ideaQueries';
+import {
+  findIdea,
+  ideaSource,
+  useArchivedIdeas,
+  useIdeaArchive,
+  useIdeaAttachments,
+  useIdeaComments,
+} from './ideaQueries';
+import { useOpenFromUrl } from '../search/useOpenFromUrl';
 import docList from '../docs/DocList.module.css';
 
 interface IdeaModuleProps {
@@ -49,6 +58,9 @@ export default function IdeaModule({ onGoHome, forceArchived = false }: IdeaModu
   const cache = useDocCache(ideaSource.scope);
   const docEditorRef = useRef<DocEditorHandle>(null);
   const [dragIdea, setDragIdea] = useState<Idea | null>(null);
+
+  const queryClient = useQueryClient();
+  useOpenFromUrl(id => findIdea(queryClient, id, forceArchived), modal.openRead);
 
   const current = modal.item;
   const attachments = useIdeaAttachments(modal.open ? (current?.id ?? null) : null);

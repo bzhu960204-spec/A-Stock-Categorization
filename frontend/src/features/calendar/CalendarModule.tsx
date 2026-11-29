@@ -1,4 +1,4 @@
-import { useMemo, useState } from 'react';
+import { useCallback, useMemo, useState } from 'react';
 import { getErrorMessage, type MarketEvent } from '../../api';
 import { useToast } from '../../shared/ui/feedback/useFeedback';
 import {
@@ -16,6 +16,7 @@ import { EventModal } from './EventModal';
 import { ImportModal, type ImportMode } from './ImportModal';
 import { MonthGrid } from './MonthGrid';
 import { DayEventsPanel } from './DayEventsPanel';
+import { DATE_PARAM, useConsumeParam } from '../search/useOpenFromUrl';
 import styles from './Calendar.module.css';
 
 interface CalendarModuleProps {
@@ -36,6 +37,15 @@ export default function CalendarModule({ onGoHome }: CalendarModuleProps) {
   const [importing, setImporting] = useState(false);
   const [importError, setImportError] = useState('');
   const [importResult, setImportResult] = useState<{ ok: number; skipped: number } | null>(null);
+
+  // Ctrl+K palette: ?date=YYYY-MM-DD shows that month with the day selected.
+  const showDate = useCallback((value: string) => {
+    const m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(value);
+    if (!m) return;
+    setView({ year: Number(m[1]), month: Number(m[2]) });
+    setSelectedDay(Number(m[3]));
+  }, []);
+  useConsumeParam(DATE_PARAM, showDate);
 
   const { year, month } = view;
   const { events, loading } = useMonthEvents(year, month);

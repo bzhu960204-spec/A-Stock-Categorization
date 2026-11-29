@@ -422,6 +422,14 @@ export const updateTrade = (id: number, payload: DocEntryPayload) => API.put<Tra
 export const updateTradeRating = (id: number, rating: number) => API.patch<Trade>(`/trades/${id}/rating`, { rating });
 export const deleteTrade = (id: number) => API.delete(`/trades/${id}`);
 
+// ===== Global search (Ctrl+K, generated types) =====
+export type GlobalSearchResponse = Schemas['GlobalSearchResponse'];
+export type GlobalSearchGroup = Schemas['GlobalSearchGroup'];
+export type GlobalSearchHit = Schemas['GlobalSearchHit'];
+
+export const globalSearch = (q: string, signal?: AbortSignal) =>
+  API.get<GlobalSearchResponse>('/search', { params: { q }, signal });
+
 // ===== Valuation Comparison (估值比较) APIs =====
 export interface ValuationSnapshot {
   id: number;

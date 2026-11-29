@@ -260,6 +260,22 @@ export interface paths {
         patch: operations["unarchiveIdea"];
         trace?: never;
     };
+    "/api/search": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["globalSearch"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/tech-cycles": {
         parameters: {
             query?: never;
@@ -439,6 +455,29 @@ export interface components {
         DocRatingPayload: {
             /** Format: int32 */
             rating: number;
+        };
+        GlobalSearchGroup: {
+            /** @enum {string} */
+            kind: "STOCK" | "REPORT" | "IDEA" | "TRADE" | "EVENT";
+            /** Format: int32 */
+            total: number;
+            hits: components["schemas"]["GlobalSearchHit"][];
+        };
+        GlobalSearchHit: {
+            /** Format: int64 */
+            id: number;
+            title: string;
+            subtitle: string | null;
+            location: string | null;
+            snippet: string | null;
+            /** @enum {string} */
+            match: "TITLE" | "CONTENT" | "SOURCE" | "PROFILE" | "DOCUMENT" | "EARNINGS" | "INDUSTRY_CHAIN";
+            archived: boolean;
+            date: string | null;
+        };
+        GlobalSearchResponse: {
+            query: string;
+            groups: components["schemas"]["GlobalSearchGroup"][];
         };
         IdeaAttachmentDto: {
             /** Format: int64 */
@@ -1089,6 +1128,28 @@ export interface operations {
                 };
                 content: {
                     "*/*": components["schemas"]["IdeaDto"];
+                };
+            };
+        };
+    };
+    globalSearch: {
+        parameters: {
+            query?: {
+                q?: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["GlobalSearchResponse"];
                 };
             };
         };

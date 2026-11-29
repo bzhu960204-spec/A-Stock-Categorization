@@ -684,6 +684,33 @@
         }
       }
     },
+    "/api/search" : {
+      "get" : {
+        "tags" : [ "global-search-controller" ],
+        "operationId" : "globalSearch",
+        "parameters" : [ {
+          "name" : "q",
+          "in" : "query",
+          "required" : false,
+          "schema" : {
+            "type" : "string",
+            "default" : ""
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "description" : "OK",
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/GlobalSearchResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/tech-cycles" : {
       "get" : {
         "tags" : [ "tech-cycle-controller" ],
@@ -1253,6 +1280,73 @@
           }
         },
         "required" : [ "rating" ]
+      },
+      "GlobalSearchGroup" : {
+        "type" : "object",
+        "properties" : {
+          "kind" : {
+            "type" : "string",
+            "enum" : [ "STOCK", "REPORT", "IDEA", "TRADE", "EVENT" ]
+          },
+          "total" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "hits" : {
+            "type" : "array",
+            "items" : {
+              "$ref" : "#/components/schemas/GlobalSearchHit"
+            }
+          }
+        },
+        "required" : [ "hits", "kind", "total" ]
+      },
+      "GlobalSearchHit" : {
+        "type" : "object",
+        "properties" : {
+          "id" : {
+            "type" : "integer",
+            "format" : "int64"
+          },
+          "title" : {
+            "type" : "string"
+          },
+          "subtitle" : {
+            "type" : [ "string", "null" ]
+          },
+          "location" : {
+            "type" : [ "string", "null" ]
+          },
+          "snippet" : {
+            "type" : [ "string", "null" ]
+          },
+          "match" : {
+            "type" : "string",
+            "enum" : [ "TITLE", "CONTENT", "SOURCE", "PROFILE", "DOCUMENT", "EARNINGS", "INDUSTRY_CHAIN" ]
+          },
+          "archived" : {
+            "type" : "boolean"
+          },
+          "date" : {
+            "type" : [ "string", "null" ]
+          }
+        },
+        "required" : [ "archived", "date", "id", "location", "match", "snippet", "subtitle", "title" ]
+      },
+      "GlobalSearchResponse" : {
+        "type" : "object",
+        "properties" : {
+          "query" : {
+            "type" : "string"
+          },
+          "groups" : {
+            "type" : "array",
+            "items" : {
+              "$ref" : "#/components/schemas/GlobalSearchGroup"
+            }
+          }
+        },
+        "required" : [ "groups", "query" ]
       },
       "IdeaAttachmentDto" : {
         "type" : "object",
