@@ -2,7 +2,15 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 import { useNavigate } from 'react-router';
 import { ThemePicker } from './ThemePicker';
 import { modulePath, type ModuleId } from './app/modules';
-import { getConfig, getProxySettings, saveConfig, type AppConfig, type KeySource, type ProxySettings } from './api';
+import {
+  DATA_EXPORT_URL,
+  getConfig,
+  getProxySettings,
+  saveConfig,
+  type AppConfig,
+  type KeySource,
+  type ProxySettings,
+} from './api';
 import { ProxySettingsModal } from './features/proxy/ProxySettingsModal';
 import { proxySummary } from './features/proxy/proxyUtils';
 import { useQeUnreadAlerts, useQeUnreadCount } from './features/liquidity/liquidityQueries';
@@ -353,6 +361,18 @@ export default function HomePage({ onSelectModule }: HomePageProps) {
               >
                 代理设置…
               </button>
+            </div>
+          </div>
+          <div className={styles.settingsTitle}>数据</div>
+          <div className={styles.settingsRow}>
+            <span className={styles.settingsHint}>
+              导出你录入的全部内容：每张表一个 JSON、Idea 附件、编辑器图片，以及便于阅读的 Markdown / HTML 副本。
+              不含可重新同步的行情数据，也不含 API Key。导出不能代替自动备份（恢复请用 restore-db.cmd）。
+            </span>
+            <div>
+              <a className="cancel-btn" href={DATA_EXPORT_URL} download>
+                导出全部数据
+              </a>
             </div>
           </div>
         </div>

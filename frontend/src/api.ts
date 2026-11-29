@@ -525,6 +525,9 @@ export const saveProxySettings = (body: { enabled: boolean; address: string; pro
 export const testProxy = (address: string) =>
   API.post<ProxyProbeResult[]>('/config/proxy/test', { address }, { timeout: 60_000 });
 
+/** Zip of everything the user entered (JSON per table + attachments + images + readable copy); a plain link download. */
+export const DATA_EXPORT_URL = '/api/admin/export';
+
 // ===== Liquidity Monitor (美元流动性监测) APIs =====
 export type LiquidityStatus = 'GREEN' | 'YELLOW' | 'RED' | 'NONE';
 export type ThresholdDirection = 'HIGHER_IS_WORSE' | 'LOWER_IS_WORSE';

@@ -98,6 +98,17 @@ cd frontend && npm run gen:api                                          # 重新
 - **手动备份**：运行 `backup-db.cmd`。应用运行中会调用 `POST /api/admin/backups` 在线备份；应用未运行时离线打包数据库文件和 `files/`。
 - **恢复**：先停止应用，运行 `restore-db.cmd <zip 文件名或路径>`（不带参数时列出最近的备份）。脚本会先把当前的库和 `files/` 移到 `backend/data/pre-restore-<时间>/`，再恢复数据库和 `files/`；恢复失败时会把原来的库和文件放回去。在线备份由 H2 `RunScript` 重建数据库，使用备份中记录的 H2 版本（从 `~/.m2` 或 `backend/target/*.jar` 中查找，需要 Java）；数据库用户名与密码取自 `DB_USERNAME` / `DB_PASSWORD`（环境变量或 `.env`，默认 `sa` / 空）。离线备份和 D2b 之前的备份直接解压 `stockdb.mv.db`。附件改为文件存储（D3）之前的旧备份没有 `files/`，附件仍在库中，启动时会由 Flyway V11 自动移出。
 
+## 数据导出
+
+首页 ⚙ 设置 →「数据」→「导出全部数据」（即 `GET /api/admin/export`），下载 `stockcard-export-<时间>.zip`，内含你录入的全部内容，可以脱离本应用阅读或迁移到其他工具：
+
+- `manifest.json`：格式版本、库结构版本、各表条数，以及各目录的说明；
+- `data/<表名>.json`：每张表一个文件，每行一个对象，键为数据库列名，表之间通过 id 关联；
+- `files/`：Idea 附件；`images/`：编辑器中粘贴的图片（正文中以 `/api/images/<id>` 引用）；
+- `readable/`：便于阅读的副本，入口为 `readable/index.html`。股票档案、文档、产业链、财报是 Markdown（`.md`），Idea、交易、研报是 HTML；图片与附件链接都指向 zip 内的文件。
+
+不导出：可以重新同步的行情与宏观数据（只导出手动序列的观测值、阈值、周报快照、告警规则与手动录入的 FactSet 远期 PE）、同步日志与雷达状态、财报日历条目，以及 API Key（代理设置会导出）。导出不能代替备份，导出文件也不能导回本应用（导入功能尚未实现）；恢复请用上面的 `restore-db.cmd`。新增数据表时，需要在 `DataExportService` 中归类（全部导出、部分导出或不导出），否则 `DataExportServiceTest` 会失败。
+
 ## 数据库结构变更（Flyway）
 
 表结构由 Flyway 管理（`backend/src/main/resources/db/migration`），Hibernate 只做校验（`ddl-auto=validate`）。
