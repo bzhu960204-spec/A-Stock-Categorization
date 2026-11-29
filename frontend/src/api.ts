@@ -216,73 +216,40 @@ export const unarchiveSectorReport = (sectorId: number, reportId: number) =>
   API.patch<SectorReport>(`/research/sectors/${sectorId}/reports/${reportId}/unarchive`);
 
 // ===== Earnings Reports (财报分析) APIs =====
-export interface EarningsReport {
-  id: number;
-  stockId: number;
-  stockCode: string;
-  stockName: string;
-  title: string;
-  fiscalPeriod?: string;
-  result?: 'BEAT' | 'MISS' | 'IN_LINE';
-  reportDate?: string; // ISO date "YYYY-MM-DD"
-  content?: string;
-  createdAt: string;
-  updatedAt: string;
-}
+export type EarningsReport = Schemas['EarningsReport'];
+export type EarningsReportRequest = Schemas['EarningsReportRequest'];
 
 export const getEarningsReports = (stockId: number) => API.get<EarningsReport[]>(`/stocks/${stockId}/earnings`);
-export const createEarningsReport = (
-  stockId: number,
-  payload: Omit<EarningsReport, 'id' | 'stockId' | 'stockCode' | 'stockName' | 'createdAt' | 'updatedAt'>,
-) => API.post<EarningsReport>(`/stocks/${stockId}/earnings`, payload);
-export const updateEarningsReport = (
-  stockId: number,
-  reportId: number,
-  payload: Omit<EarningsReport, 'id' | 'stockId' | 'stockCode' | 'stockName' | 'createdAt' | 'updatedAt'>,
-) => API.put<EarningsReport>(`/stocks/${stockId}/earnings/${reportId}`, payload);
+export const createEarningsReport = (stockId: number, payload: EarningsReportRequest) =>
+  API.post<EarningsReport>(`/stocks/${stockId}/earnings`, payload);
+export const updateEarningsReport = (stockId: number, reportId: number, payload: EarningsReportRequest) =>
+  API.put<EarningsReport>(`/stocks/${stockId}/earnings/${reportId}`, payload);
 export const deleteEarningsReport = (stockId: number, reportId: number) =>
   API.delete(`/stocks/${stockId}/earnings/${reportId}`);
 
 // ===== Industry Chain (产业链) APIs =====
-export interface IndustryChain {
-  id: number;
-  stockId: number;
-  title: string;
-  content: string;
-  createdAt: string;
-  updatedAt: string;
-}
+export type IndustryChain = Schemas['IndustryChain'];
+export type IndustryChainRequest = Schemas['IndustryChainRequest'];
 
 export const getIndustryChains = (stockId: number) => API.get<IndustryChain[]>(`/stocks/${stockId}/industry-chains`);
-export const createIndustryChain = (stockId: number, payload: Pick<IndustryChain, 'title' | 'content'>) =>
+export const createIndustryChain = (stockId: number, payload: IndustryChainRequest) =>
   API.post<IndustryChain>(`/stocks/${stockId}/industry-chains`, payload);
-export const updateIndustryChain = (
-  stockId: number,
-  chainId: number,
-  payload: Pick<IndustryChain, 'title' | 'content'>,
-) => API.put<IndustryChain>(`/stocks/${stockId}/industry-chains/${chainId}`, payload);
+export const updateIndustryChain = (stockId: number, chainId: number, payload: IndustryChainRequest) =>
+  API.put<IndustryChain>(`/stocks/${stockId}/industry-chains/${chainId}`, payload);
 export const deleteIndustryChain = (stockId: number, chainId: number) =>
   API.delete(`/stocks/${stockId}/industry-chains/${chainId}`);
 
 // ===== Market Calendar (市场日历) APIs =====
-export interface MarketEvent {
-  id: number;
-  title: string;
-  eventDate: string; // ISO date string "YYYY-MM-DD"
-  description?: string;
-  category?: string; // 政策 | 财报 | 经济数据 | 央行 | 其他
-  importance?: 'HIGH' | 'MEDIUM' | 'LOW';
-  createdAt?: string;
-  updatedAt?: string;
-}
+// Also read by the liquidity / market-valuation trend charts (eventDate + title only).
+export type MarketEvent = Schemas['MarketEvent'];
+export type MarketEventRequest = Schemas['MarketEventRequest'];
 
 export const getMarketEvents = (year: number, month: number, signal?: AbortSignal) =>
   API.get<MarketEvent[]>('/market-events', { params: { year, month }, signal });
 export const getMarketEventsInRange = (from: string, to: string) =>
   API.get<MarketEvent[]>('/market-events/range', { params: { from, to } });
-export const createMarketEvent = (event: Omit<MarketEvent, 'id' | 'createdAt' | 'updatedAt'>) =>
-  API.post<MarketEvent>('/market-events', event);
-export const updateMarketEvent = (id: number, event: Omit<MarketEvent, 'id' | 'createdAt' | 'updatedAt'>) =>
+export const createMarketEvent = (event: MarketEventRequest) => API.post<MarketEvent>('/market-events', event);
+export const updateMarketEvent = (id: number, event: MarketEventRequest) =>
   API.put<MarketEvent>(`/market-events/${id}`, event);
 export const deleteMarketEvent = (id: number) => API.delete(`/market-events/${id}`);
 

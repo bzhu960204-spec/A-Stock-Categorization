@@ -260,6 +260,54 @@ export interface paths {
         patch: operations["unarchiveIdea"];
         trace?: never;
     };
+    "/api/market-events": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["getEventsByMonth"];
+        put?: never;
+        post: operations["createEvent"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/market-events/range": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["getEventsByRange"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/market-events/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put: operations["updateEvent"];
+        post?: never;
+        delete: operations["deleteEvent"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/search": {
         parameters: {
             query?: never;
@@ -271,6 +319,70 @@ export interface paths {
         put?: never;
         post?: never;
         delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/stocks/{id}/earnings": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["getEarningsReports"];
+        put?: never;
+        post: operations["createEarningsReport"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/stocks/{stockId}/earnings/{reportId}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put: operations["updateEarningsReport"];
+        post?: never;
+        delete: operations["deleteEarningsReport"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/stocks/{stockId}/industry-chains": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["getIndustryChains"];
+        put?: never;
+        post: operations["createIndustryChain"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/stocks/{stockId}/industry-chains/{chainId}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put: operations["updateIndustryChain"];
+        post?: never;
+        delete: operations["deleteIndustryChain"];
         options?: never;
         head?: never;
         patch?: never;
@@ -456,6 +568,32 @@ export interface components {
             /** Format: int32 */
             rating: number;
         };
+        EarningsReport: {
+            /** Format: int64 */
+            id: number;
+            /** Format: int64 */
+            stockId: number;
+            stockCode: string;
+            stockName: string;
+            title: string;
+            fiscalPeriod: string | null;
+            result: string | null;
+            /** Format: date */
+            reportDate: string | null;
+            content: string | null;
+            /** Format: date-time */
+            createdAt: string;
+            /** Format: date-time */
+            updatedAt: string;
+        };
+        EarningsReportRequest: {
+            title: string;
+            fiscalPeriod?: string;
+            result?: string;
+            /** Format: date */
+            reportDate?: string;
+            content?: string;
+        };
         GlobalSearchGroup: {
             /** @enum {string} */
             kind: "STOCK" | "REPORT" | "IDEA" | "TRADE" | "EVENT";
@@ -523,6 +661,46 @@ export interface components {
             archivedAt: string | null;
             createdAt: string;
             updatedAt: string;
+        };
+        IndustryChain: {
+            /** Format: int64 */
+            id: number;
+            /** Format: int64 */
+            stockId: number;
+            title: string;
+            content: string;
+            /** Format: date-time */
+            createdAt: string;
+            /** Format: date-time */
+            updatedAt: string;
+        };
+        IndustryChainRequest: {
+            title: string;
+            content: string;
+        };
+        MarketEvent: {
+            /** Format: int64 */
+            id: number;
+            title: string;
+            /** Format: date */
+            eventDate: string;
+            description: string | null;
+            category: string | null;
+            /** @enum {string|null} */
+            importance: "HIGH" | "MEDIUM" | "LOW" | null;
+            /** Format: date-time */
+            createdAt: string;
+            /** Format: date-time */
+            updatedAt: string;
+        };
+        MarketEventRequest: {
+            title: string;
+            /** Format: date */
+            eventDate: string;
+            description?: string;
+            category?: string;
+            /** @enum {string} */
+            importance?: "HIGH" | "MEDIUM" | "LOW";
         };
         TechCycle: {
             /** Format: int64 */
@@ -1132,6 +1310,122 @@ export interface operations {
             };
         };
     };
+    getEventsByMonth: {
+        parameters: {
+            query: {
+                year: number;
+                month: number;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["MarketEvent"][];
+                };
+            };
+        };
+    };
+    createEvent: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["MarketEventRequest"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["MarketEvent"];
+                };
+            };
+        };
+    };
+    getEventsByRange: {
+        parameters: {
+            query: {
+                from: string;
+                to: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["MarketEvent"][];
+                };
+            };
+        };
+    };
+    updateEvent: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["MarketEventRequest"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["MarketEvent"];
+                };
+            };
+        };
+    };
+    deleteEvent: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
     globalSearch: {
         parameters: {
             query?: {
@@ -1151,6 +1445,198 @@ export interface operations {
                 content: {
                     "*/*": components["schemas"]["GlobalSearchResponse"];
                 };
+            };
+        };
+    };
+    getEarningsReports: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["EarningsReport"][];
+                };
+            };
+        };
+    };
+    createEarningsReport: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["EarningsReportRequest"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["EarningsReport"];
+                };
+            };
+        };
+    };
+    updateEarningsReport: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                stockId: number;
+                reportId: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["EarningsReportRequest"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["EarningsReport"];
+                };
+            };
+        };
+    };
+    deleteEarningsReport: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                stockId: number;
+                reportId: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    getIndustryChains: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                stockId: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["IndustryChain"][];
+                };
+            };
+        };
+    };
+    createIndustryChain: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                stockId: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["IndustryChainRequest"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["IndustryChain"];
+                };
+            };
+        };
+    };
+    updateIndustryChain: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                stockId: number;
+                chainId: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["IndustryChainRequest"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["IndustryChain"];
+                };
+            };
+        };
+    };
+    deleteIndustryChain: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                stockId: number;
+                chainId: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
             };
         };
     };

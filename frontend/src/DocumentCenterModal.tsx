@@ -64,7 +64,7 @@ export function DocumentCenterModal({ stock, onClose }: DocumentCenterModalProps
   const [selectedEarnings, setSelectedEarnings] = useState<EarningsReport | null>(null);
   const [earningsFormTitle, setEarningsFormTitle] = useState('');
   const [earningsFormPeriod, setEarningsFormPeriod] = useState('');
-  const [earningsFormResult, setEarningsFormResult] = useState<'BEAT' | 'MISS' | 'IN_LINE' | ''>('');
+  const [earningsFormResult, setEarningsFormResult] = useState('');
   const [earningsFormDate, setEarningsFormDate] = useState('');
   const [earningsFormContent, setEarningsFormContent] = useState('');
   const earningsFormContentRef = useRef('');
@@ -210,7 +210,7 @@ export function DocumentCenterModal({ stock, onClose }: DocumentCenterModalProps
       const res = await createEarningsReport(stock.id, {
         title,
         fiscalPeriod: earningsFormPeriod || undefined,
-        result: (earningsFormResult as EarningsReport['result']) || undefined,
+        result: earningsFormResult || undefined,
         reportDate: earningsFormDate || undefined,
         content,
       });
@@ -261,7 +261,7 @@ export function DocumentCenterModal({ stock, onClose }: DocumentCenterModalProps
       const res = await updateEarningsReport(stock.id, selectedEarnings.id, {
         title,
         fiscalPeriod: earningsFormPeriod || undefined,
-        result: (earningsFormResult as EarningsReport['result']) || undefined,
+        result: earningsFormResult || undefined,
         reportDate: earningsFormDate || undefined,
         content,
       });
@@ -833,7 +833,7 @@ export function DocumentCenterModal({ stock, onClose }: DocumentCenterModalProps
                   <select
                     className={styles.earningsMetaSelect}
                     value={earningsFormResult}
-                    onChange={e => setEarningsFormResult(e.target.value as 'BEAT' | 'MISS' | 'IN_LINE' | '')}
+                    onChange={e => setEarningsFormResult(e.target.value)}
                   >
                     <option value="">-- 结果 --</option>
                     <option value="BEAT">超预期 Beat</option>

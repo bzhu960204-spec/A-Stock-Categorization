@@ -39,7 +39,15 @@ import tools.jackson.databind.node.ObjectNode;
 class OpenApiContractTest {
 
     /** Endpoints whose frontend types are generated (F7 pilot); the macro modules keep their hand-written types. */
-    static final List<String> TYPED_PATHS = List.of("/api/tech-cycles", "/api/ideas", "/api/trades", "/api/search");
+    static final List<String> TYPED_PATHS = List.of(
+            "/api/tech-cycles",
+            "/api/ideas",
+            "/api/trades",
+            "/api/search",
+            "/api/market-events",
+            "/api/stocks/{stockId}/industry-chains",
+            "/api/stocks/{id}/earnings",
+            "/api/stocks/{stockId}/earnings");
 
     private static final Path SPEC = Path.of("..", "frontend", "src", "shared", "api", "openapi.json");
     private static final ObjectMapper MAPPER = JsonMapper.builder().build();

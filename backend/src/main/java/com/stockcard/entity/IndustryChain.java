@@ -4,11 +4,13 @@ import jakarta.persistence.*;
 import java.time.LocalDateTime;
 import lombok.Data;
 import lombok.NoArgsConstructor;
+import org.jspecify.annotations.NullMarked;
 
 @Entity
 @Table(name = "industry_chains")
 @Data
 @NoArgsConstructor
+@NullMarked // API docs: every property present (see OpenApiConfig)
 public class IndustryChain {
 
     @Id

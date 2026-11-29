@@ -1,6 +1,7 @@
 package com.stockcard.dto;
 
 import com.stockcard.entity.MarketEvent;
+import io.swagger.v3.oas.annotations.media.Schema;
 import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.NotNull;
 import jakarta.validation.constraints.Pattern;
@@ -14,6 +15,7 @@ public record MarketEventRequest(
         @Size(max = 50) String category,
 
         @Pattern(regexp = "HIGH|MEDIUM|LOW", message = "必须是 HIGH / MEDIUM / LOW")
+        @Schema(allowableValues = {"HIGH", "MEDIUM", "LOW"})
         String importance) {
     public MarketEvent toEntity() {
         MarketEvent e = new MarketEvent();

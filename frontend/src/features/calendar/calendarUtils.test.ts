@@ -20,7 +20,16 @@ describe('shiftMonth', () => {
 
 describe('groupByDay', () => {
   it('groups events by day of month', () => {
-    const ev = (id: number, eventDate: string): MarketEvent => ({ id, title: `e${id}`, eventDate });
+    const ev = (id: number, eventDate: string): MarketEvent => ({
+      id,
+      title: `e${id}`,
+      eventDate,
+      description: null,
+      category: null,
+      importance: null,
+      createdAt: '2026-06-01T00:00:00',
+      updatedAt: '2026-06-01T00:00:00',
+    });
     const byDay = groupByDay([ev(1, '2026-06-03'), ev(2, '2026-06-18'), ev(3, '2026-06-03')]);
     expect(byDay.get(3)?.map(e => e.id)).toEqual([1, 3]);
     expect(byDay.get(18)?.map(e => e.id)).toEqual([2]);
