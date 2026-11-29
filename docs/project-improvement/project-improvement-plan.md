@@ -1184,3 +1184,7 @@ PDFBox 3.0.5、POI 5.4.1 为自管版本，未动。前端无改动。
 2. 合并前请运行 `backup-db.cmd`（已是 D2b 的新格式在线备份，可靠）。
 
 **D2c 完成。下一步**：第 8 节——数据导入导出（动手前先给出范围与格式方案）。
+
+### 2026-11-29 · 合并 D2c 到 main
+
+合并前运行 `backup-db.cmd`（新格式在线备份 `stockdb-20261129-174249.zip`，10.6 MB）。`fix/d2c-graceful-shutdown` 以快进方式合并到 main（`c2430da`），无新增依赖。dev 热重启后：`/v3/api-docs` 中已有 `/api/admin/shutdown`，`GET` 该路径返回 405（没有真的调用，以免关掉 dev），Idea / 宏观仪表盘 / 备份列表等接口正常。main 未推送。当前 dev 窗口仍是旧的 `start-dev.ps1` 启动的，下次停止 dev 请用 `.\stop-dev.ps1`。下一步：第 8 节。
