@@ -1,5 +1,6 @@
 package com.stockcard.service;
 
+import com.stockcard.dto.EarningsCalendarResponse;
 import com.stockcard.entity.EarningsCalendarEntry;
 import com.stockcard.entity.EarningsMonthFetch;
 import com.stockcard.repository.EarningsCalendarEntryRepository;
@@ -73,7 +74,7 @@ public class EarningsCalendarService {
     // ══════════════════════════════════════════════════════════════════════
 
     /** 返回所有已缓存的财报日历数据 + 月份拉取记录 + 近 7 天 watchlist。 */
-    public Map<String, Object> getCalendar() {
+    public EarningsCalendarResponse getCalendar() {
         List<EarningsCalendarEntry> all = entryRepo.findAll();
         return buildResponse(all);
     }
@@ -234,7 +235,7 @@ public class EarningsCalendarService {
     //  响应构建
     // ══════════════════════════════════════════════════════════════════════
 
-    private Map<String, Object> buildResponse(List<EarningsCalendarEntry> all) {
+    private EarningsCalendarResponse buildResponse(List<EarningsCalendarEntry> all) {
         // calendar: 按日期分组（保持日期升序）
         Map<String, List<EarningsCalendarEntry>> calendar = new TreeMap<>();
         for (EarningsCalendarEntry e : all) {
@@ -264,11 +265,7 @@ public class EarningsCalendarService {
         watchlist.sort(Comparator.comparing(EarningsCalendarEntry::getEntryDate)
                 .thenComparing(e -> -(e.getMarketCapRaw() == null ? 0L : e.getMarketCapRaw())));
 
-        Map<String, Object> resp = new HashMap<>();
-        resp.put("calendar", calendar);
-        resp.put("monthsFetched", monthsFetched);
-        resp.put("watchlist", watchlist);
-        return resp;
+        return new EarningsCalendarResponse(calendar, monthsFetched, watchlist);
     }
 
     // ══════════════════════════════════════════════════════════════════════

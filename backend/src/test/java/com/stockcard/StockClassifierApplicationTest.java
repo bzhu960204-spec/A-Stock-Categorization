@@ -104,6 +104,17 @@ class StockClassifierApplicationTest {
     }
 
     @Test
+    void earningsCalendarKeepsItsJsonShape() throws Exception {
+        mvc.perform(get("/api/earnings-calendar/calendar"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.calendar").isMap())
+                .andExpect(jsonPath("$.monthsFetched").isMap())
+                .andExpect(jsonPath("$.watchlist").isArray());
+        mvc.perform(get("/api/earnings-calendar/notes").param("ticker", "NONE").param("date", "2026-02-25"))
+                .andExpect(jsonPath("$.content").value(""));
+    }
+
+    @Test
     void liquidityEndpointsWorkEndToEndOnAnEmptyDatabase() throws Exception {
         mvc.perform(get("/api/liquidity/catalog"))
                 .andExpect(status().isOk())

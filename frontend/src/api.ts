@@ -178,37 +178,17 @@ export const updateMarketEvent = (id: number, event: MarketEventRequest) =>
 export const deleteMarketEvent = (id: number) => API.delete(`/market-events/${id}`);
 
 // ===== Earnings Calendar (美股财报日历) APIs =====
-
-export interface EarningsEntry {
-  id: number;
-  ticker: string;
-  name: string;
-  entryDate: string; // "YYYY-MM-DD"
-  reportTime: string; // 盘前 | 盘后 | 未公布
-  marketCap: string; // "~210B"
-  marketCapRaw: number;
-  sp500: boolean;
-  sector: string;
-  epsForecast: string;
-  epsActual: string;
-  surprise: string;
-  numEstimates: number;
-  confirmed: boolean;
-  reported: boolean;
-}
-
-export interface EarningsCalendarData {
-  calendar: Record<string, EarningsEntry[]>; // "YYYY-MM-DD" -> entries
-  monthsFetched: Record<string, string>; // "YYYY-MM" -> ISO timestamp
-  watchlist: EarningsEntry[];
-}
+// Generated types; the SSE refresh-stream events stay hand-written (see features/earnings).
+export type EarningsEntry = Schemas['EarningsCalendarEntry'];
+export type EarningsCalendarData = Schemas['EarningsCalendarResponse'];
+export type EarningsNotePayload = Schemas['EarningsCalendarNotePayload'];
 
 export const getEarningsCalendar = (signal?: AbortSignal) =>
   API.get<EarningsCalendarData>('/earnings-calendar/calendar', { signal });
 export const getEarningsNote = (ticker: string, date: string, signal?: AbortSignal) =>
-  API.get<{ content: string }>('/earnings-calendar/notes', { params: { ticker, date }, signal });
+  API.get<Schemas['EarningsNoteContent']>('/earnings-calendar/notes', { params: { ticker, date }, signal });
 export const saveEarningsNote = (ticker: string, date: string, content: string) =>
-  API.post('/earnings-calendar/notes', { ticker, date, content });
+  API.post('/earnings-calendar/notes', { ticker, date, content } satisfies EarningsNotePayload);
 
 /** SSE 拉取进度流的地址（通过 Vite 代理到后端）。 */
 export const earningsRefreshStreamUrl = (year: number, month: number) =>

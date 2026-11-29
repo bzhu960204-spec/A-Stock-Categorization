@@ -1,5 +1,7 @@
 package com.stockcard.controller;
 
+import com.stockcard.dto.EarningsCalendarResponse;
+import com.stockcard.dto.EarningsNoteContent;
 import com.stockcard.service.EarningsCalendarService;
 import com.stockcard.service.EarningsNoteService;
 import jakarta.annotation.PreDestroy;
@@ -51,7 +53,7 @@ public class EarningsCalendarController {
 
     /** 获取所有已缓存的财报日历数据。 */
     @GetMapping("/calendar")
-    public Map<String, Object> getCalendar() {
+    public EarningsCalendarResponse getCalendar() {
         return service.getCalendar();
     }
 
@@ -90,9 +92,9 @@ public class EarningsCalendarController {
 
     /** 获取单条财报笔记。 */
     @GetMapping("/notes")
-    public Map<String, String> getNote(
+    public EarningsNoteContent getNote(
             @RequestParam String ticker, @RequestParam @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate date) {
-        return Map.of("content", noteService.getContent(ticker, date));
+        return new EarningsNoteContent(noteService.getContent(ticker, date));
     }
 
     public record NotePayload(String ticker, String date, String content) {}

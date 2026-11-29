@@ -36,6 +36,38 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/earnings-calendar/calendar": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["getCalendar"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/earnings-calendar/notes": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["getNote"];
+        put?: never;
+        post: operations["saveNote"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/ideas": {
         parameters: {
             query?: never;
@@ -1060,6 +1092,46 @@ export interface components {
             /** Format: int32 */
             rating: number;
         };
+        EarningsCalendarEntry: {
+            /** Format: int64 */
+            id: number;
+            ticker: string;
+            name: string;
+            /** Format: date */
+            entryDate: string;
+            reportTime: string;
+            marketCap: string;
+            /** Format: int64 */
+            marketCapRaw: number;
+            sp500: boolean;
+            sector: string;
+            epsForecast: string;
+            epsActual: string;
+            surprise: string;
+            /** Format: int32 */
+            numEstimates: number;
+            confirmed: boolean;
+            reported: boolean;
+            /** Format: date-time */
+            createdAt: string;
+        };
+        EarningsCalendarNotePayload: {
+            ticker?: string;
+            date?: string;
+            content?: string;
+        };
+        EarningsCalendarResponse: {
+            calendar: {
+                [key: string]: components["schemas"]["EarningsCalendarEntry"][];
+            };
+            monthsFetched: {
+                [key: string]: string;
+            };
+            watchlist: components["schemas"]["EarningsCalendarEntry"][];
+        };
+        EarningsNoteContent: {
+            content: string;
+        };
         EarningsReport: {
             /** Format: int64 */
             id: number;
@@ -1600,6 +1672,75 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content?: never;
+            };
+        };
+    };
+    getCalendar: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["EarningsCalendarResponse"];
+                };
+            };
+        };
+    };
+    getNote: {
+        parameters: {
+            query: {
+                ticker: string;
+                date: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["EarningsNoteContent"];
+                };
+            };
+        };
+    };
+    saveNote: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["EarningsCalendarNotePayload"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": {
+                        [key: string]: unknown;
+                    };
+                };
             };
         };
     };

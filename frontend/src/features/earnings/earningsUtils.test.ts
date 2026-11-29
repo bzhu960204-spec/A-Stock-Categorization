@@ -18,6 +18,7 @@ const entry = (p: Partial<EarningsEntry>): EarningsEntry => ({
   numEstimates: 30,
   confirmed: true,
   reported: false,
+  createdAt: '2026-11-01T00:00:00',
   ...p,
 });
 

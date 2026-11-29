@@ -107,6 +107,85 @@
         }
       }
     },
+    "/api/earnings-calendar/calendar" : {
+      "get" : {
+        "tags" : [ "earnings-calendar-controller" ],
+        "operationId" : "getCalendar",
+        "responses" : {
+          "200" : {
+            "description" : "OK",
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/EarningsCalendarResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/earnings-calendar/notes" : {
+      "get" : {
+        "tags" : [ "earnings-calendar-controller" ],
+        "operationId" : "getNote",
+        "parameters" : [ {
+          "name" : "ticker",
+          "in" : "query",
+          "required" : true,
+          "schema" : {
+            "type" : "string"
+          }
+        }, {
+          "name" : "date",
+          "in" : "query",
+          "required" : true,
+          "schema" : {
+            "type" : "string",
+            "format" : "date"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "description" : "OK",
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/EarningsNoteContent"
+                }
+              }
+            }
+          }
+        }
+      },
+      "post" : {
+        "tags" : [ "earnings-calendar-controller" ],
+        "operationId" : "saveNote",
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/EarningsCalendarNotePayload"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "200" : {
+            "description" : "OK",
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "type" : "object",
+                  "additionalProperties" : { }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/ideas" : {
       "get" : {
         "tags" : [ "idea-controller" ],
@@ -3027,6 +3106,115 @@
           }
         },
         "required" : [ "rating" ]
+      },
+      "EarningsCalendarEntry" : {
+        "type" : "object",
+        "properties" : {
+          "id" : {
+            "type" : "integer",
+            "format" : "int64"
+          },
+          "ticker" : {
+            "type" : "string"
+          },
+          "name" : {
+            "type" : "string"
+          },
+          "entryDate" : {
+            "type" : "string",
+            "format" : "date"
+          },
+          "reportTime" : {
+            "type" : "string"
+          },
+          "marketCap" : {
+            "type" : "string"
+          },
+          "marketCapRaw" : {
+            "type" : "integer",
+            "format" : "int64"
+          },
+          "sp500" : {
+            "type" : "boolean"
+          },
+          "sector" : {
+            "type" : "string"
+          },
+          "epsForecast" : {
+            "type" : "string"
+          },
+          "epsActual" : {
+            "type" : "string"
+          },
+          "surprise" : {
+            "type" : "string"
+          },
+          "numEstimates" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "confirmed" : {
+            "type" : "boolean"
+          },
+          "reported" : {
+            "type" : "boolean"
+          },
+          "createdAt" : {
+            "type" : "string",
+            "format" : "date-time"
+          }
+        },
+        "required" : [ "confirmed", "createdAt", "entryDate", "epsActual", "epsForecast", "id", "marketCap", "marketCapRaw", "name", "numEstimates", "reportTime", "reported", "sector", "sp500", "surprise", "ticker" ]
+      },
+      "EarningsCalendarNotePayload" : {
+        "type" : "object",
+        "properties" : {
+          "ticker" : {
+            "type" : "string"
+          },
+          "date" : {
+            "type" : "string"
+          },
+          "content" : {
+            "type" : "string"
+          }
+        }
+      },
+      "EarningsCalendarResponse" : {
+        "type" : "object",
+        "properties" : {
+          "calendar" : {
+            "type" : "object",
+            "additionalProperties" : {
+              "type" : "array",
+              "items" : {
+                "$ref" : "#/components/schemas/EarningsCalendarEntry"
+              }
+            }
+          },
+          "monthsFetched" : {
+            "type" : "object",
+            "additionalProperties" : {
+              "type" : "string"
+            }
+          },
+          "watchlist" : {
+            "type" : "array",
+            "items" : {
+              "$ref" : "#/components/schemas/EarningsCalendarEntry"
+            }
+          }
+        },
+        "required" : [ "calendar", "monthsFetched", "watchlist" ]
+      },
+      "EarningsNoteContent" : {
+        "type" : "object",
+        "properties" : {
+          "content" : {
+            "type" : "string"
+          }
+        },
+        "required" : [ "content" ]
       },
       "EarningsReport" : {
         "type" : "object",

@@ -5,12 +5,14 @@ import java.time.LocalDate;
 import java.time.LocalDateTime;
 import lombok.Data;
 import lombok.NoArgsConstructor;
+import org.jspecify.annotations.NullMarked;
 
 /** 美股财报日历中的一条记录（某公司某天发布财报）。 */
 @Entity
 @Table(name = "earnings_calendar_entries", indexes = @Index(name = "idx_ece_date", columnList = "entryDate"))
 @Data
 @NoArgsConstructor
+@NullMarked // API docs: every property present (see OpenApiConfig)
 public class EarningsCalendarEntry {
 
     @Id
