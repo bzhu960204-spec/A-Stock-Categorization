@@ -2803,6 +2803,137 @@
           }
         }
       }
+    },
+    "/api/valuations/companies" : {
+      "get" : {
+        "tags" : [ "valuation-controller" ],
+        "operationId" : "getCompanies",
+        "responses" : {
+          "200" : {
+            "description" : "OK",
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "type" : "array",
+                  "items" : {
+                    "$ref" : "#/components/schemas/ValuationCompany"
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/valuations/snapshots" : {
+      "get" : {
+        "tags" : [ "valuation-controller" ],
+        "operationId" : "getSnapshots",
+        "parameters" : [ {
+          "name" : "ticker",
+          "in" : "query",
+          "required" : false,
+          "schema" : {
+            "type" : "string"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "description" : "OK",
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "type" : "array",
+                  "items" : {
+                    "$ref" : "#/components/schemas/ValuationSnapshot"
+                  }
+                }
+              }
+            }
+          }
+        }
+      },
+      "post" : {
+        "tags" : [ "valuation-controller" ],
+        "operationId" : "create",
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/ValuationSnapshotRequest"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "200" : {
+            "description" : "OK",
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ValuationSnapshot"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/valuations/snapshots/{id}" : {
+      "put" : {
+        "tags" : [ "valuation-controller" ],
+        "operationId" : "update",
+        "parameters" : [ {
+          "name" : "id",
+          "in" : "path",
+          "required" : true,
+          "schema" : {
+            "type" : "integer",
+            "format" : "int64"
+          }
+        } ],
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/ValuationSnapshotRequest"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "200" : {
+            "description" : "OK",
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ValuationSnapshot"
+                }
+              }
+            }
+          }
+        }
+      },
+      "delete" : {
+        "tags" : [ "valuation-controller" ],
+        "operationId" : "delete",
+        "parameters" : [ {
+          "name" : "id",
+          "in" : "path",
+          "required" : true,
+          "schema" : {
+            "type" : "integer",
+            "format" : "int64"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "description" : "OK"
+          }
+        }
+      }
     }
   },
   "components" : {
@@ -3842,6 +3973,244 @@
           }
         },
         "required" : [ "categoryId", "categoryName", "content", "createdAt", "id", "rating", "subCategory", "title", "updatedAt" ]
+      },
+      "ValuationCompany" : {
+        "type" : "object",
+        "properties" : {
+          "ticker" : {
+            "type" : "string"
+          },
+          "companyName" : {
+            "type" : "string"
+          }
+        },
+        "required" : [ "companyName", "ticker" ]
+      },
+      "ValuationSnapshot" : {
+        "type" : "object",
+        "properties" : {
+          "id" : {
+            "type" : "integer",
+            "format" : "int64"
+          },
+          "ticker" : {
+            "type" : "string",
+            "maxLength" : 20,
+            "minLength" : 0
+          },
+          "companyName" : {
+            "type" : "string",
+            "maxLength" : 100,
+            "minLength" : 0
+          },
+          "snapshotDate" : {
+            "type" : "string",
+            "format" : "date"
+          },
+          "pe" : {
+            "type" : [ "number", "null" ],
+            "format" : "double"
+          },
+          "ps" : {
+            "type" : [ "number", "null" ],
+            "format" : "double"
+          },
+          "ntmPe" : {
+            "type" : [ "number", "null" ],
+            "format" : "double"
+          },
+          "ntmPs" : {
+            "type" : [ "number", "null" ],
+            "format" : "double"
+          },
+          "grossMargin" : {
+            "type" : [ "number", "null" ],
+            "format" : "double"
+          },
+          "grossMarginQ1" : {
+            "type" : [ "number", "null" ],
+            "format" : "double"
+          },
+          "grossMarginQ2" : {
+            "type" : [ "number", "null" ],
+            "format" : "double"
+          },
+          "grossMarginQ3" : {
+            "type" : [ "number", "null" ],
+            "format" : "double"
+          },
+          "grossMarginQ4" : {
+            "type" : [ "number", "null" ],
+            "format" : "double"
+          },
+          "netMargin" : {
+            "type" : [ "number", "null" ],
+            "format" : "double"
+          },
+          "nonGaapNetMargin" : {
+            "type" : [ "number", "null" ],
+            "format" : "double"
+          },
+          "netMarginQ1" : {
+            "type" : [ "number", "null" ],
+            "format" : "double"
+          },
+          "netMarginQ2" : {
+            "type" : [ "number", "null" ],
+            "format" : "double"
+          },
+          "netMarginQ3" : {
+            "type" : [ "number", "null" ],
+            "format" : "double"
+          },
+          "netMarginQ4" : {
+            "type" : [ "number", "null" ],
+            "format" : "double"
+          },
+          "fcfMultiple" : {
+            "type" : [ "number", "null" ],
+            "format" : "double"
+          },
+          "fwdFcfMultiple" : {
+            "type" : [ "number", "null" ],
+            "format" : "double"
+          },
+          "ttmRoicY1" : {
+            "type" : [ "number", "null" ],
+            "format" : "double"
+          },
+          "ttmRoicY2" : {
+            "type" : [ "number", "null" ],
+            "format" : "double"
+          },
+          "ttmRoicY3" : {
+            "type" : [ "number", "null" ],
+            "format" : "double"
+          },
+          "ttmRoicY4" : {
+            "type" : [ "number", "null" ],
+            "format" : "double"
+          },
+          "notes" : {
+            "type" : [ "string", "null" ],
+            "maxLength" : 500,
+            "minLength" : 0
+          },
+          "createdAt" : {
+            "type" : "string",
+            "format" : "date-time"
+          }
+        },
+        "required" : [ "companyName", "createdAt", "fcfMultiple", "fwdFcfMultiple", "grossMargin", "grossMarginQ1", "grossMarginQ2", "grossMarginQ3", "grossMarginQ4", "id", "netMargin", "netMarginQ1", "netMarginQ2", "netMarginQ3", "netMarginQ4", "nonGaapNetMargin", "notes", "ntmPe", "ntmPs", "pe", "ps", "snapshotDate", "ticker", "ttmRoicY1", "ttmRoicY2", "ttmRoicY3", "ttmRoicY4" ]
+      },
+      "ValuationSnapshotRequest" : {
+        "type" : "object",
+        "properties" : {
+          "ticker" : {
+            "type" : "string",
+            "maxLength" : 20,
+            "minLength" : 0
+          },
+          "companyName" : {
+            "type" : "string",
+            "maxLength" : 100,
+            "minLength" : 0
+          },
+          "snapshotDate" : {
+            "type" : "string",
+            "format" : "date"
+          },
+          "pe" : {
+            "type" : [ "number", "null" ],
+            "format" : "double"
+          },
+          "ps" : {
+            "type" : [ "number", "null" ],
+            "format" : "double"
+          },
+          "ntmPe" : {
+            "type" : [ "number", "null" ],
+            "format" : "double"
+          },
+          "ntmPs" : {
+            "type" : [ "number", "null" ],
+            "format" : "double"
+          },
+          "grossMargin" : {
+            "type" : [ "number", "null" ],
+            "format" : "double"
+          },
+          "grossMarginQ1" : {
+            "type" : [ "number", "null" ],
+            "format" : "double"
+          },
+          "grossMarginQ2" : {
+            "type" : [ "number", "null" ],
+            "format" : "double"
+          },
+          "grossMarginQ3" : {
+            "type" : [ "number", "null" ],
+            "format" : "double"
+          },
+          "grossMarginQ4" : {
+            "type" : [ "number", "null" ],
+            "format" : "double"
+          },
+          "netMargin" : {
+            "type" : [ "number", "null" ],
+            "format" : "double"
+          },
+          "nonGaapNetMargin" : {
+            "type" : [ "number", "null" ],
+            "format" : "double"
+          },
+          "netMarginQ1" : {
+            "type" : [ "number", "null" ],
+            "format" : "double"
+          },
+          "netMarginQ2" : {
+            "type" : [ "number", "null" ],
+            "format" : "double"
+          },
+          "netMarginQ3" : {
+            "type" : [ "number", "null" ],
+            "format" : "double"
+          },
+          "netMarginQ4" : {
+            "type" : [ "number", "null" ],
+            "format" : "double"
+          },
+          "fcfMultiple" : {
+            "type" : [ "number", "null" ],
+            "format" : "double"
+          },
+          "fwdFcfMultiple" : {
+            "type" : [ "number", "null" ],
+            "format" : "double"
+          },
+          "ttmRoicY1" : {
+            "type" : [ "number", "null" ],
+            "format" : "double"
+          },
+          "ttmRoicY2" : {
+            "type" : [ "number", "null" ],
+            "format" : "double"
+          },
+          "ttmRoicY3" : {
+            "type" : [ "number", "null" ],
+            "format" : "double"
+          },
+          "ttmRoicY4" : {
+            "type" : [ "number", "null" ],
+            "format" : "double"
+          },
+          "notes" : {
+            "type" : [ "string", "null" ],
+            "maxLength" : 500,
+            "minLength" : 0
+          }
+        },
+        "required" : [ "companyName", "snapshotDate", "ticker" ]
       }
     }
   }

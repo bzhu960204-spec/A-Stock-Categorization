@@ -8,11 +8,14 @@ import java.time.LocalDate;
 import java.time.LocalDateTime;
 import lombok.Data;
 import lombok.NoArgsConstructor;
+import org.jspecify.annotations.NullMarked;
+import org.jspecify.annotations.Nullable;
 
 @Entity
 @Table(name = "valuation_snapshots")
 @Data
 @NoArgsConstructor
+@NullMarked // API docs: every property present; @Nullable ones may be null (see OpenApiConfig)
 public class ValuationSnapshot {
 
     @Id
@@ -37,57 +40,57 @@ public class ValuationSnapshot {
     private LocalDate snapshotDate;
 
     /** 市盈率 Price / Earnings */
-    private Double pe;
+    private @Nullable Double pe;
 
     /** 市销率 Price / Sales */
-    private Double ps;
+    private @Nullable Double ps;
 
     /** 预期市盈率 Next Twelve Months P/E */
-    private Double ntmPe;
+    private @Nullable Double ntmPe;
 
     /** 预期市销率 Next Twelve Months P/S */
-    private Double ntmPs;
+    private @Nullable Double ntmPs;
 
     /** 毛利率（百分比，如 45.2 表示 45.2%） */
-    private Double grossMargin;
+    private @Nullable Double grossMargin;
 
     /** 过去四季度毛利率（Q1=最新季度，Q4=最早），百分比，如 45.2 表示 45.2% */
-    private Double grossMarginQ1;
+    private @Nullable Double grossMarginQ1;
 
-    private Double grossMarginQ2;
-    private Double grossMarginQ3;
-    private Double grossMarginQ4;
+    private @Nullable Double grossMarginQ2;
+    private @Nullable Double grossMarginQ3;
+    private @Nullable Double grossMarginQ4;
 
     /** 净利率（百分比） */
-    private Double netMargin;
+    private @Nullable Double netMargin;
 
     /** 扣非净利润率 TTM Non-GAAP Net Margin（百分比） */
-    private Double nonGaapNetMargin;
+    private @Nullable Double nonGaapNetMargin;
 
     /** 过去四季度净利率（Q1=最新季度，Q4=最早），百分比，如 5.2 表示 5.2% */
-    private Double netMarginQ1;
+    private @Nullable Double netMarginQ1;
 
-    private Double netMarginQ2;
-    private Double netMarginQ3;
-    private Double netMarginQ4;
+    private @Nullable Double netMarginQ2;
+    private @Nullable Double netMarginQ3;
+    private @Nullable Double netMarginQ4;
 
     /** FCF multiple（自由现金流倍数）*/
-    private Double fcfMultiple;
+    private @Nullable Double fcfMultiple;
 
     /** Forward FCF multiple（预期自由现金流倍数）*/
-    private Double fwdFcfMultiple;
+    private @Nullable Double fwdFcfMultiple;
 
     /** TTM ROIC 最近四年（Y1=最早，Y4=最新），百分比，如 18.5 表示 18.5% */
-    private Double ttmRoicY1;
+    private @Nullable Double ttmRoicY1;
 
-    private Double ttmRoicY2;
-    private Double ttmRoicY3;
-    private Double ttmRoicY4;
+    private @Nullable Double ttmRoicY2;
+    private @Nullable Double ttmRoicY3;
+    private @Nullable Double ttmRoicY4;
 
     /** 可选备注 */
     @Size(max = 500)
     @Column(length = 500)
-    private String notes;
+    private @Nullable String notes;
 
     @Column(nullable = false, updatable = false)
     private LocalDateTime createdAt;

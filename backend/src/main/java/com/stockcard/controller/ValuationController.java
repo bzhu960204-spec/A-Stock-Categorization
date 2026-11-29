@@ -1,10 +1,11 @@
 package com.stockcard.controller;
 
+import com.stockcard.dto.ValuationCompany;
+import com.stockcard.dto.ValuationSnapshotRequest;
 import com.stockcard.entity.ValuationSnapshot;
 import com.stockcard.service.ValuationService;
 import jakarta.validation.Valid;
 import java.util.List;
-import java.util.Map;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
 
@@ -26,15 +27,15 @@ public class ValuationController {
     }
 
     @PostMapping("/snapshots")
-    public ValuationSnapshot create(@Valid @RequestBody ValuationSnapshot snapshot) {
-        return valuationService.create(snapshot);
+    public ValuationSnapshot create(@Valid @RequestBody ValuationSnapshotRequest snapshot) {
+        return valuationService.create(snapshot.toEntity());
     }
 
     @PutMapping("/snapshots/{id}")
     public ResponseEntity<ValuationSnapshot> update(
-            @PathVariable Long id, @Valid @RequestBody ValuationSnapshot snapshot) {
+            @PathVariable Long id, @Valid @RequestBody ValuationSnapshotRequest snapshot) {
         return valuationService
-                .update(id, snapshot)
+                .update(id, snapshot.toEntity())
                 .map(ResponseEntity::ok)
                 .orElseGet(() -> ResponseEntity.notFound().build());
     }
@@ -49,7 +50,7 @@ public class ValuationController {
     // ── Companies (distinct tickers) ───────────────────────────────────────
 
     @GetMapping("/companies")
-    public List<Map<String, String>> getCompanies() {
+    public List<ValuationCompany> getCompanies() {
         return valuationService.companies();
     }
 }

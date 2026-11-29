@@ -322,47 +322,16 @@ export const globalSearch = (q: string, signal?: AbortSignal) =>
   API.get<GlobalSearchResponse>('/search', { params: { q }, signal });
 
 // ===== Valuation Comparison (估值比较) APIs =====
-export interface ValuationSnapshot {
-  id: number;
-  ticker: string;
-  companyName: string;
-  snapshotDate: string; // "YYYY-MM-DD"
-  pe?: number | null;
-  ps?: number | null;
-  ntmPe?: number | null;
-  ntmPs?: number | null;
-  grossMargin?: number | null;
-  grossMarginQ1?: number | null;
-  grossMarginQ2?: number | null;
-  grossMarginQ3?: number | null;
-  grossMarginQ4?: number | null;
-  netMargin?: number | null;
-  nonGaapNetMargin?: number | null;
-  netMarginQ1?: number | null;
-  netMarginQ2?: number | null;
-  netMarginQ3?: number | null;
-  netMarginQ4?: number | null;
-  fcfMultiple?: number | null;
-  fwdFcfMultiple?: number | null;
-  ttmRoicY1?: number | null;
-  ttmRoicY2?: number | null;
-  ttmRoicY3?: number | null;
-  ttmRoicY4?: number | null;
-  notes?: string;
-  createdAt: string;
-}
-
-export interface ValuationCompany {
-  ticker: string;
-  companyName: string;
-}
+export type ValuationSnapshot = Schemas['ValuationSnapshot'];
+export type ValuationSnapshotRequest = Schemas['ValuationSnapshotRequest'];
+export type ValuationCompany = Schemas['ValuationCompany'];
 
 export const getValuationSnapshots = (ticker?: string) =>
   API.get<ValuationSnapshot[]>('/valuations/snapshots', { params: ticker ? { ticker } : undefined });
 export const getValuationCompanies = () => API.get<ValuationCompany[]>('/valuations/companies');
-export const createValuationSnapshot = (payload: Omit<ValuationSnapshot, 'id' | 'createdAt'>) =>
+export const createValuationSnapshot = (payload: ValuationSnapshotRequest) =>
   API.post<ValuationSnapshot>('/valuations/snapshots', payload);
-export const updateValuationSnapshot = (id: number, payload: Omit<ValuationSnapshot, 'id' | 'createdAt'>) =>
+export const updateValuationSnapshot = (id: number, payload: ValuationSnapshotRequest) =>
   API.put<ValuationSnapshot>(`/valuations/snapshots/${id}`, payload);
 export const deleteValuationSnapshot = (id: number) => API.delete(`/valuations/snapshots/${id}`);
 

@@ -47,7 +47,8 @@ class OpenApiContractTest {
             "/api/market-events",
             "/api/stocks",
             "/api/categories",
-            "/api/research");
+            "/api/research",
+            "/api/valuations");
 
     private static final Path SPEC = Path.of("..", "frontend", "src", "shared", "api", "openapi.json");
     private static final ObjectMapper MAPPER = JsonMapper.builder().build();

@@ -1,7 +1,7 @@
-import type { ValuationSnapshot } from '../../api';
+import type { ValuationSnapshot, ValuationSnapshotRequest } from '../../api';
 
 /** Editable part of a snapshot (what the form and the import send to the backend). */
-export type SnapshotInput = Omit<ValuationSnapshot, 'id' | 'createdAt'>;
+export type SnapshotInput = ValuationSnapshotRequest;
 
 /** Numeric snapshot fields, in the order used by the export template. */
 export const NUMERIC_FIELDS = [

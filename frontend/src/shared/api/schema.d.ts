@@ -980,6 +980,54 @@ export interface paths {
         patch: operations["tradeUpdateRating"];
         trace?: never;
     };
+    "/api/valuations/companies": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["getCompanies"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/valuations/snapshots": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["getSnapshots"];
+        put?: never;
+        post: operations["create"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/valuations/snapshots/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put: operations["update"];
+        post?: never;
+        delete: operations["delete"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
 }
 export type webhooks = Record<string, never>;
 export interface components {
@@ -1349,6 +1397,112 @@ export interface components {
             rating: number;
             createdAt: string;
             updatedAt: string;
+        };
+        ValuationCompany: {
+            ticker: string;
+            companyName: string;
+        };
+        ValuationSnapshot: {
+            /** Format: int64 */
+            id: number;
+            ticker: string;
+            companyName: string;
+            /** Format: date */
+            snapshotDate: string;
+            /** Format: double */
+            pe: number | null;
+            /** Format: double */
+            ps: number | null;
+            /** Format: double */
+            ntmPe: number | null;
+            /** Format: double */
+            ntmPs: number | null;
+            /** Format: double */
+            grossMargin: number | null;
+            /** Format: double */
+            grossMarginQ1: number | null;
+            /** Format: double */
+            grossMarginQ2: number | null;
+            /** Format: double */
+            grossMarginQ3: number | null;
+            /** Format: double */
+            grossMarginQ4: number | null;
+            /** Format: double */
+            netMargin: number | null;
+            /** Format: double */
+            nonGaapNetMargin: number | null;
+            /** Format: double */
+            netMarginQ1: number | null;
+            /** Format: double */
+            netMarginQ2: number | null;
+            /** Format: double */
+            netMarginQ3: number | null;
+            /** Format: double */
+            netMarginQ4: number | null;
+            /** Format: double */
+            fcfMultiple: number | null;
+            /** Format: double */
+            fwdFcfMultiple: number | null;
+            /** Format: double */
+            ttmRoicY1: number | null;
+            /** Format: double */
+            ttmRoicY2: number | null;
+            /** Format: double */
+            ttmRoicY3: number | null;
+            /** Format: double */
+            ttmRoicY4: number | null;
+            notes: string | null;
+            /** Format: date-time */
+            createdAt: string;
+        };
+        ValuationSnapshotRequest: {
+            ticker: string;
+            companyName: string;
+            /** Format: date */
+            snapshotDate: string;
+            /** Format: double */
+            pe?: number | null;
+            /** Format: double */
+            ps?: number | null;
+            /** Format: double */
+            ntmPe?: number | null;
+            /** Format: double */
+            ntmPs?: number | null;
+            /** Format: double */
+            grossMargin?: number | null;
+            /** Format: double */
+            grossMarginQ1?: number | null;
+            /** Format: double */
+            grossMarginQ2?: number | null;
+            /** Format: double */
+            grossMarginQ3?: number | null;
+            /** Format: double */
+            grossMarginQ4?: number | null;
+            /** Format: double */
+            netMargin?: number | null;
+            /** Format: double */
+            nonGaapNetMargin?: number | null;
+            /** Format: double */
+            netMarginQ1?: number | null;
+            /** Format: double */
+            netMarginQ2?: number | null;
+            /** Format: double */
+            netMarginQ3?: number | null;
+            /** Format: double */
+            netMarginQ4?: number | null;
+            /** Format: double */
+            fcfMultiple?: number | null;
+            /** Format: double */
+            fwdFcfMultiple?: number | null;
+            /** Format: double */
+            ttmRoicY1?: number | null;
+            /** Format: double */
+            ttmRoicY2?: number | null;
+            /** Format: double */
+            ttmRoicY3?: number | null;
+            /** Format: double */
+            ttmRoicY4?: number | null;
+            notes?: string | null;
         };
     };
     responses: never;
@@ -3506,6 +3660,118 @@ export interface operations {
                 content: {
                     "*/*": components["schemas"]["TradeDto"];
                 };
+            };
+        };
+    };
+    getCompanies: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["ValuationCompany"][];
+                };
+            };
+        };
+    };
+    getSnapshots: {
+        parameters: {
+            query?: {
+                ticker?: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["ValuationSnapshot"][];
+                };
+            };
+        };
+    };
+    create: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ValuationSnapshotRequest"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["ValuationSnapshot"];
+                };
+            };
+        };
+    };
+    update: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ValuationSnapshotRequest"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["ValuationSnapshot"];
+                };
+            };
+        };
+    };
+    delete: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
             };
         };
     };

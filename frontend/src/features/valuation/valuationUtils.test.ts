@@ -22,11 +22,18 @@ import {
   type FilterRule,
 } from './valuationUtils';
 
+const NO_METRICS = Object.fromEntries(NUMERIC_FIELDS.map(f => [f, null])) as Record<
+  (typeof NUMERIC_FIELDS)[number],
+  null
+>;
+
 const snap = (id: number, extra: Partial<ValuationSnapshot> = {}): ValuationSnapshot => ({
   id,
   ticker: `T${id}`,
   companyName: `Co${id}`,
   snapshotDate: '2026-01-01',
+  ...NO_METRICS,
+  notes: null,
   createdAt: '',
   ...extra,
 });

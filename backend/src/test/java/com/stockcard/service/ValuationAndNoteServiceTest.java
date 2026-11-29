@@ -2,10 +2,10 @@ package com.stockcard.service;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
+import com.stockcard.dto.ValuationCompany;
 import com.stockcard.entity.ValuationSnapshot;
 import java.time.LocalDate;
 import java.util.List;
-import java.util.Map;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.data.jpa.test.autoconfigure.DataJpaTest;
@@ -61,12 +61,10 @@ class ValuationAndNoteServiceTest {
         valuationService.create(snapshot("AAPL", "Apple", "2026-01-01"));
         valuationService.create(snapshot("NVDA", "NVIDIA Corp", "2026-02-01"));
 
-        List<Map<String, String>> companies = valuationService.companies();
+        List<ValuationCompany> companies = valuationService.companies();
 
         assertThat(companies)
-                .containsExactly(
-                        Map.of("ticker", "AAPL", "companyName", "Apple"),
-                        Map.of("ticker", "NVDA", "companyName", "Nvidia"));
+                .containsExactly(new ValuationCompany("AAPL", "Apple"), new ValuationCompany("NVDA", "Nvidia"));
     }
 
     @Test

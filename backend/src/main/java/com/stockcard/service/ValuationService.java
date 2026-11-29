@@ -1,10 +1,10 @@
 package com.stockcard.service;
 
+import com.stockcard.dto.ValuationCompany;
 import com.stockcard.entity.ValuationSnapshot;
 import com.stockcard.repository.ValuationSnapshotRepository;
 import java.util.List;
 import java.util.Locale;
-import java.util.Map;
 import java.util.Optional;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -50,9 +50,9 @@ public class ValuationService {
         return true;
     }
 
-    public List<Map<String, String>> companies() {
+    public List<ValuationCompany> companies() {
         return repo.findCompanies().stream()
-                .map(row -> Map.of("ticker", (String) row[0], "companyName", (String) row[1]))
+                .map(row -> new ValuationCompany((String) row[0], (String) row[1]))
                 .toList();
     }
 
