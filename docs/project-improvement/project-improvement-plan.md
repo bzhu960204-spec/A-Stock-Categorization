@@ -1312,3 +1312,7 @@ PDFBox 3.0.5、POI 5.4.1 为自管版本，未动。前端无改动。
 **合并与回滚**：不改数据、没有迁移、不新增依赖。合并前运行 `backup-db.cmd`（在线备份）即可，不需要停止 dev。合并后，后端由 DevTools 热重启，前端由 Vite 热更新。回滚：revert 这几个提交，或把 main 重置到合并前的提交，不需要恢复备份。
 
 **F7 完成。** 第 8 节剩余：数据导入、行情联动、统计看板、提醒；另有图片落盘（`stock_images` 改为文件存储，需要 V12）。
+
+### 2026-11-29 · 合并 F7（其余模块）到 main
+
+合并前运行 `backup-db.cmd`（dev 在线备份 `stockdb-20261129-211838.zip`，10.3 MB；本项不涉及迁移或数据改动，在线备份即可作为回滚基准）。`feat/f7-remaining-types` 以快进方式合并到 main（`de19b6d`），无新增 Maven / npm 依赖；已删除 worktree（`%TEMP%\wt-f7b`）与分支。dev 后端经 DevTools 热重启，之后 `/api/stocks`、`/api/valuations/companies`、`/api/earnings-calendar/calendar`、`/api/market-events/range`、`/api/research/sectors`、`/api/liquidity/dashboard`、`/api/search` 均返回 200，`/v3/api-docs` 中已出现 `ValuationSnapshotRequest` 等新 schema。前端由 Vite 热更新。main 未推送。
