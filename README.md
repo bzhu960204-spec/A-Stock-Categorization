@@ -72,6 +72,19 @@ cd frontend && npm run format        # 格式化前端（Prettier，见 .prettie
 - 编辑器基础设置见根目录 `.editorconfig`。`frontend/src/shared/ui/macro/` 与编辑器粘贴测试的 `__fixtures__` 不参与 Prettier（见 `frontend/.prettierignore`）。
 - 全量格式化的提交记录在 `.git-blame-ignore-revs` 中，GitHub 的 blame 会自动跳过；本地执行一次 `git config blame.ignoreRevsFile .git-blame-ignore-revs` 即可同样生效。
 
+## API 文档与生成类型
+
+- dev profile（`start-dev`）下可打开 `http://127.0.0.1:8085/swagger-ui.html`，OpenAPI 描述在 `/v3/api-docs`；默认 / 生产环境关闭。
+- 技术周期（`/api/tech-cycles`）的前端类型由 OpenAPI 生成（试点，见 `frontend/src/shared/api/`），其余模块仍为 `api.ts` 中的手写类型。改了相关后端接口后：
+
+```bash
+cd backend && mvn test -Dtest=OpenApiContractTest -Dopenapi.update=true   # 更新 frontend/src/shared/api/openapi.json
+cd frontend && npm run gen:api                                          # 重新生成 schema.d.ts
+```
+
+  不更新时后端 `OpenApiContractTest` 会失败，CI 也会检查 `schema.d.ts` 是否与之一致。
+- 后端模型的可空约定：类加 `@NullMarked`（JSpecify）表示响应里每个属性都会出现，只有标 `@Nullable` 的字段可能为 `null`（见 `config/OpenApiConfig`）。
+
 ## 数据备份与恢复
 
 - **自动备份**：应用运行时每小时检查一次，若最近一次备份已超过 24 小时，则通过 H2 `BACKUP TO` 在线生成一致性备份到 `backend/data/backups/stockdb-<时间>.zip`，保留最近 14 份（见 `application.properties` 中的 `app.backup.*`）。

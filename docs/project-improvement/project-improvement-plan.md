@@ -60,7 +60,7 @@
 | F2 拆分 `App.css` | ⚠ 可能改坏界面（测试发现不了） | 上述全局类与主题变量视为公共 API，保留原名或两边同步迁移；拆分前后对两个模块各 Tab 截图对比（2026-11-29：✅ 已完成，公共类原名保留在 `styles/shared.css`，两个模块各 Tab 与设置面板截图逐像素一致） |
 | 修改全局 `queryClient` 默认值 | ⚠ 行为变化（如切回窗口即重拉大量数据） | 不改全局默认值，差异化需求在单个 query 上设置 |
 | B9 升级 Spring Boot / Flyway | ⚠ 影响最大：HTTP 客户端默认实现、超时 API、代理、Flyway V4–V9 | 独立分支；全量 `mvn test` + `LiquidityLiveCanaryTest`；在数据库副本上两个模块各跑一次同步；手动打开两个页面检查（2026-11-29：✅ 已升到 3.5.16，再升到 4.2.0，两次均按此验收；新增 `HttpClientConfigTest` 用真实 socket 守住三个 `RestTemplate` 的超时与按主机走代理；B11 迁移到 `RestClient` 后同样按此验收） |
-| F7 / E4 OpenAPI | ⚠ 生成类型与手写类型在可空 / 枚举 / Map 上可能不一致，修编译错误时可能改到逻辑 | 先只引入 Swagger 文档；类型生成先在其他模块试点，不替换 Liquidity / Mv 类型 |
+| F7 / E4 OpenAPI | ⚠ 生成类型与手写类型在可空 / 枚举 / Map 上可能不一致，修编译错误时可能改到逻辑 | 先只引入 Swagger 文档；类型生成先在其他模块试点，不替换 Liquidity / Mv 类型（2026-11-29：✅ 已按此完成——Swagger 仅 dev 开启，试点为技术周期，宏观模块接口响应对比无变化） |
 | E5 Prettier / Spotless | 不改变逻辑，但全量格式化会与进行中的宏观开发冲突、破坏 `git blame` | 宏观模块无进行中改动时单独一次提交，并加入 `.git-blame-ignore-revs`（2026-11-29：✅ 已按此完成，`88d7742`） |
 | 新增 Flyway 迁移（D4 等） | ⚠ 与宏观计划**版本号冲突会导致应用无法启动** | 新增前查看当前最大版本号（目前 V9） |
 | 第 8 节数据导入导出 | 正面 | 应包含宏观模块中手动维护的数据（手动序列、阈值、周报快照、告警规则） |
@@ -214,6 +214,7 @@
 - [api.ts](../../frontend/src/api.ts) 手写全部接口类型（454 行），后端改字段时容易漏改。
 - 建议：后端引入 `springdoc-openapi`，前端用 `openapi-typescript` 生成类型（同时获得 Swagger UI 文档）。
 - ⚠ 宏观模块防护：先只引入 Swagger 文档；类型生成先在其他模块试点，不替换 Liquidity / Mv 的手写类型。
+- 2026-11-29：🔄 试点完成（分支 `feat/e4-f7-openapi`，见第 11 节「阶段 4-9」）：技术周期的 4 个类型改为生成；其余模块待逐个迁移（下一个建议交易记录，需同时处理与 Idea 共用的 `features/docs` 泛型）。
 
 ### F8 🟡 粘贴图片以 base64 内嵌
 - 位置：[DocEditor.tsx](../../frontend/src/DocEditor.tsx#L255)
@@ -268,6 +269,7 @@
 
 ### E4 ⚪ API 文档
 - 引入 `springdoc-openapi`，自动生成 Swagger UI（与 F7 共用）。
+- 2026-11-29：✅ 已完成（springdoc 3.2.1，仅 dev profile 开启，见第 11 节「阶段 4-9」）。
 
 ### E5 ⚪ 代码风格统一
 - 前端加 Prettier；后端加 Spotless（google-java-format 或 palantir）；根目录加 `.editorconfig`。
@@ -346,7 +348,7 @@
 | 7 | B9 | 升级 Spring Boot（2026-11-29：✅ 3.2.5 → 3.5.16 → 4.2.0） | ⚠ |
 | 7a | B11 | `RestTemplate` → `RestClient`（2026-11-29：✅ 完成，编译不再有 removal 警告） | ⚠ |
 | 8 | E5 | 代码风格工具（2026-11-29：✅ 完成，Spotless + Prettier，CI 检查格式） | ⚠ |
-| 9 | F7 / E4 | OpenAPI 文档与类型生成 | ⚠ |
+| 9 | F7 / E4 | OpenAPI 文档与类型生成（2026-11-29：✅ Swagger 文档；🔄 类型生成已在技术周期试点） | ⚠ |
 | 按需 | B3 / D3 / 第 8 节 | 重复模块抽象、附件落盘、产品功能 | 无影响（导入导出需包含宏观数据） |
 
 ---
@@ -379,16 +381,16 @@
 | F4 | TanStack Query | 🟡 | 3 | ✅ 股票列表、分类、时间线、估值、Idea（含附件 / 评论 / 归档）、交易、研报、市场日历、技术周期、财报日历（含笔记；SSE 拉取结果直接写入缓存）——全部模块完成 |
 | F5 | 清理冗余依赖 | 🟡 | 3 | ✅ |
 | F6 | Toast / ConfirmDialog | 🟡 | 3 | ✅ 已无 window.alert / confirm |
-| F7 | OpenAPI 类型生成 | 🟡 | 4 | ⬜ |
+| F7 | OpenAPI 类型生成 | 🟡 | 4 | 🔄 管线已建立（`OpenApiContractTest` → `openapi.json` → `npm run gen:api` → `schema.d.ts`，CI 检查）；技术周期已改用生成类型，其余模块待迁移（宏观模块保持手写） |
 | F8 | 图片统一上传 + 收紧请求体上限 | 🟡 | 3 | ✅ 含存量迁移 V3；JSON 10MB / 上传 20MB |
 | F10 | 编辑器升级（计划外） | 🟡 | 3 | ✅ 表格 / 公式 / 可调图片 / 粘贴模式与修复菜单 |
-| T1 | 后端测试 | 🔴 | 1 | ✅ 456 个测试（含宏观模块；持续补充。2026-11-29 核对：B9 前 main 实为 444 个，B9 两步共新增 8 个，B11 新增 4 个） |
+| T1 | 后端测试 | 🔴 | 1 | ✅ 460 个测试（含宏观模块；持续补充。2026-11-29 核对：B9 前 main 实为 444 个，B9 两步共新增 8 个，B11 新增 4 个，F7 / E4 新增 4 个） |
 | T2 | 前端测试 | 🟠 | 1 | ✅ 253 个测试（含 hook / 组件测试，jsdom） |
 | T3 | CI | 🟠 | 1 | ✅ GitHub Actions + Dependabot |
 | E1 | README 重写 | 🟡 | 4 | ✅ 简介 + 模块总览 + 快速开始；长篇说明迁到 `docs/`（428 → 约 140 行） |
 | E2 | `.env.example` 补全，Key 移出代码 | 🟡 | 0 | ✅ |
 | E3 | 分环境配置 | 🟡 | 2 | ✅ dev：H2 Console + CORS；默认仅本机监听 |
-| E4 | API 文档 | ⚪ | 4 | ⬜ |
+| E4 | API 文档 | ⚪ | 4 | ✅ springdoc 3.2.1：dev profile 下 `/swagger-ui.html`、`/v3/api-docs`（OAS 3.1）；默认关闭 |
 | E5 | 代码风格工具 | ⚪ | 4 | ✅ 后端 Spotless + palantir-java-format（`mvn verify` 检查）；前端 Prettier（`npm run format:check`，CI 检查）；`.editorconfig`；全量格式化提交已加入 `.git-blame-ignore-revs` |
 | E7 | 脚本说明 | ⚪ | 4 | ✅ `scripts/README.md`（两个脚本的数据源、字段覆盖与组合用法） |
 
@@ -903,3 +905,35 @@ PDFBox 3.0.5、POI 5.4.1 为自管版本，未动。前端无改动。
 4. 本地 `git blame` 想跳过格式化提交，需执行一次 `git config blame.ignoreRevsFile .git-blame-ignore-revs`（GitHub 网页会自动跳过）。
 
 **阶段 4 第 8 项（E5）完成。下一步**：第 9 项——F7 / E4：OpenAPI 文档与类型生成（⚠ 先只引入 Swagger 文档；类型生成先在其他模块试点，不替换 Liquidity / Mv 的手写类型）。
+
+### 2026-11-29 · 合并 B11 与 E5 到 main
+
+合并前运行 `backup-db.cmd`（dev 后端在线备份 `stockdb-20261129-125403.zip`，17.9 MB）。`style/e5-code-format`（包含 `refactor/b11-restclient`）以快进方式合并到 main，提交哈希不变，`.git-blame-ignore-revs` 中的 `88d7742` 仍然有效。合并后 IDE 重新编译、dev 后端热重启一次，接口正常。main 未推送（领先 origin 6 个提交）。
+
+### 2026-11-29 · 阶段 4-9：OpenAPI 文档与生成类型试点（E4 / F7）
+
+分支 `feat/e4-f7-openapi`，基于合并后的 main（`a609ddc`）。不推送、不合并。仍在 `%TEMP%` 下的 git worktree 中进行，dev 进程不受影响。
+
+| 编号 | 改动 | 涉及文件 |
+|------|------|----------|
+| E4 | 引入 springdoc-openapi 3.2.1（支持 Boot 4；swagger-core 3.0 已基于 Jackson 3，**没有把 Jackson 2 带回类路径**）。`springdoc.api-docs.enabled` / `swagger-ui.enabled` 默认 `false`，仅 dev profile 打开（与 H2 Console 相同）；新增测试确认默认配置下 `/v3/api-docs`、`/swagger-ui.html` 为 404 | `pom.xml`、`application.properties`、`application-dev.properties`、`StockClassifierApplicationTest` |
+| E4（**文档正确性**） | springdoc 按类的简单名命名 schema，而 API 中有 9 组嵌套类重名（`CategoryPayload`、`RatingPayload`、`ManualSeriesRequest`、`Dashboard`、`Card`、`Row`、`ScatterPoint`、`CatalogEntry`、`SourceStatus`），**同名的会互相覆盖**：例如流动性模块的 `Card` / `Dashboard` / `CatalogEntry` / `ScatterPoint` 在文档里显示的是美股估值的模型。新增 `NestedTypeNameResolver`：嵌套类以外部类名（去掉 `Controller` / `Service` 后缀）为前缀，如 `TradeCategoryPayload`、`LiquidityDashboardCard`；名称已带该前缀的不重复（`TradeDto`）。**只改文档中的名字，不改宏观模块代码**。核对：138 个路径在名称映射后完全相同，原有 99 个 1:1 的 schema 内容不变，schema 总数 109 → 120（多出的 11 个就是原先被覆盖掉的） | `config/OpenApiConfig.java`（新） |
+| F7（可空约定） | Java 模型本身不带可空信息，springdoc 生成的属性全部是可选的（`id?: number`），直接替换手写类型会迫使组件代码到处加 `!` 或把 `null` / `undefined` 混用——即计划中提到的风险。新增 `NullMarkedProperties`：类加 JSpecify `@NullMarked` 时，**每个属性都是 required**（Jackson 会写出每个字段，包括 null），只有标 `@Nullable` 的字段为 `T \| null`（OAS 3.1 `type: [T, "null"]`）。只作用于本项目的类（Spring 7 自身的包也是 `@NullMarked`，最初误把 `SseEmitter.timeout` 标成了 required，已排除）。请求体（`TechCycleRequest` 等）不加 `@NullMarked`，沿用 springdoc 的规则（`@NotNull` / `@NotBlank` 才 required）。springdoc 自带的 `JavaNullablePropertyCustomizer` 在本项目中未生效，因此可空也由这个转换器处理 | `config/OpenApiConfig.java` |
+| F7（试点模型） | `TechCycle`、`TechCyclePhase` 加 `@NullMarked`，可空字段加 `@Nullable`（逐个按实体约束与写入逻辑核对：`sortOrder` 由请求缺省为 0、`createdAt` 由 `@PrePersist` 设置，均非空）；`phaseType` 加 `@Schema(allowableValues = …)`，与请求上的 `@Pattern` 一致（副本库中现有数据只有 `GROWTH`、`DECLINE`）；`TechCyclePhaseRequest` 的校验方法 `isEndNotBeforeStart()` 被当成了请求字段，加 `@Schema(hidden = true)` 隐藏。均为注解，不改运行时行为 | `entity/TechCycle.java`、`entity/TechCyclePhase.java`、`dto/TechCyclePhaseRequest.java` |
+| F7（管线） | `OpenApiContractTest`：以文档开启的配置启动，截取 `TYPED_PATHS`（目前只有 `/api/tech-cycles`）及其引用的全部 schema，与 `frontend/src/shared/api/openapi.json` 比较；`-Dopenapi.update=true` 时改为写入。另两个用例固定重名处理与可空约定。前端 `npm run gen:api`（openapi-typescript 7.13.0）由它生成 `schema.d.ts`；CI 前端任务重新生成并 `git diff --exit-code`。openapi-typescript 的 peer 依赖为 TypeScript 5，项目是 6：用 `overrides` 让它使用项目的 TypeScript（未使用 `legacy-peer-deps`），已确认 TS 5 与 TS 6 下生成结果逐字节相同、干净的 `npm ci` 可正常安装 | `config/OpenApiContractTest.java`（新）、`frontend/package.json`、`frontend/src/shared/api/*`（新）、`.github/workflows/ci.yml`、`frontend/.prettierignore` |
+| F7（前端试点） | `api.ts` 中技术周期的 4 个类型改为生成类型（`TechCycle`、`TechCyclePhase`、`TechCycleRequest`、`TechCyclePhaseRequest`），创建 / 修改函数改收请求类型。由此暴露的差异：响应里可空字段实际一直是 `null`（手写类型写成了可选 `?:`），`TechCyclePhase` 缺 `createdAt`。处理方式只放宽参数类型（`phaseColor`、季度计算接受 `null`），这些位置原本就用 `??` / 真值判断处理 null，**运行时行为不变**；测试工厂补齐必填字段 | `api.ts`、`features/techcycle/*` |
+
+**宏观模块**：未替换 Liquidity / Mv 的手写类型；宏观代码无改动（仅文档里 schema 名称更正）。`api.ts` 属于 1.1 节的共享点，已按通用验收走查两个模块。
+
+**验证**：
+- `mvn verify`：460/460（456 + `OpenApiContractTest` 3 + 文档默认关闭 1），Spotless 通过。开发中测试抓到一个**真问题**：最初的 `OpenApiConfig` 依赖 springdoc 的 Bean，而文档关闭时（默认 / 生产）这些 Bean 不存在，**应用会启动失败**；已改为仅在 `springdoc.api-docs.enabled=true` 时加载。
+- 前端：`format:check`、`lint`、`tsc -b`、`npm test` 253/253、`build` 通过；干净的 `npm ci` + `gen:api` 无差异。
+- **接口不变**：同一备份（`stockdb-20261129-125403.zip`）解压两份，main 与本分支各用一份、dev profile、关闭定时同步与自动备份，分别跑在 18086 / 18085。对 80 个接口（全部无路径参数的 GET、每个技术周期的阶段、5 个股票详情、2 个 404）逐个比较（JSON 按键排序）：状态码全部一致；内容只在 `timestamp` 字段和「启动时把中断的同步标为失败」的时间上不同，其余完全一致。
+- **浏览器（本分支）**：技术周期——查看 CPO 时间线（含 / 不含季度的阶段）、新建周期、添加含季度 + 备注 / 不含季度两个阶段、编辑阶段季度、编辑周期简介、删除阶段、删除周期；所有写请求 200，请求体与生成的请求类型一致，响应中每个字段都出现、空值为 `null`，与生成的响应类型一致。`/liquidity` 4 个 Tab（趋势图 10 张）、`/market-valuation` 4 个 Tab（8 / 2 / 7 张）、其余 10 个页面；`/swagger-ui.html` 正常显示（OAS 3.1，按控制器分组，宏观模型名为新的 `LiquidityDashboardDashboard` 等）。全程无控制台错误、无失败的 API 请求。结束后已停止 18085 / 18086 / 15173 并删除临时数据。未触碰 dev 进程（8085 / 5173）、`backend/data` 与 `target/` 下的 jar。
+- 未改全局 `queryClient`，未改 `docs/macro-optimization/*` 与 `frontend/src/shared/ui/macro/*`。
+
+**注意**：
+1. 合并后，在 dev 环境打开 `http://127.0.0.1:8085/swagger-ui.html` 即可查看文档。
+2. 扩大试点时：给对应 Controller 的路径加进 `OpenApiContractTest.TYPED_PATHS`，给响应模型加 `@NullMarked` / `@Nullable`（逐字段按实体约束核对），然后更新 `openapi.json`、`npm run gen:api`，再替换 `api.ts` 的手写类型。交易记录的类型被 `features/docs` 的泛型（与 Idea 共用）引用，迁移时两个模块需一起处理。
+
+**阶段 4 第 9 项完成（F7 为试点状态）。** 阶段 4 的固定顺序项已全部完成；后续按需：F7 逐模块迁移、B3（后端 Idea / Trade 抽象）、D3（附件落盘）、第 8 节产品功能。

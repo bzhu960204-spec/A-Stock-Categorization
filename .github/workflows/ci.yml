@@ -44,6 +44,8 @@ jobs:
           cache-dependency-path: frontend/package-lock.json
       - run: npm ci
       - run: npm run format:check
+      # Generated API types must match the OpenAPI copy (backend OpenApiContractTest keeps that copy in sync).
+      - run: npm run gen:api && git diff --exit-code -- src/shared/api/schema.d.ts
       - run: npm run lint
       - run: npm test
       - run: npm run build

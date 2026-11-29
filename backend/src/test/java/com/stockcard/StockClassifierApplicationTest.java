@@ -45,6 +45,12 @@ class StockClassifierApplicationTest {
     }
 
     @Test
+    void apiDocsAreDisabledByDefault() throws Exception {
+        mvc.perform(get("/v3/api-docs")).andExpect(status().isNotFound());
+        mvc.perform(get("/swagger-ui.html")).andExpect(status().isNotFound());
+    }
+
+    @Test
     void unknownPathsReturn404Json() throws Exception {
         mvc.perform(get("/api/does-not-exist"))
                 .andExpect(status().isNotFound())

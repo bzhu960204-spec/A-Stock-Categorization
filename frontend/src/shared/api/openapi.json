@@ -1,0 +1,389 @@
+{
+  "openapi" : "3.1.0",
+  "info" : {
+    "title" : "Stock Card API",
+    "version" : "1"
+  },
+  "paths" : {
+    "/api/tech-cycles" : {
+      "get" : {
+        "tags" : [ "tech-cycle-controller" ],
+        "operationId" : "getAllCycles",
+        "responses" : {
+          "200" : {
+            "description" : "OK",
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "type" : "array",
+                  "items" : {
+                    "$ref" : "#/components/schemas/TechCycle"
+                  }
+                }
+              }
+            }
+          }
+        }
+      },
+      "post" : {
+        "tags" : [ "tech-cycle-controller" ],
+        "operationId" : "createCycle",
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/TechCycleRequest"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "200" : {
+            "description" : "OK",
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/TechCycle"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/tech-cycles/{id}" : {
+      "put" : {
+        "tags" : [ "tech-cycle-controller" ],
+        "operationId" : "updateCycle",
+        "parameters" : [ {
+          "name" : "id",
+          "in" : "path",
+          "required" : true,
+          "schema" : {
+            "type" : "integer",
+            "format" : "int64"
+          }
+        } ],
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/TechCycleRequest"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "200" : {
+            "description" : "OK",
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/TechCycle"
+                }
+              }
+            }
+          }
+        }
+      },
+      "delete" : {
+        "tags" : [ "tech-cycle-controller" ],
+        "operationId" : "deleteCycle",
+        "parameters" : [ {
+          "name" : "id",
+          "in" : "path",
+          "required" : true,
+          "schema" : {
+            "type" : "integer",
+            "format" : "int64"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "description" : "OK"
+          }
+        }
+      }
+    },
+    "/api/tech-cycles/{id}/phases" : {
+      "get" : {
+        "tags" : [ "tech-cycle-controller" ],
+        "operationId" : "getPhases",
+        "parameters" : [ {
+          "name" : "id",
+          "in" : "path",
+          "required" : true,
+          "schema" : {
+            "type" : "integer",
+            "format" : "int64"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "description" : "OK",
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "type" : "array",
+                  "items" : {
+                    "$ref" : "#/components/schemas/TechCyclePhase"
+                  }
+                }
+              }
+            }
+          }
+        }
+      },
+      "post" : {
+        "tags" : [ "tech-cycle-controller" ],
+        "operationId" : "createPhase",
+        "parameters" : [ {
+          "name" : "id",
+          "in" : "path",
+          "required" : true,
+          "schema" : {
+            "type" : "integer",
+            "format" : "int64"
+          }
+        } ],
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/TechCyclePhaseRequest"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "200" : {
+            "description" : "OK",
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/TechCyclePhase"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/tech-cycles/{id}/phases/{phaseId}" : {
+      "put" : {
+        "tags" : [ "tech-cycle-controller" ],
+        "operationId" : "updatePhase",
+        "parameters" : [ {
+          "name" : "id",
+          "in" : "path",
+          "required" : true,
+          "schema" : {
+            "type" : "integer",
+            "format" : "int64"
+          }
+        }, {
+          "name" : "phaseId",
+          "in" : "path",
+          "required" : true,
+          "schema" : {
+            "type" : "integer",
+            "format" : "int64"
+          }
+        } ],
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/TechCyclePhaseRequest"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "200" : {
+            "description" : "OK",
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/TechCyclePhase"
+                }
+              }
+            }
+          }
+        }
+      },
+      "delete" : {
+        "tags" : [ "tech-cycle-controller" ],
+        "operationId" : "deletePhase",
+        "parameters" : [ {
+          "name" : "id",
+          "in" : "path",
+          "required" : true,
+          "schema" : {
+            "type" : "integer",
+            "format" : "int64"
+          }
+        }, {
+          "name" : "phaseId",
+          "in" : "path",
+          "required" : true,
+          "schema" : {
+            "type" : "integer",
+            "format" : "int64"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "description" : "OK"
+          }
+        }
+      }
+    }
+  },
+  "components" : {
+    "schemas" : {
+      "TechCycle" : {
+        "type" : "object",
+        "properties" : {
+          "id" : {
+            "type" : "integer",
+            "format" : "int64"
+          },
+          "name" : {
+            "type" : "string"
+          },
+          "description" : {
+            "type" : [ "string", "null" ]
+          },
+          "color" : {
+            "type" : [ "string", "null" ]
+          },
+          "createdAt" : {
+            "type" : "string",
+            "format" : "date-time"
+          }
+        },
+        "required" : [ "color", "createdAt", "description", "id", "name" ]
+      },
+      "TechCyclePhase" : {
+        "type" : "object",
+        "properties" : {
+          "id" : {
+            "type" : "integer",
+            "format" : "int64"
+          },
+          "techCycleId" : {
+            "type" : "integer",
+            "format" : "int64"
+          },
+          "title" : {
+            "type" : "string"
+          },
+          "phaseType" : {
+            "type" : [ "string", "null" ],
+            "enum" : [ "BUDDING", "GROWTH", "BOOM", "MATURE", "DECLINE", "CUSTOM" ]
+          },
+          "startYear" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "startQuarter" : {
+            "type" : [ "integer", "null" ],
+            "format" : "int32"
+          },
+          "endYear" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "endQuarter" : {
+            "type" : [ "integer", "null" ],
+            "format" : "int32"
+          },
+          "notes" : {
+            "type" : [ "string", "null" ]
+          },
+          "sortOrder" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "createdAt" : {
+            "type" : "string",
+            "format" : "date-time"
+          }
+        },
+        "required" : [ "createdAt", "endQuarter", "endYear", "id", "notes", "phaseType", "sortOrder", "startQuarter", "startYear", "techCycleId", "title" ]
+      },
+      "TechCyclePhaseRequest" : {
+        "type" : "object",
+        "properties" : {
+          "title" : {
+            "type" : "string",
+            "maxLength" : 200,
+            "minLength" : 0
+          },
+          "phaseType" : {
+            "type" : "string",
+            "pattern" : "BUDDING|GROWTH|BOOM|MATURE|DECLINE|CUSTOM"
+          },
+          "startYear" : {
+            "type" : "integer",
+            "format" : "int32",
+            "maximum" : 9999,
+            "minimum" : 1
+          },
+          "startQuarter" : {
+            "type" : "integer",
+            "format" : "int32",
+            "maximum" : 4,
+            "minimum" : 1
+          },
+          "endYear" : {
+            "type" : "integer",
+            "format" : "int32",
+            "maximum" : 9999,
+            "minimum" : 1
+          },
+          "endQuarter" : {
+            "type" : "integer",
+            "format" : "int32",
+            "maximum" : 4,
+            "minimum" : 1
+          },
+          "notes" : {
+            "type" : "string"
+          },
+          "sortOrder" : {
+            "type" : "integer",
+            "format" : "int32"
+          }
+        },
+        "required" : [ "endYear", "startYear", "title" ]
+      },
+      "TechCycleRequest" : {
+        "type" : "object",
+        "properties" : {
+          "name" : {
+            "type" : "string",
+            "maxLength" : 200,
+            "minLength" : 0
+          },
+          "description" : {
+            "type" : "string",
+            "maxLength" : 500,
+            "minLength" : 0
+          },
+          "color" : {
+            "type" : "string",
+            "maxLength" : 20,
+            "minLength" : 0
+          }
+        },
+        "required" : [ "name" ]
+      }
+    }
+  }
+}

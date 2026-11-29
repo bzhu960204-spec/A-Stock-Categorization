@@ -6,8 +6,14 @@ const phase = (id: number, p: Partial<TechCyclePhase>): TechCyclePhase => ({
   id,
   techCycleId: 1,
   title: `p${id}`,
+  phaseType: null,
   startYear: 2020,
+  startQuarter: null,
   endYear: 2020,
+  endQuarter: null,
+  notes: null,
+  sortOrder: 0,
+  createdAt: '2026-01-01T00:00:00',
   ...p,
 });
 

@@ -1,7 +1,7 @@
-import type { TechCyclePhase } from '../../api';
+import type { TechCyclePhase, TechCyclePhaseRequest } from '../../api';
 
 export type PhaseType = NonNullable<TechCyclePhase['phaseType']>;
-export type PhasePayload = Omit<TechCyclePhase, 'id' | 'techCycleId'>;
+export type PhasePayload = TechCyclePhaseRequest;
 
 export const PHASE_TYPES: { value: PhaseType; label: string }[] = [
   { value: 'BUDDING', label: '萌芽期' },
@@ -32,7 +32,7 @@ export function phaseLabel(type: string): string {
 }
 
 /** Custom phases take the cycle's own color. */
-export function phaseColor(type: string | undefined, cycleColor?: string): string {
+export function phaseColor(type: string | null | undefined, cycleColor?: string | null): string {
   if (!type || type === 'CUSTOM') return cycleColor ?? DEFAULT_CYCLE_COLOR;
   return PHASE_COLORS[type as PhaseType] ?? DEFAULT_CYCLE_COLOR;
 }
@@ -42,8 +42,9 @@ export function formatYQ(year: number, quarter?: number | null): string {
 }
 
 /** Absolute quarter index; a missing start quarter means Q1, a missing end quarter means Q4. */
-const startQ = (p: Pick<TechCyclePhase, 'startYear' | 'startQuarter'>) => p.startYear * 4 + ((p.startQuarter ?? 1) - 1);
-const endQ = (p: Pick<TechCyclePhase, 'endYear' | 'endQuarter'>) => p.endYear * 4 + ((p.endQuarter ?? 4) - 1);
+type Span = { startYear: number; startQuarter?: number | null; endYear: number; endQuarter?: number | null };
+const startQ = (p: Pick<Span, 'startYear' | 'startQuarter'>) => p.startYear * 4 + ((p.startQuarter ?? 1) - 1);
+const endQ = (p: Pick<Span, 'endYear' | 'endQuarter'>) => p.endYear * 4 + ((p.endQuarter ?? 4) - 1);
 
 /** Ruler step that keeps year labels from crowding. */
 function yearStep(span: number): number {

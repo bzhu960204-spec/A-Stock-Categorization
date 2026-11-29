@@ -1,6 +1,7 @@
 package com.stockcard.dto;
 
 import com.stockcard.entity.TechCyclePhase;
+import io.swagger.v3.oas.annotations.media.Schema;
 import jakarta.validation.constraints.AssertTrue;
 import jakarta.validation.constraints.Max;
 import jakarta.validation.constraints.Min;
@@ -22,6 +23,7 @@ public record TechCyclePhaseRequest(
         @Min(1) @Max(4) Integer endQuarter,
         String notes,
         Integer sortOrder) {
+    @Schema(hidden = true) // validation hook, not a request field
     @AssertTrue(message = "结束时间不能早于开始时间")
     public boolean isEndNotBeforeStart() {
         if (startYear == null || endYear == null) return true; // reported by @NotNull

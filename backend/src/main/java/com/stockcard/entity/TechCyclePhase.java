@@ -1,14 +1,18 @@
 package com.stockcard.entity;
 
+import io.swagger.v3.oas.annotations.media.Schema;
 import jakarta.persistence.*;
 import java.time.LocalDateTime;
 import lombok.Data;
 import lombok.NoArgsConstructor;
+import org.jspecify.annotations.NullMarked;
+import org.jspecify.annotations.Nullable;
 
 @Entity
 @Table(name = "tech_cycle_phases")
 @Data
 @NoArgsConstructor
+@NullMarked // API docs: every property present; @Nullable ones may be null (see OpenApiConfig)
 public class TechCyclePhase {
 
     @Id
@@ -27,26 +31,29 @@ public class TechCyclePhase {
      * BUDDING（萌芽）/ GROWTH（成长）/ BOOM（爆发）/ MATURE（成熟）/ DECLINE（衰退）/ CUSTOM
      */
     @Column(length = 30)
-    private String phaseType;
+    @Schema(
+            allowableValues = {"BUDDING", "GROWTH", "BOOM", "MATURE", "DECLINE", "CUSTOM"
+            }) // TechCyclePhaseRequest validates this
+    private @Nullable String phaseType;
 
     /** 开始年份，如 2025 */
     @Column(nullable = false)
     private Integer startYear;
 
     /** 开始季度（1-4），可选 */
-    private Integer startQuarter;
+    private @Nullable Integer startQuarter;
 
     /** 结束年份 */
     @Column(nullable = false)
     private Integer endYear;
 
     /** 结束季度（1-4），可选 */
-    private Integer endQuarter;
+    private @Nullable Integer endQuarter;
 
     /** 详细描述 */
     @Lob
     @Column(columnDefinition = "CLOB")
-    private String notes;
+    private @Nullable String notes;
 
     /** 显示顺序 */
     @Column(nullable = false)

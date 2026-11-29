@@ -7,3 +7,6 @@ package-lock.json
 **/__fixtures__
 # Owned by the macro optimization plan (docs/macro-optimization); format it together with that work.
 src/shared/ui/macro
+# Generated: backend OpenApiContractTest -> openapi.json, npm run gen:api -> schema.d.ts
+src/shared/api/openapi.json
+src/shared/api/schema.d.ts

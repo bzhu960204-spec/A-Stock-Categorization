@@ -10,13 +10,14 @@ import {
   updateTechCyclePhase,
   type TechCycle,
   type TechCyclePhase,
+  type TechCycleRequest,
 } from '../../api';
 import type { PhasePayload } from './techCycleUtils';
 
 const TECH_CYCLES_KEY = ['tech-cycles'] as const;
 const phasesKey = (cycleId: number | null) => [...TECH_CYCLES_KEY, 'phases', cycleId] as const;
 
-export type CycleInput = Omit<TechCycle, 'id' | 'createdAt'>;
+export type CycleInput = TechCycleRequest;
 
 export function useTechCycles() {
   const query = useQuery({

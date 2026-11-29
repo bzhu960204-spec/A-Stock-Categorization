@@ -4,11 +4,14 @@ import jakarta.persistence.*;
 import java.time.LocalDateTime;
 import lombok.Data;
 import lombok.NoArgsConstructor;
+import org.jspecify.annotations.NullMarked;
+import org.jspecify.annotations.Nullable;
 
 @Entity
 @Table(name = "tech_cycles")
 @Data
 @NoArgsConstructor
+@NullMarked // API docs: every property present; @Nullable ones may be null (see OpenApiConfig)
 public class TechCycle {
 
     @Id
@@ -21,11 +24,11 @@ public class TechCycle {
 
     /** 简短描述 */
     @Column(length = 500)
-    private String description;
+    private @Nullable String description;
 
     /** 标识颜色（hex，如 #6366f1） */
     @Column(length = 20)
-    private String color;
+    private @Nullable String color;
 
     @Column(nullable = false, updatable = false)
     private LocalDateTime createdAt;

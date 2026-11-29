@@ -1,4 +1,7 @@
 import axios, { type AxiosError } from 'axios';
+import type { components } from './shared/api/schema';
+
+type Schemas = components['schemas'];
 
 const API = axios.create({ baseURL: '/api' });
 
@@ -321,38 +324,22 @@ export const earningsRefreshStreamUrl = (year: number, month: number) =>
   `/api/earnings-calendar/refresh-stream?year=${year}&month=${month}`;
 
 // ===== Tech Cycle (技术周期) APIs =====
-export interface TechCycle {
-  id: number;
-  name: string;
-  description?: string;
-  color?: string;
-  createdAt?: string;
-}
-
-export interface TechCyclePhase {
-  id: number;
-  techCycleId: number;
-  title: string;
-  phaseType?: 'BUDDING' | 'GROWTH' | 'BOOM' | 'MATURE' | 'DECLINE' | 'CUSTOM';
-  startYear: number;
-  startQuarter?: number;
-  endYear: number;
-  endQuarter?: number;
-  notes?: string;
-  sortOrder?: number;
-}
+// Types generated from the backend's OpenAPI description (F7 pilot): src/shared/api/schema.d.ts, `npm run gen:api`.
+export type TechCycle = Schemas['TechCycle'];
+export type TechCyclePhase = Schemas['TechCyclePhase'];
+export type TechCycleRequest = Schemas['TechCycleRequest'];
+export type TechCyclePhaseRequest = Schemas['TechCyclePhaseRequest'];
 
 export const getTechCycles = (signal?: AbortSignal) => API.get<TechCycle[]>('/tech-cycles', { signal });
-export const createTechCycle = (c: Omit<TechCycle, 'id' | 'createdAt'>) => API.post<TechCycle>('/tech-cycles', c);
-export const updateTechCycle = (id: number, c: Omit<TechCycle, 'id' | 'createdAt'>) =>
-  API.put<TechCycle>(`/tech-cycles/${id}`, c);
+export const createTechCycle = (c: TechCycleRequest) => API.post<TechCycle>('/tech-cycles', c);
+export const updateTechCycle = (id: number, c: TechCycleRequest) => API.put<TechCycle>(`/tech-cycles/${id}`, c);
 export const deleteTechCycle = (id: number) => API.delete(`/tech-cycles/${id}`);
 
 export const getTechCyclePhases = (cycleId: number, signal?: AbortSignal) =>
   API.get<TechCyclePhase[]>(`/tech-cycles/${cycleId}/phases`, { signal });
-export const createTechCyclePhase = (cycleId: number, p: Omit<TechCyclePhase, 'id' | 'techCycleId'>) =>
+export const createTechCyclePhase = (cycleId: number, p: TechCyclePhaseRequest) =>
   API.post<TechCyclePhase>(`/tech-cycles/${cycleId}/phases`, p);
-export const updateTechCyclePhase = (cycleId: number, phaseId: number, p: Omit<TechCyclePhase, 'id' | 'techCycleId'>) =>
+export const updateTechCyclePhase = (cycleId: number, phaseId: number, p: TechCyclePhaseRequest) =>
   API.put<TechCyclePhase>(`/tech-cycles/${cycleId}/phases/${phaseId}`, p);
 export const deleteTechCyclePhase = (cycleId: number, phaseId: number) =>
   API.delete(`/tech-cycles/${cycleId}/phases/${phaseId}`);
