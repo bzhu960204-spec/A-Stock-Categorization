@@ -1,14 +1,17 @@
 package com.stockcard.dto;
 
 import com.stockcard.entity.Trade;
+import org.jspecify.annotations.NullMarked;
+import org.jspecify.annotations.Nullable;
 
+@NullMarked
 public record TradeDto(
         Long id,
-        Long categoryId,
-        String categoryName,
-        String subCategory,
+        @Nullable Long categoryId,
+        @Nullable String categoryName,
+        @Nullable String subCategory,
         String title,
-        String content,
+        @Nullable String content,
         int rating,
         String createdAt,
         String updatedAt) {

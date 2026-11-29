@@ -54,7 +54,8 @@ public class OpenApiConfig {
 
     /**
      * Response models in a {@link NullMarked} class: Jackson writes every property (nulls included), so all of them are
-     * required, and only fields declared {@link Nullable} may be {@code null}.
+     * required, and only fields declared {@link Nullable} may be {@code null}. In other models (request bodies) a
+     * {@link Nullable} field may be {@code null} but stays optional.
      */
     @Bean
     public ModelConverter nullMarkedProperties() {
@@ -96,12 +97,13 @@ public class OpenApiConfig {
         public Schema<?> resolve(AnnotatedType type, ModelConverterContext context, Iterator<ModelConverter> chain) {
             Schema<?> schema = chain.hasNext() ? chain.next().resolve(type, context, chain) : null;
             Class<?> cls = rawClass(type);
-            if (schema == null || cls == null || !isNullMarked(cls)) return schema;
+            if (schema == null || cls == null || !isOwnModel(cls)) return schema;
             String ref = schema.get$ref();
             Schema<?> model =
                     ref == null ? schema : context.getDefinedModels().get(ref.substring(ref.lastIndexOf('/') + 1));
             if (model == null || model.getProperties() == null) return schema;
-            model.setRequired(new ArrayList<>(model.getProperties().keySet()));
+            if (isNullMarked(cls))
+                model.setRequired(new ArrayList<>(model.getProperties().keySet()));
             for (Map.Entry<String, Schema> property : model.getProperties().entrySet()) {
                 if (isNullable(cls, property.getKey())) property.setValue(nullable(property.getValue()));
             }
@@ -136,9 +138,12 @@ public class OpenApiConfig {
             return null;
         }
 
+        /** Only our own models: Spring's packages are @NullMarked too (e.g. SseEmitter). */
+        private static boolean isOwnModel(Class<?> cls) {
+            return cls.getName().startsWith("com.stockcard.");
+        }
+
         private static boolean isNullMarked(Class<?> cls) {
-            // Only our own models: Spring's packages are @NullMarked too (e.g. SseEmitter).
-            if (!cls.getName().startsWith("com.stockcard.")) return false;
             for (Class<?> c = cls; c != null; c = c.getEnclosingClass()) {
                 if (c.isAnnotationPresent(NullMarked.class)) return true;
             }

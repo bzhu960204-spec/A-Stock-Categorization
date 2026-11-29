@@ -1,6 +1,7 @@
 package com.stockcard.dto;
 
+import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.Size;
 
-/** Create / rename a {@code DocCategory}. A blank name is rejected on create (400) and ignored on rename. */
-public record DocCategoryPayload(@Size(max = 100) String name) {}
+/** Create / rename a {@code DocCategory}; the name is trimmed. */
+public record DocCategoryPayload(@NotBlank @Size(max = 100) String name) {}

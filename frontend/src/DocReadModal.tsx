@@ -15,7 +15,7 @@ interface DocReadModalProps {
   /** When provided, stars are clickable; omit for a static rating. */
   onRate?: (n: number) => void;
 
-  content: string;
+  content: string | null;
 
   onExportPdf?: () => void;
   onEdit?: () => void;

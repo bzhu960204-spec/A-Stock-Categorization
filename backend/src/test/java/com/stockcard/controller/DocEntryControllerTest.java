@@ -1,5 +1,6 @@
 package com.stockcard.controller;
 
+import static org.hamcrest.Matchers.startsWith;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.anyInt;
 import static org.mockito.ArgumentMatchers.anyLong;
@@ -11,6 +12,7 @@ import static org.springframework.test.web.servlet.request.MockMvcRequestBuilder
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.patch;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.put;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.content;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
@@ -25,6 +27,7 @@ import com.stockcard.service.IdeaService;
 import com.stockcard.service.TradeService;
 import java.time.LocalDateTime;
 import java.util.Optional;
+import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.ValueSource;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -56,14 +59,21 @@ class DocEntryControllerTest {
         mvc.perform(post(base + "/categories")
                         .contentType(MediaType.APPLICATION_JSON)
                         .content("{\"name\":\" \"}"))
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.message").value(startsWith("name ")));
+        mvc.perform(put(base + "/categories/1")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"name\":\"\"}"))
                 .andExpect(status().isBadRequest());
         verify(service(base), never()).createCategory(anyString());
+        verify(service(base), never()).updateCategory(anyLong(), any());
 
         doReturn(Optional.empty()).when(service(base)).createCategory("AI");
         mvc.perform(post(base + "/categories")
                         .contentType(MediaType.APPLICATION_JSON)
                         .content("{\"name\":\" AI \"}"))
-                .andExpect(status().isConflict());
+                .andExpect(status().isConflict())
+                .andExpect(jsonPath("$.message").value("分类「AI」已存在"));
     }
 
     @ParameterizedTest
@@ -82,18 +92,22 @@ class DocEntryControllerTest {
     @ValueSource(strings = {"/api/ideas", "/api/trades"})
     void entryNeedsTitleAndRatingWithinZeroToFive(String base) throws Exception {
         mvc.perform(post(base).contentType(MediaType.APPLICATION_JSON).content("{\"title\":\"\"}"))
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.message").value(startsWith("title ")));
+        mvc.perform(put(base + "/1").contentType(MediaType.APPLICATION_JSON).content("{\"title\":\" \"}"))
                 .andExpect(status().isBadRequest());
         mvc.perform(patch(base + "/1/rating")
                         .contentType(MediaType.APPLICATION_JSON)
                         .content("{\"rating\":6}"))
                 .andExpect(status().isBadRequest())
-                .andExpect(content().string(""));
+                .andExpect(jsonPath("$.message").value(startsWith("rating ")));
         mvc.perform(patch(base + "/1/rating")
                         .contentType(MediaType.APPLICATION_JSON)
                         .content("{}"))
                 .andExpect(status().isBadRequest());
 
         verify(service(base), never()).create(any(), any(), any(), any(), any());
+        verify(service(base), never()).update(anyLong(), any(), any(), any(), any(), any());
         verify(service(base), never()).updateRating(anyLong(), anyInt());
     }
 
@@ -121,6 +135,21 @@ class DocEntryControllerTest {
                 .andExpect(jsonPath("$.rating").value(4))
                 .andExpect(jsonPath("$.createdAt").value("2026-11-29T09:30:15"))
                 .andExpect(jsonPath("$.updatedAt").value("2026-11-29T09:30:15"));
+    }
+
+    @Test
+    void ideaCommentNeedsContent() throws Exception {
+        mvc.perform(post("/api/ideas/1/comments")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"content\":\" \"}"))
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.message").value(startsWith("content ")));
+        mvc.perform(put("/api/ideas/1/comments/2")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("{}"))
+                .andExpect(status().isBadRequest());
+        verify(ideaService, never()).createComment(anyLong(), any());
+        verify(ideaService, never()).updateComment(anyLong(), anyLong(), any());
     }
 
     private static Idea idea(LocalDateTime time) {

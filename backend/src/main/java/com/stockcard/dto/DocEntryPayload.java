@@ -1,14 +1,16 @@
 package com.stockcard.dto;
 
+import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.Size;
+import org.jspecify.annotations.Nullable;
 
 /**
- * Create / update a {@code DocEntry}. A blank title is rejected on create (400) and keeps the old title on update; a
- * null {@code categoryId} on update moves the entry out of its folder; {@code rating} is clamped to 0-5.
+ * Create / update a {@code DocEntry}; the title is trimmed. On update every field is replaced: a null {@code categoryId}
+ * moves the entry out of its folder. {@code rating} is clamped to 0-5.
  */
 public record DocEntryPayload(
-        Long categoryId,
-        @Size(max = 100) String subCategory,
-        @Size(max = 200) String title,
-        String content,
-        Integer rating) {}
+        @Nullable Long categoryId,
+        @Nullable @Size(max = 100) String subCategory,
+        @NotBlank @Size(max = 200) String title,
+        @Nullable String content,
+        @Nullable Integer rating) {}

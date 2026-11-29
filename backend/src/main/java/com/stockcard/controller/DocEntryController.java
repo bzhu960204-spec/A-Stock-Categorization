@@ -8,6 +8,7 @@ import com.stockcard.entity.DocEntry;
 import com.stockcard.service.DocEntryService;
 import jakarta.validation.Valid;
 import java.util.List;
+import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.DeleteMapping;
 import org.springframework.web.bind.annotation.GetMapping;
@@ -17,6 +18,7 @@ import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.PutMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestParam;
+import org.springframework.web.server.ResponseStatusException;
 
 /**
  * Category and entry endpoints shared by Idea and Trade; subclasses add {@code @RestController} and the base path.
@@ -41,13 +43,10 @@ public abstract class DocEntryController<E extends DocEntry<C>, C extends DocCat
     }
 
     @PostMapping("/categories")
-    public ResponseEntity<C> createCategory(@Valid @RequestBody DocCategoryPayload payload) {
-        if (payload.name() == null || payload.name().isBlank()) {
-            return ResponseEntity.badRequest().build();
-        }
-        return service.createCategory(payload.name().trim())
-                .map(ResponseEntity::ok)
-                .orElseGet(() -> ResponseEntity.status(409).build());
+    public C createCategory(@Valid @RequestBody DocCategoryPayload payload) {
+        String name = payload.name().trim();
+        return service.createCategory(name)
+                .orElseThrow(() -> new ResponseStatusException(HttpStatus.CONFLICT, "分类「" + name + "」已存在"));
     }
 
     @PutMapping("/categories/{id}")
@@ -80,13 +79,10 @@ public abstract class DocEntryController<E extends DocEntry<C>, C extends DocCat
     }
 
     @PostMapping
-    public ResponseEntity<D> create(@Valid @RequestBody DocEntryPayload payload) {
-        if (payload.title() == null || payload.title().isBlank()) {
-            return ResponseEntity.badRequest().build();
-        }
+    public D create(@Valid @RequestBody DocEntryPayload payload) {
         E saved = service.create(
                 payload.title(), payload.content(), payload.subCategory(), payload.rating(), payload.categoryId());
-        return ResponseEntity.ok(toDto(saved));
+        return toDto(saved);
     }
 
     @PutMapping("/{id}")
@@ -103,10 +99,7 @@ public abstract class DocEntryController<E extends DocEntry<C>, C extends DocCat
     }
 
     @PatchMapping("/{id}/rating")
-    public ResponseEntity<D> updateRating(@PathVariable Long id, @RequestBody DocRatingPayload body) {
-        if (body.rating() == null || body.rating() < 0 || body.rating() > 5) {
-            return ResponseEntity.badRequest().build();
-        }
+    public ResponseEntity<D> updateRating(@PathVariable Long id, @Valid @RequestBody DocRatingPayload body) {
         return service.updateRating(id, body.rating())
                 .map(entry -> ResponseEntity.ok(toDto(entry)))
                 .orElseGet(() -> ResponseEntity.notFound().build());

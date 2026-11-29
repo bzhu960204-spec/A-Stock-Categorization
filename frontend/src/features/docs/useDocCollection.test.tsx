@@ -6,7 +6,7 @@ import { act, cleanup, renderHook, waitFor } from '@testing-library/react';
 import type { DocCategory, DocItem, DocSource } from './docQueries';
 import { useDocBrowser } from './useDocCollection';
 
-const doc = (id: number, title: string, subCategory?: string): DocItem => ({
+const doc = (id: number, title: string, subCategory: string | null = null): DocItem => ({
   id,
   categoryId: null,
   categoryName: null,

@@ -1,5 +1,7 @@
 import { useState, type ReactNode } from 'react';
+import { getErrorMessage } from './api';
 import styles from './features/stocks/StockList.module.css';
+import { useToast } from './shared/ui/feedback/useFeedback';
 
 interface CategoryLike {
   id: number;
@@ -59,17 +61,30 @@ export default function CategorySidebar<T extends CategoryLike>({
   const [editName, setEditName] = useState('');
   const [search, setSearch] = useState('');
   const [dragOverId, setDragOverId] = useState<number | null>(null);
+  const toast = useToast();
 
   const submitAdd = async () => {
-    if (!newName.trim()) return;
-    await onAdd(newName.trim());
+    const name = newName.trim();
+    if (!name) return;
+    try {
+      await onAdd(name);
+    } catch (err) {
+      // e.g. 409 for a duplicate name: keep the input open so the name can be corrected.
+      toast.error(getErrorMessage(err, '新增分类失败'));
+      return;
+    }
     setNewName('');
     setShowAdd(false);
   };
 
   const submitUpdate = async () => {
     if (!editing || !editName.trim()) return;
-    await onUpdate(editing.id, editName.trim());
+    try {
+      await onUpdate(editing.id, editName.trim());
+    } catch (err) {
+      toast.error(getErrorMessage(err, '重命名失败'));
+      return;
+    }
     setEditing(null);
   };
 

@@ -88,7 +88,7 @@ export function printDocument(opts: {
   title: string;
   metaParts: (string | false | null | undefined)[];
   stars?: string;
-  contentHtml?: string;
+  contentHtml?: string | null;
 }): void {
   const meta = opts.metaParts.filter(Boolean).join('　|　');
   const html = `<!DOCTYPE html>

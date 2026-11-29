@@ -1,7 +1,7 @@
 import { describe, expect, it, vi } from 'vitest';
 import { ALL_SUB_CATEGORIES, filterDocs, resolveCategoryId, subCategoryOptions, type DocItem } from './docQueries';
 
-const doc = (id: number, subCategory?: string, rating = 0): DocItem => ({
+const doc = (id: number, subCategory: string | null = null, rating = 0): DocItem => ({
   id,
   categoryId: null,
   categoryName: null,

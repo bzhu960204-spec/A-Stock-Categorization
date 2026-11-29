@@ -324,7 +324,7 @@ export const earningsRefreshStreamUrl = (year: number, month: number) =>
   `/api/earnings-calendar/refresh-stream?year=${year}&month=${month}`;
 
 // ===== Tech Cycle (技术周期) APIs =====
-// Types generated from the backend's OpenAPI description (F7 pilot): src/shared/api/schema.d.ts, `npm run gen:api`.
+// Types generated from the backend's OpenAPI description (F7): src/shared/api/schema.d.ts, `npm run gen:api`.
 export type TechCycle = Schemas['TechCycle'];
 export type TechCyclePhase = Schemas['TechCyclePhase'];
 export type TechCycleRequest = Schemas['TechCycleRequest'];
@@ -344,30 +344,17 @@ export const updateTechCyclePhase = (cycleId: number, phaseId: number, p: TechCy
 export const deleteTechCyclePhase = (cycleId: number, phaseId: number) =>
   API.delete(`/tech-cycles/${cycleId}/phases/${phaseId}`);
 
-// ===== Ideas (赚钱Idea) APIs =====
-export interface IdeaCategory {
-  id: number;
-  name: string;
-  archived?: boolean;
-}
+// ===== Idea / Trade shared request bodies (generated) =====
+export type DocCategoryPayload = Schemas['DocCategoryPayload'];
+export type DocEntryPayload = Schemas['DocEntryPayload'];
 
-export interface Idea {
-  id: number;
-  categoryId: number | null;
-  categoryName: string | null;
-  subCategory?: string;
-  title: string;
-  content: string;
-  rating: number; // 0-5
-  archived?: boolean;
-  archivedAt?: string;
-  createdAt: string;
-  updatedAt: string;
-}
+// ===== Ideas (赚钱Idea) APIs =====
+export type IdeaCategory = Schemas['IdeaCategory'];
+export type Idea = Schemas['IdeaDto'];
 
 export const getIdeaCategories = (signal?: AbortSignal) => API.get<IdeaCategory[]>('/ideas/categories', { signal });
-export const createIdeaCategory = (payload: { name: string }) => API.post<IdeaCategory>('/ideas/categories', payload);
-export const updateIdeaCategory = (id: number, payload: { name: string }) =>
+export const createIdeaCategory = (payload: DocCategoryPayload) => API.post<IdeaCategory>('/ideas/categories', payload);
+export const updateIdeaCategory = (id: number, payload: DocCategoryPayload) =>
   API.put<IdeaCategory>(`/ideas/categories/${id}`, payload);
 export const deleteIdeaCategory = (id: number) => API.delete(`/ideas/categories/${id}`);
 export const archiveIdeaCategory = (id: number) => API.patch<IdeaCategory>(`/ideas/categories/${id}/archive`);
@@ -377,17 +364,8 @@ export const getIdeas = (params?: { categoryId?: number }, signal?: AbortSignal)
   API.get<Idea[]>('/ideas', { params, signal });
 export const searchIdeas = (keyword: string, signal?: AbortSignal) =>
   API.get<Idea[]>('/ideas/search', { params: { keyword }, signal });
-export const createIdea = (payload: {
-  categoryId?: number | null;
-  subCategory?: string;
-  title: string;
-  content?: string;
-  rating?: number;
-}) => API.post<Idea>('/ideas', payload);
-export const updateIdea = (
-  id: number,
-  payload: { categoryId?: number | null; subCategory?: string; title: string; content?: string; rating?: number },
-) => API.put<Idea>(`/ideas/${id}`, payload);
+export const createIdea = (payload: DocEntryPayload) => API.post<Idea>('/ideas', payload);
+export const updateIdea = (id: number, payload: DocEntryPayload) => API.put<Idea>(`/ideas/${id}`, payload);
 export const updateIdeaRating = (id: number, rating: number) => API.patch<Idea>(`/ideas/${id}/rating`, { rating });
 export const deleteIdea = (id: number) => API.delete(`/ideas/${id}`);
 export const getArchivedIdeas = (signal?: AbortSignal) => API.get<Idea[]>('/ideas/archived', { signal });
@@ -395,14 +373,7 @@ export const archiveIdea = (id: number) => API.patch<Idea>(`/ideas/${id}/archive
 export const unarchiveIdea = (id: number) => API.patch<Idea>(`/ideas/${id}/unarchive`);
 
 // Idea Attachments
-export interface IdeaAttachment {
-  id: number;
-  ideaId: number;
-  fileName: string;
-  contentType: string;
-  fileSize: number;
-  createdAt: string;
-}
+export type IdeaAttachment = Schemas['IdeaAttachmentDto'];
 
 export const getIdeaAttachments = (ideaId: number, signal?: AbortSignal) =>
   API.get<IdeaAttachment[]>(`/ideas/${ideaId}/attachments`, { signal });
@@ -420,13 +391,7 @@ export const getIdeaAttachmentDownloadUrl = (ideaId: number, attachmentId: numbe
   `/api/ideas/${ideaId}/attachments/${attachmentId}/download`;
 
 // Idea Comments
-export interface IdeaComment {
-  id: number;
-  ideaId: number;
-  content: string;
-  createdAt: string;
-  updatedAt: string;
-}
+export type IdeaComment = Schemas['IdeaCommentDto'];
 
 export const getIdeaComments = (ideaId: number, signal?: AbortSignal) =>
   API.get<IdeaComment[]>(`/ideas/${ideaId}/comments`, { signal });
@@ -438,27 +403,13 @@ export const deleteIdeaComment = (ideaId: number, commentId: number) =>
   API.delete(`/ideas/${ideaId}/comments/${commentId}`);
 
 // ===== Trades (交易记录) APIs =====
-export interface TradeCategory {
-  id: number;
-  name: string;
-}
-
-export interface Trade {
-  id: number;
-  categoryId: number | null;
-  categoryName: string | null;
-  subCategory?: string;
-  title: string;
-  content: string;
-  rating: number; // 0-5
-  createdAt: string;
-  updatedAt: string;
-}
+export type TradeCategory = Schemas['TradeCategory'];
+export type Trade = Schemas['TradeDto'];
 
 export const getTradeCategories = (signal?: AbortSignal) => API.get<TradeCategory[]>('/trades/categories', { signal });
-export const createTradeCategory = (payload: { name: string }) =>
+export const createTradeCategory = (payload: DocCategoryPayload) =>
   API.post<TradeCategory>('/trades/categories', payload);
-export const updateTradeCategory = (id: number, payload: { name: string }) =>
+export const updateTradeCategory = (id: number, payload: DocCategoryPayload) =>
   API.put<TradeCategory>(`/trades/categories/${id}`, payload);
 export const deleteTradeCategory = (id: number) => API.delete(`/trades/categories/${id}`);
 
@@ -466,17 +417,8 @@ export const getTrades = (params?: { categoryId?: number }, signal?: AbortSignal
   API.get<Trade[]>('/trades', { params, signal });
 export const searchTrades = (keyword: string, signal?: AbortSignal) =>
   API.get<Trade[]>('/trades/search', { params: { keyword }, signal });
-export const createTrade = (payload: {
-  categoryId?: number | null;
-  subCategory?: string;
-  title: string;
-  content?: string;
-  rating?: number;
-}) => API.post<Trade>('/trades', payload);
-export const updateTrade = (
-  id: number,
-  payload: { categoryId?: number | null; subCategory?: string; title: string; content?: string; rating?: number },
-) => API.put<Trade>(`/trades/${id}`, payload);
+export const createTrade = (payload: DocEntryPayload) => API.post<Trade>('/trades', payload);
+export const updateTrade = (id: number, payload: DocEntryPayload) => API.put<Trade>(`/trades/${id}`, payload);
 export const updateTradeRating = (id: number, rating: number) => API.patch<Trade>(`/trades/${id}/rating`, { rating });
 export const deleteTrade = (id: number) => API.delete(`/trades/${id}`);
 

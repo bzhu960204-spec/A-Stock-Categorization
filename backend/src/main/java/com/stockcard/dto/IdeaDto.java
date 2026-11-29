@@ -1,17 +1,20 @@
 package com.stockcard.dto;
 
 import com.stockcard.entity.Idea;
+import org.jspecify.annotations.NullMarked;
+import org.jspecify.annotations.Nullable;
 
+@NullMarked
 public record IdeaDto(
         Long id,
-        Long categoryId,
-        String categoryName,
-        String subCategory,
+        @Nullable Long categoryId,
+        @Nullable String categoryName,
+        @Nullable String subCategory,
         String title,
-        String content,
+        @Nullable String content,
         int rating,
         boolean archived,
-        String archivedAt,
+        @Nullable String archivedAt,
         String createdAt,
         String updatedAt) {
 

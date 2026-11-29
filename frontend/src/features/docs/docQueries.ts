@@ -10,22 +10,24 @@ export interface DocCategory {
   archived?: boolean;
 }
 
+/** Common shape of the generated Idea / Trade response types; nullable fields are always present (as null). */
 export interface DocItem {
   id: number;
   categoryId: number | null;
   categoryName: string | null;
-  subCategory?: string;
+  subCategory: string | null;
   title: string;
-  content: string;
+  content: string | null;
   rating: number;
   createdAt: string;
 }
 
+/** Full update body (the update endpoints replace every field); assignable to the generated `DocEntryPayload`. */
 export interface DocPayload {
   categoryId: number | null;
-  subCategory?: string;
+  subCategory?: string | null;
   title: string;
-  content: string;
+  content: string | null;
   rating: number;
 }
 

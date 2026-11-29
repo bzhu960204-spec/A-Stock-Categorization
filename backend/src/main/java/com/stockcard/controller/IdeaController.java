@@ -6,12 +6,15 @@ import com.stockcard.entity.IdeaAttachment;
 import com.stockcard.entity.IdeaCategory;
 import com.stockcard.entity.IdeaComment;
 import com.stockcard.service.IdeaService;
+import jakarta.validation.Valid;
+import jakarta.validation.constraints.NotBlank;
 import java.io.IOException;
 import java.nio.charset.StandardCharsets;
 import java.util.List;
 import java.util.stream.Collectors;
 import lombok.Data;
 import lombok.NoArgsConstructor;
+import org.jspecify.annotations.NullMarked;
 import org.springframework.http.ContentDisposition;
 import org.springframework.http.HttpHeaders;
 import org.springframework.http.MediaType;
@@ -79,6 +82,7 @@ public class IdeaController extends DocEntryController<Idea, IdeaCategory, IdeaD
     // ── Attachment endpoints ──────────────────────────────────────────────────
 
     @Data
+    @NullMarked
     static class AttachmentDto {
         private Long id;
         private Long ideaId;
@@ -155,10 +159,12 @@ public class IdeaController extends DocEntryController<Idea, IdeaCategory, IdeaD
     @Data
     @NoArgsConstructor
     static class CommentPayload {
+        @NotBlank
         private String content;
     }
 
     @Data
+    @NullMarked
     static class CommentDto {
         private Long id;
         private Long ideaId;
@@ -187,19 +193,17 @@ public class IdeaController extends DocEntryController<Idea, IdeaCategory, IdeaD
     }
 
     @PostMapping("/{ideaId}/comments")
-    public ResponseEntity<CommentDto> createComment(@PathVariable Long ideaId, @RequestBody CommentPayload payload) {
+    public ResponseEntity<CommentDto> createComment(
+            @PathVariable Long ideaId, @Valid @RequestBody CommentPayload payload) {
         if (!ideaService.exists(ideaId)) {
             return ResponseEntity.notFound().build();
-        }
-        if (payload.getContent() == null || payload.getContent().isBlank()) {
-            return ResponseEntity.badRequest().build();
         }
         return ResponseEntity.ok(CommentDto.from(ideaService.createComment(ideaId, payload.getContent())));
     }
 
     @PutMapping("/{ideaId}/comments/{commentId}")
     public ResponseEntity<CommentDto> updateComment(
-            @PathVariable Long ideaId, @PathVariable Long commentId, @RequestBody CommentPayload payload) {
+            @PathVariable Long ideaId, @PathVariable Long commentId, @Valid @RequestBody CommentPayload payload) {
         return ideaService
                 .updateComment(ideaId, commentId, payload.getContent())
                 .map(c -> ResponseEntity.ok(CommentDto.from(c)))

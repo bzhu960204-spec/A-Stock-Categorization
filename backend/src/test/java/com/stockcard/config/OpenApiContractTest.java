@@ -39,7 +39,7 @@ import tools.jackson.databind.node.ObjectNode;
 class OpenApiContractTest {
 
     /** Endpoints whose frontend types are generated (F7 pilot); the macro modules keep their hand-written types. */
-    static final List<String> TYPED_PATHS = List.of("/api/tech-cycles");
+    static final List<String> TYPED_PATHS = List.of("/api/tech-cycles", "/api/ideas", "/api/trades");
 
     private static final Path SPEC = Path.of("..", "frontend", "src", "shared", "api", "openapi.json");
     private static final ObjectMapper MAPPER = JsonMapper.builder().build();
@@ -141,6 +141,13 @@ class OpenApiContractTest {
                         .map(JsonNode::asString))
                 .containsExactly("name");
         assertThat(spec.at("/components/schemas/SseEmitter").has("required")).isFalse();
+
+        // ...and a @Nullable field in them may be null while staying optional.
+        JsonNode entryPayload = spec.at("/components/schemas/DocEntryPayload");
+        assertThat(entryPayload.path("required").valueStream().map(JsonNode::asString))
+                .containsExactly("title");
+        assertThat(entryPayload.at("/properties/categoryId/type").valueStream().map(JsonNode::asString))
+                .containsExactly("integer", "null");
     }
 
     /** The typed paths plus every schema they reference (transitively); map keys sorted so the file is stable. */
