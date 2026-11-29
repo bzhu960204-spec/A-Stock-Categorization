@@ -60,7 +60,7 @@
 | F2 拆分 `App.css` | ⚠ 可能改坏界面（测试发现不了） | 上述全局类与主题变量视为公共 API，保留原名或两边同步迁移；拆分前后对两个模块各 Tab 截图对比（2026-11-29：✅ 已完成，公共类原名保留在 `styles/shared.css`，两个模块各 Tab 与设置面板截图逐像素一致） |
 | 修改全局 `queryClient` 默认值 | ⚠ 行为变化（如切回窗口即重拉大量数据） | 不改全局默认值，差异化需求在单个 query 上设置 |
 | B9 升级 Spring Boot / Flyway | ⚠ 影响最大：HTTP 客户端默认实现、超时 API、代理、Flyway V4–V9 | 独立分支；全量 `mvn test` + `LiquidityLiveCanaryTest`；在数据库副本上两个模块各跑一次同步；手动打开两个页面检查（2026-11-29：✅ 已升到 3.5.16，再升到 4.2.0，两次均按此验收；新增 `HttpClientConfigTest` 用真实 socket 守住三个 `RestTemplate` 的超时与按主机走代理；B11 迁移到 `RestClient` 后同样按此验收） |
-| F7 / E4 OpenAPI | ⚠ 生成类型与手写类型在可空 / 枚举 / Map 上可能不一致，修编译错误时可能改到逻辑 | 先只引入 Swagger 文档；类型生成先在其他模块试点，不替换 Liquidity / Mv 类型（2026-11-29：✅ 已按此完成——Swagger 仅 dev 开启，试点为技术周期，宏观模块接口响应对比无变化） |
+| F7 / E4 OpenAPI | ⚠ 生成类型与手写类型在可空 / 枚举 / Map 上可能不一致，修编译错误时可能改到逻辑 | 先只引入 Swagger 文档；类型生成先在其他模块试点，不替换 Liquidity / Mv 类型（2026-11-29：✅ 已按此完成——Swagger 仅 dev 开启，试点为技术周期，宏观模块接口响应对比无变化；Idea / 交易迁移同样按此验收，宏观接口与 schema 对比无变化） |
 | E5 Prettier / Spotless | 不改变逻辑，但全量格式化会与进行中的宏观开发冲突、破坏 `git blame` | 宏观模块无进行中改动时单独一次提交，并加入 `.git-blame-ignore-revs`（2026-11-29：✅ 已按此完成，`88d7742`） |
 | 新增 Flyway 迁移（D4 等） | ⚠ 与宏观计划**版本号冲突会导致应用无法启动** | 新增前查看当前最大版本号（目前 V9） |
 | 第 8 节数据导入导出 | 正面 | 应包含宏观模块中手动维护的数据（手动序列、阈值、周报快照、告警规则） |
@@ -216,6 +216,7 @@
 - 建议：后端引入 `springdoc-openapi`，前端用 `openapi-typescript` 生成类型（同时获得 Swagger UI 文档）。
 - ⚠ 宏观模块防护：先只引入 Swagger 文档；类型生成先在其他模块试点，不替换 Liquidity / Mv 的手写类型。
 - 2026-11-29：🔄 试点完成（分支 `feat/e4-f7-openapi`，见第 11 节「阶段 4-9」）：技术周期的 4 个类型改为生成；其余模块待逐个迁移（下一个：Idea 与交易一起迁移——两者共用 `features/docs` 的泛型；B3 已先把后端 DTO 统一，注解只需加一次）。
+- 2026-11-29：🔄 Idea 与交易已改用生成类型（分支 `feat/f7-idea-trade-types`，见第 11 节「F7：Idea / 交易」）：`/api/ideas`、`/api/trades`（含附件、评论）共 22 个路径进入契约快照；请求体改用 Bean Validation（400 / 409 带 JSON 消息）。仍为手写的：股票、分类、估值、研报、日历、财报、产业链等（宏观模块保持手写）。
 
 ### F8 🟡 粘贴图片以 base64 内嵌
 - 位置：[DocEditor.tsx](../../frontend/src/DocEditor.tsx#L255)
@@ -349,8 +350,8 @@
 | 7 | B9 | 升级 Spring Boot（2026-11-29：✅ 3.2.5 → 3.5.16 → 4.2.0） | ⚠ |
 | 7a | B11 | `RestTemplate` → `RestClient`（2026-11-29：✅ 完成，编译不再有 removal 警告） | ⚠ |
 | 8 | E5 | 代码风格工具（2026-11-29：✅ 完成，Spotless + Prettier，CI 检查格式） | ⚠ |
-| 9 | F7 / E4 | OpenAPI 文档与类型生成（2026-11-29：✅ Swagger 文档；🔄 类型生成已在技术周期试点） | ⚠ |
-| 按需 | B3 / D3 / 第 8 节 | 重复模块抽象（2026-11-29：✅ B3 完成）、附件落盘、产品功能。确定的顺序：B3 → F7（Idea + 交易一起改用生成类型）→ D3 → 第 8 节 | 无影响（F7 改 `api.ts` 需按 1.1 节验收；导入导出需包含宏观数据） |
+| 9 | F7 / E4 | OpenAPI 文档与类型生成（2026-11-29：✅ Swagger 文档；🔄 类型生成：技术周期、Idea、交易已改用生成类型） | ⚠ |
+| 按需 | B3 / D3 / 第 8 节 | 重复模块抽象（2026-11-29：✅ B3 完成）、附件落盘、产品功能。确定的顺序：B3 → F7（Idea + 交易一起改用生成类型，2026-11-29：✅ 完成）→ D3 → 第 8 节 | 无影响（F7 改 `api.ts` 需按 1.1 节验收，已验收；导入导出需包含宏观数据） |
 
 ---
 
@@ -382,11 +383,11 @@
 | F4 | TanStack Query | 🟡 | 3 | ✅ 股票列表、分类、时间线、估值、Idea（含附件 / 评论 / 归档）、交易、研报、市场日历、技术周期、财报日历（含笔记；SSE 拉取结果直接写入缓存）——全部模块完成 |
 | F5 | 清理冗余依赖 | 🟡 | 3 | ✅ |
 | F6 | Toast / ConfirmDialog | 🟡 | 3 | ✅ 已无 window.alert / confirm |
-| F7 | OpenAPI 类型生成 | 🟡 | 4 | 🔄 管线已建立（`OpenApiContractTest` → `openapi.json` → `npm run gen:api` → `schema.d.ts`，CI 检查）；技术周期已改用生成类型，其余模块待迁移（宏观模块保持手写） |
+| F7 | OpenAPI 类型生成 | 🟡 | 4 | 🔄 管线已建立（`OpenApiContractTest` → `openapi.json` → `npm run gen:api` → `schema.d.ts`，CI 检查）；技术周期、Idea（含附件 / 评论）、交易已改用生成类型，其余模块待迁移（宏观模块保持手写） |
 | F8 | 图片统一上传 + 收紧请求体上限 | 🟡 | 3 | ✅ 含存量迁移 V3；JSON 10MB / 上传 20MB |
 | F10 | 编辑器升级（计划外） | 🟡 | 3 | ✅ 表格 / 公式 / 可调图片 / 粘贴模式与修复菜单 |
-| T1 | 后端测试 | 🔴 | 1 | ✅ 472 个测试（含宏观模块；持续补充。2026-11-29 核对：B9 前 main 实为 444 个，B9 两步共新增 8 个，B11 新增 4 个，F7 / E4 新增 4 个，B3 新增 12 个） |
-| T2 | 前端测试 | 🟠 | 1 | ✅ 253 个测试（含 hook / 组件测试，jsdom） |
+| T1 | 后端测试 | 🔴 | 1 | ✅ 473 个测试（含宏观模块；持续补充。2026-11-29 核对：B9 前 main 实为 444 个，B9 两步共新增 8 个，B11 新增 4 个，F7 / E4 新增 4 个，B3 新增 12 个，F7 Idea / 交易新增 1 个） |
+| T2 | 前端测试 | 🟠 | 1 | ✅ 256 个测试（含 hook / 组件测试，jsdom） |
 | T3 | CI | 🟠 | 1 | ✅ GitHub Actions + Dependabot |
 | E1 | README 重写 | 🟡 | 4 | ✅ 简介 + 模块总览 + 快速开始；长篇说明迁到 `docs/`（428 → 约 140 行） |
 | E2 | `.env.example` 补全，Key 移出代码 | 🟡 | 0 | ✅ |
@@ -980,3 +981,46 @@ PDFBox 3.0.5、POI 5.4.1 为自管版本，未动。前端无改动。
 ### 2026-11-29 · 合并 B3 到 main
 
 合并前运行 `backup-db.cmd`（dev 后端在线备份 `stockdb-20261129-143445.zip`，17.5 MB）。`refactor/b3-idea-trade-common` 以快进方式合并到 main（`1ba0198`），无新增依赖。合并后 IDE 重新编译、dev 后端热重启一次，Idea / 交易 / 宏观 / 股票接口正常。main 未推送。下一步：F7——Idea 与交易一起改用生成类型。
+
+### 2026-11-29 · F7：Idea / 交易改用生成类型
+
+分支 `feat/f7-idea-trade-types`，基于 main（`c57926b`）。不推送、不合并。在 `%TEMP%\wt-f7` 的 git worktree 中进行，dev 进程与主工作区不受影响。方案与 Bean Validation 事先与你确认。
+
+| 编号 | 改动 | 涉及文件 |
+|------|------|----------|
+| F7（契约） | `OpenApiContractTest.TYPED_PATHS` 加入 `/api/ideas`、`/api/trades`（含附件、评论，共 22 个路径）；`openapi.json` / `schema.d.ts` 重新生成。原有技术周期部分逐字段不变 | `config/OpenApiContractTest.java`、`frontend/src/shared/api/*` |
+| F7（响应模型） | `IdeaDto`、`TradeDto`、`IdeaCategory`、`TradeCategory`、`IdeaController` 内嵌的 `AttachmentDto` / `CommentDto` 加 `@NullMarked`。逐字段按实体约束核对后，只有这些字段标 `@Nullable`：`categoryId` / `categoryName`（可不在文件夹中）、`subCategory`、`content`（CLOB 列可空）、`archivedAt`；`id`、`title`、`rating`、`archived`、`createdAt` / `updatedAt`（`@PrePersist` 设置，列非空）以及附件 / 评论的全部字段均不为 null | `dto/IdeaDto.java`、`dto/TradeDto.java`、`entity/IdeaCategory.java`、`entity/TradeCategory.java`、`IdeaController.java` |
+| F7（可空约定扩展） | `NullMarkedProperties`：没有 `@NullMarked` 的本项目类（请求体）中，标 `@Nullable` 的字段输出为 `T \| null`，但仍是可选字段。用于 `DocEntryPayload.categoryId`（`null` = 移出文件夹）。此前只有技术周期的两个实体用了 `@Nullable`，且它们本来就是 `@NullMarked`，因此其他 schema 不受影响（已对比完整 `/v3/api-docs`，见下文） | `config/OpenApiConfig.java` |
+| B2 收尾（Bean Validation） | `DocCategoryPayload.name` 加 `@NotBlank`；`DocEntryPayload.title` 加 `@NotBlank`；`DocRatingPayload.rating` 加 `@NotNull @Min(0) @Max(5)`；评论 `content` 加 `@NotBlank`，去掉控制器中对应的手写判断。新建分类重名改为抛 `ResponseStatusException(409, "分类「x」已存在")`。生成的请求类型因此准确（`title` / `name` / `rating` 为必填） | `dto/Doc*Payload.java`、`DocEntryController.java`、`IdeaController.java` |
+| F7（前端） | `api.ts`：`Idea`、`IdeaCategory`、`IdeaAttachment`、`IdeaComment`、`Trade`、`TradeCategory` 改为生成类型，增 / 改函数改收生成的 `DocEntryPayload` / `DocCategoryPayload`。`features/docs` 的 `DocItem` / `DocPayload` 中，`subCategory`、`content` 放宽为允许 `null`（实际响应一直是 `null`，手写类型写成了可选）；`DocReadModal.content`、`printDocument.contentHtml` 也接受 `null`——这些位置原本就用 `\|\|` 处理空值，**运行时行为不变** | `api.ts`、`features/docs/docQueries.ts`、`DocReadModal.tsx`、`printExport.ts`、两个测试工厂 |
+| 修复（B3 记录中发现的问题） | `CategorySidebar` 的 `submitAdd` / `submitUpdate` 捕获失败：toast 显示后端消息，并保持输入框打开以便修改（之前是未处理的 `AxiosError`，没有任何提示）。侧栏由 Idea / 交易 / 研报共用，三处一起修好 | `CategorySidebar.tsx` |
+| 测试 | `DocEntryControllerTest`：400 改为断言 JSON `message` 中的字段名，新增空白改名 / 空白标题更新为 400、重名 409 消息；新增 `ideaCommentNeedsContent`（1 例）。`OpenApiContractTest` 新增「请求体中的 `@Nullable` 可空但仍可选」断言。新增 `CategorySidebar.test.tsx`（3 例：新建失败显示消息并保持输入、新建成功关闭输入、改名失败保持输入） | `DocEntryControllerTest.java`、`OpenApiContractTest.java`、`CategorySidebar.test.tsx`（新） |
+
+**行为变化**（前端本来就会先拦截这些情况，界面上没有差别）：
+1. Idea / 交易的 400，以及新建分类重名的 409，现在都带统一 JSON（`message` 含字段名，例如 `title must not be blank`；重名为「分类「x」已存在」），之前响应体为空。
+2. 分类改名为空白：由 200 静默忽略变为 400。
+3. 更新条目时标题为空白：由保留旧标题变为 400。
+4. 评论更新内容为空白：由静默忽略变为 400。
+5. 资源不存在且请求体也非法时（如不存在的 Idea 上发空评论）：由 404 变为 400（校验先于查库）。
+6. 前端：侧栏新建 / 改名分类失败时显示 toast，并保持输入框打开。
+
+**宏观模块**：未替换 Liquidity / Mv 的手写类型，宏观代码无改动；`api.ts` 只改了 Idea / 交易两段；未改 `GlobalExceptionHandler`、`HttpClientConfig`、全局 `queryClient`、`shared.css`、`docs/macro-optimization/*`、`frontend/src/shared/ui/macro/*`。`CategorySidebar` 不被宏观模块使用。
+
+**验证**：
+- `mvn verify`：473/473（472 + 1），Spotless 通过。
+- 前端：`format:check`、`lint`、`tsc -b`、`npm test` 256/256（253 + 3）、`build` 通过；重新运行 `gen:api` 无差异。
+- **接口对比**：`stockdb-20261129-143445.zip` 解压两份，main（18086）与本分支（18085）各用一份，dev profile，关闭定时同步与自动备份，用脚本对两边发送相同请求（JSON 按键排序、时间戳归一化）：
+  - 只读 242 个，**全部一致**：50 个无参数 GET（其中 33 个是宏观接口）、两个模块的分类列表 / 按分类列表 / 6 个关键词搜索，以及每条 Idea（含已归档）的评论与附件列表；
+  - 写入序列 61 个：38 个一致；23 个不同，**全部属于上述行为变化 1–5**，其中两个评分响应的 `content` 不同，是前一步空白标题更新在 main 上生效、在分支上被拒绝的连带结果。自增 ID 两边一致。
+  - 完整 `/v3/api-docs`：138 个路径完全相同；117 个 schema 中只有 Idea / 交易的 10 个有变化（3 个 `Doc*Payload`、`IdeaDto`、`TradeDto`、`IdeaCategory`、`TradeCategory`、附件 / 评论的 3 个），其余（包括宏观模块）不变。
+- **浏览器（本分支，Vite 15173 → 18085）**：
+  - 交易：侧栏新建重名分类（toast「分类「交易经验」已存在」，输入框保持打开）；新建记录（内联新建文件夹 + 子分类 + 3 星 + 正文）；编辑标题；文件夹改为重名（toast，输入框保持打开）再改为新名字；列表上改 5 星；搜索正文；删除非空文件夹（提示「无法删除…」）；删除记录与文件夹。请求体均与生成的请求类型一致。
+  - Idea：新建（内联新建文件夹）；发表评论；上传附件（中文文件名）；归档（80 → 79，归档区 3 → 4）；在 `/archive/ideas` 恢复（4 → 3）；删除 Idea 与文件夹。
+  - 研报：侧栏新建重名行业，提示「行业「半导体内存」已存在」（同一修复的附带收益）。
+  - 归档中心；`/liquidity` 4 个 Tab（放水雷达 2 张图、趋势图 10 张）与设置面板；`/market-valuation` 4 个 Tab（估值趋势 8、多市场 2、盈利能力 7 张）与设置面板。
+  - 全程无页面异常、无失败的宏观请求；控制台中的错误只有预期的 409（由 `api.ts` 拦截器打印）。
+  - 结束后已停止 18085 / 18086 / 15173，并删除临时数据与对比用 worktree。未触碰 dev 进程（8085 / 5173）、`backend/data` 与 `target/` 下的 jar。
+
+**注意**：没有新增 Maven / npm 依赖；合并后 IDE 会重新编译，dev 后端热重启即可加载。
+
+**F7 的 Idea / 交易迁移完成。下一步**：D3——附件落盘（Flyway V11，备份脚本同时打包 `data/files/`）。F7 其余模块（股票、分类、估值、研报、日历、财报、产业链）可在需要时按同样方式逐个迁移。
