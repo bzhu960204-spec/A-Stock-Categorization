@@ -2,11 +2,14 @@ package com.stockcard.service;
 
 import java.io.IOException;
 import java.io.UncheckedIOException;
-import java.nio.file.FileSystem;
-import java.nio.file.FileSystems;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.nio.file.Paths;
+import java.nio.file.StandardCopyOption;
+import java.sql.Connection;
+import java.sql.ResultSet;
+import java.sql.SQLException;
+import java.sql.Statement;
 import java.time.Clock;
 import java.time.Duration;
 import java.time.Instant;
@@ -15,18 +18,23 @@ import java.time.format.DateTimeFormatter;
 import java.util.Comparator;
 import java.util.List;
 import java.util.Optional;
+import java.util.Properties;
 import java.util.stream.Stream;
+import java.util.zip.ZipEntry;
+import java.util.zip.ZipOutputStream;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.beans.factory.annotation.Value;
+import org.springframework.jdbc.core.ConnectionCallback;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.scheduling.annotation.Scheduled;
 import org.springframework.stereotype.Service;
 
 /**
- * Online, transactionally consistent backups of the H2 file database via {@code BACKUP TO}, with the attachment files
- * ({@code app.files.dir}) added to the same zip under {@value #FILES_ENTRY}.
+ * Online, consistent backups: the database as a SQL script ({@value #SCRIPT_ENTRY}, from one MVCC snapshot) plus the
+ * attachment files ({@code app.files.dir}) under {@value #FILES_ENTRY}, in one zip. Offline backups made by backup-db.ps1
+ * while the app is stopped hold {@code stockdb.mv.db} instead; restore-db.ps1 restores both.
  * Runs automatically when the newest backup is older than the configured interval and keeps the latest N.
  */
 @Service
@@ -37,6 +45,8 @@ public class DatabaseBackupService {
     private static final String SUFFIX = ".zip";
     private static final DateTimeFormatter STAMP = DateTimeFormatter.ofPattern("yyyyMMdd-HHmmss");
     static final String FILES_ENTRY = "files/";
+    static final String SCRIPT_ENTRY = "stockdb.sql";
+    static final String INFO_ENTRY = "backup-info.properties";
 
     public record BackupInfo(String fileName, long sizeBytes, Instant createdAt) {}
 
@@ -105,43 +115,104 @@ public class DatabaseBackupService {
         } catch (IOException e) {
             throw new UncheckedIOException("Cannot create backup directory " + backupDir, e);
         }
-        Path target = backupDir.resolve(PREFIX + LocalDateTime.now(clock).format(STAMP) + SUFFIX);
-        // No attachment file can be deleted in between, so every row in the backup has its file in it.
-        files.locked(() -> {
-            // Path is generated server-side; quotes are still escaped to keep the SQL literal well-formed.
-            jdbc.execute("BACKUP TO '" + target.toString().replace("'", "''") + "'");
-            try {
-                addFiles(target);
-            } catch (RuntimeException e) {
-                // A zip without the files would look like a complete backup; do not leave it behind.
-                try {
-                    Files.deleteIfExists(target);
-                } catch (IOException suppressed) {
-                    e.addSuppressed(suppressed);
-                }
-                throw e;
-            }
-            return null;
-        });
+        String name = PREFIX + LocalDateTime.now(clock).format(STAMP) + SUFFIX;
+        Path target = backupDir.resolve(name);
+        // Never listed (no .zip suffix) until it is complete; keeps OneDrive from syncing a half-written backup.
+        Path partial = backupDir.resolve(name + ".partial");
+        Path script = null;
+        try {
+            script = Files.createTempFile("stockdb-backup-", ".sql");
+            Path sql = script;
+            // No attachment file can be deleted in between, so every row in the backup has its file in it.
+            files.locked(() -> {
+                writeZip(partial, sql, exportSnapshot(sql));
+                return null;
+            });
+            Files.move(partial, target, StandardCopyOption.ATOMIC_MOVE);
+        } catch (IOException e) {
+            throw new UncheckedIOException("Backup " + target + " failed", e);
+        } finally {
+            deleteQuietly(partial);
+            if (script != null) deleteQuietly(script);
+        }
         prune();
         return target;
     }
 
-    /** Copies {@code app.files.dir} into the zip H2 just wrote (temp files of uploads in progress are skipped). */
-    private void addFiles(Path zip) {
+    /**
+     * {@code SCRIPT} of the whole database in one SERIALIZABLE (MVCC snapshot) transaction, so all tables are as of one
+     * moment and every commit before it is included; writers are not blocked. {@code BACKUP TO} is not used: it copies the
+     * live file, and H2 2.x opens such a copy at its last complete chunk set, which can be tens of seconds old (D2b).
+     */
+    private Properties exportSnapshot(Path sql) {
+        return jdbc.execute((ConnectionCallback<Properties>) conn -> {
+            boolean autoCommit = conn.getAutoCommit();
+            int isolation = conn.getTransactionIsolation();
+            conn.setAutoCommit(false);
+            conn.setTransactionIsolation(Connection.TRANSACTION_SERIALIZABLE);
+            try (Statement st = conn.createStatement()) {
+                // Path is generated server-side; quotes are still escaped to keep the SQL literal well-formed.
+                st.execute("SCRIPT TO '" + sql.toString().replace("'", "''") + "'");
+                Properties info = new Properties();
+                info.setProperty("format", "script");
+                // restore-db.ps1 rebuilds the database with this H2 version, so the file format matches the app's.
+                info.setProperty(
+                        "h2Version",
+                        conn.getMetaData().getDatabaseProductVersion().split(" ")[0]);
+                try (ResultSet rs = st.executeQuery("SELECT \"version\" FROM \"flyway_schema_history\" "
+                        + "WHERE \"success\" ORDER BY \"installed_rank\" DESC LIMIT 1")) {
+                    if (rs.next()) info.setProperty("schemaVersion", rs.getString(1));
+                } catch (SQLException noFlywayTable) {
+                    // only in tests that back up a bare database
+                }
+                conn.commit();
+                return info;
+            } catch (SQLException e) {
+                conn.rollback();
+                throw e;
+            } finally {
+                conn.setTransactionIsolation(isolation);
+                conn.setAutoCommit(autoCommit);
+            }
+        });
+    }
+
+    /** {@value #SCRIPT_ENTRY}, {@value #INFO_ENTRY} and {@code app.files.dir} under {@value #FILES_ENTRY}. */
+    private void writeZip(Path zip, Path sql, Properties info) {
+        info.setProperty("createdAt", LocalDateTime.now(clock).toString());
+        try (ZipOutputStream out = new ZipOutputStream(Files.newOutputStream(zip))) {
+            out.putNextEntry(new ZipEntry(SCRIPT_ENTRY));
+            Files.copy(sql, out);
+            out.closeEntry();
+            out.putNextEntry(new ZipEntry(INFO_ENTRY));
+            info.store(out, "Stock Card backup; restore with restore-db.cmd");
+            out.closeEntry();
+            addFiles(out);
+        } catch (IOException e) {
+            throw new UncheckedIOException("Cannot write backup " + zip, e);
+        }
+    }
+
+    /** Copies {@code app.files.dir} into the zip (temp files of uploads in progress are skipped). */
+    private void addFiles(ZipOutputStream out) throws IOException {
         Path root = files.root();
         if (!Files.isDirectory(root)) return;
-        try (FileSystem fs = FileSystems.newFileSystem(zip);
-                Stream<Path> walk = Files.walk(root)) {
+        try (Stream<Path> walk = Files.walk(root)) {
             for (Path file : (Iterable<Path>) walk.filter(Files::isRegularFile)::iterator) {
                 if (file.getFileName().toString().endsWith(AttachmentStorage.TMP_SUFFIX)) continue;
                 String relative = root.relativize(file).toString().replace('\\', '/');
-                Path entry = fs.getPath(FILES_ENTRY + relative);
-                Files.createDirectories(entry.getParent());
-                Files.copy(file, entry);
+                out.putNextEntry(new ZipEntry(FILES_ENTRY + relative));
+                Files.copy(file, out);
+                out.closeEntry();
             }
+        }
+    }
+
+    private static void deleteQuietly(Path p) {
+        try {
+            Files.deleteIfExists(p);
         } catch (IOException e) {
-            throw new UncheckedIOException("Cannot add attachment files to backup " + zip, e);
+            log.warn("Could not delete temporary backup file {}", p, e);
         }
     }
 

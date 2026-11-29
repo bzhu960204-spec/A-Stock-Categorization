@@ -87,11 +87,14 @@ cd frontend && npm run gen:api                                          # 重新
 
 ## 数据备份与恢复
 
-数据由两部分组成：H2 数据库 `backend/data/stockdb.mv.db`，以及 Idea 附件文件 `backend/data/files/`（`app.files.dir`，库中只保存文件的相对路径）。备份 zip 同时包含这两部分：`stockdb.mv.db` 在根目录，附件在 `files/` 下。
+数据由两部分组成：H2 数据库 `backend/data/stockdb.mv.db`，以及 Idea 附件文件 `backend/data/files/`（`app.files.dir`，库中只保存文件的相对路径）。备份 zip 同时包含这两部分，附件在 `files/` 下；数据库部分有两种形式：
 
-- **自动备份**：应用运行时每小时检查一次，若最近一次备份已超过 24 小时，则通过 H2 `BACKUP TO` 在线生成一致性备份，并把附件文件一起加入 `backend/data/backups/stockdb-<时间>.zip`，保留最近 14 份（见 `application.properties` 中的 `app.backup.*`）。
-- **手动备份**：运行 `backup-db.cmd`。应用运行中会调用 `POST /api/admin/backups` 在线备份；应用未运行时直接打包数据库文件和 `files/`。
-- **恢复**：先停止应用，运行 `restore-db.cmd <zip 文件名或路径>`（不带参数时列出最近的备份）。脚本会先把当前的库和 `files/` 移到 `backend/data/pre-restore-<时间>/`，再解压 zip 中的 `stockdb.mv.db` 和 `files/`，然后再启动应用。手动恢复也可以：把 `stockdb.mv.db` 解压到 `backend/data/`，把 `files/` 解压到 `backend/data/files/`。附件改为文件存储（D3）之前的旧备份没有 `files/`，附件仍在库中，启动时会由 Flyway V11 自动移出。
+- **在线备份**（自动备份，以及应用运行中执行 `backup-db.cmd`）：`stockdb.sql`，是整个库在同一时刻的 SQL 导出（H2 `SCRIPT`，在一个快照事务中完成，导出期间不阻塞写入），另附 `backup-info.properties`（H2 版本、库结构版本）。没有使用 H2 `BACKUP TO`：它直接拷贝正在使用的库文件，在大库上得到的副本可能停留在几十秒前的状态（见改进计划 D2b）。
+- **离线备份**（应用停止时执行 `backup-db.cmd`）：直接打包 `stockdb.mv.db`。应用正常关闭后库文件是完整的。
+
+- **自动备份**：应用运行时每小时检查一次，若最近一次备份已超过 24 小时，则自动生成在线备份 `backend/data/backups/stockdb-<时间>.zip`，保留最近 14 份（见 `application.properties` 中的 `app.backup.*`）。
+- **手动备份**：运行 `backup-db.cmd`。应用运行中会调用 `POST /api/admin/backups` 在线备份；应用未运行时离线打包数据库文件和 `files/`。
+- **恢复**：先停止应用，运行 `restore-db.cmd <zip 文件名或路径>`（不带参数时列出最近的备份）。脚本会先把当前的库和 `files/` 移到 `backend/data/pre-restore-<时间>/`，再恢复数据库和 `files/`；恢复失败时会把原来的库和文件放回去。在线备份由 H2 `RunScript` 重建数据库，使用备份中记录的 H2 版本（从 `~/.m2` 或 `backend/target/*.jar` 中查找，需要 Java）；数据库用户名与密码取自 `DB_USERNAME` / `DB_PASSWORD`（环境变量或 `.env`，默认 `sa` / 空）。离线备份和 D2b 之前的备份直接解压 `stockdb.mv.db`。附件改为文件存储（D3）之前的旧备份没有 `files/`，附件仍在库中，启动时会由 Flyway V11 自动移出。
 
 ## 数据库结构变更（Flyway）
 

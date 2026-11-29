@@ -8,7 +8,7 @@ param(
 )
 
 # Backs up the H2 database together with the Idea attachment files (data/files, see app.files.dir).
-#  - App running  -> asks it to run H2 "BACKUP TO" (online, transactionally consistent) and add files/ to the zip.
+#  - App running  -> asks it for an online backup: a consistent SQL script of the database (one MVCC snapshot) + files/.
 #  - App stopped  -> zips backend/data/stockdb.mv.db and backend/data/files directly.
 # The app also backs itself up automatically (see app.backup.* in application.properties).
 # Restore: stop the app, then run restore-db.cmd <zip>.
