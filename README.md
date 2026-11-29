@@ -24,12 +24,14 @@
 
 ```powershell
 copy .env.example .env   # 按需填写 API Key，见下文「配置与启动」
-.\start-dev.cmd          # 开发模式：后端 8085 + Vite 5173，浏览器打开 http://localhost:5173（端口被占用时自动顺延并提示）
-.\stop-dev.ps1           # 停止开发服务
+.\start-dev.cmd          # 开发模式：后端 8085 + Vite 5173，浏览器打开 http://localhost:5173（端口被占用时自动顺延并提示）；在该窗口按 Ctrl+C 停止
+.\stop-dev.ps1           # 从另一个窗口停止开发服务（后端正常关闭数据库；端口不是 8085 / 5173 时用 -BackendPort / -FrontendPort）
 
 .\build-prod.cmd         # 生产构建（前端 dist + 后端 JAR）
-.\start-prod.cmd         # 生产模式：单端口 http://localhost:8080
+.\start-prod.cmd         # 生产模式：单端口 http://localhost:8080；在该窗口按 Ctrl+C 停止
 ```
+
+停止时请用上面的方式：后端会先关闭 Spring 与连接池，让 H2 正常写完并关闭数据库文件。不要在任务管理器中结束 `java.exe`，也不要用 `Stop-Process -Force`：强制结束可能丢失最近几秒到几十秒内已经提交的修改（见改进计划 D2c）。`stop-dev.ps1` 通过 `POST /api/admin/shutdown`（只接受本机请求）关闭后端，最多等待 30 秒，超时才强制结束；端口上的程序如果不响应这个请求（不是本应用），会保持运行。
 
 ## 技术栈
 

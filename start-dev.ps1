@@ -8,26 +8,6 @@ param(
 
 $ErrorActionPreference = 'Stop'
 
-function Stop-ListeningProcessByPort {
-  param([int]$Port)
-
-  $connections = Get-NetTCPConnection -LocalPort $Port -State Listen -ErrorAction SilentlyContinue
-  if (-not $connections) {
-    Write-Host "No listening process on port $Port"
-    return
-  }
-
-  $processIds = $connections | Select-Object -ExpandProperty OwningProcess -Unique
-  foreach ($processId in $processIds) {
-    try {
-      Stop-Process -Id $processId -Force -ErrorAction Stop
-      Write-Host "Stopped process $processId on port $Port"
-    } catch {
-      Write-Host "Failed to stop process $processId on port ${Port}: $($_.Exception.Message)"
-    }
-  }
-}
-
 function Test-PortListening {
   param([int]$Port)
 
@@ -67,9 +47,11 @@ if (-not (Test-Path $frontendDir)) {
   throw "Frontend directory not found: $frontendDir"
 }
 
+$stopScript = Join-Path $scriptRoot 'stop-dev.ps1'
+
 if ($StopExisting) {
-  Stop-ListeningProcessByPort -Port $BackendPort
-  Stop-ListeningProcessByPort -Port $FrontendPort
+  # Clean shutdown of the backend (H2 closes the database); see stop-dev.ps1.
+  & $stopScript -BackendPort $BackendPort -FrontendPort $FrontendPort
 }
 
 $requestedBackendPort = $BackendPort
@@ -137,7 +119,7 @@ if ($Lan) { Write-Host "WARNING: -Lan set, the frontend (and /api via proxy) is 
 
 Write-Host "Started backend on http://localhost:$BackendPort"
 Write-Host "Started frontend on http://localhost:$FrontendPort"
-Write-Host 'Press Ctrl+C to stop log streaming. Services can be stopped with .\stop-dev.ps1'
+Write-Host 'Press Ctrl+C to stop both services (the backend shuts down cleanly). Or run .\stop-dev.ps1 from another window.'
 
 try {
   while ($true) {
@@ -166,7 +148,13 @@ try {
   }
 }
 finally {
-  Write-Host "\nProcess states: backend=$($backendJob.State), frontend=$($frontendJob.State)"
+  Write-Host "`nProcess states: backend=$($backendJob.State), frontend=$($frontendJob.State)"
+
+  # Stop-Job alone kills the job's process tree (and may leave the forked JVM running): ask the backend to shut down
+  # cleanly first so H2 closes the database (D2c).
+  if ($backendJob.State -notin @('Completed', 'Failed', 'Stopped') -or $frontendJob.State -notin @('Completed', 'Failed', 'Stopped')) {
+    & $stopScript -BackendPort $BackendPort -FrontendPort $FrontendPort
+  }
 
   if ($backendJob.State -notin @('Completed', 'Failed', 'Stopped')) {
     Stop-Job -Job $backendJob -Force -ErrorAction SilentlyContinue
