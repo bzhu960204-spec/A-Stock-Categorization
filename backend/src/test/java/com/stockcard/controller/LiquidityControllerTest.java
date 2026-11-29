@@ -11,7 +11,7 @@ import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.autoconfigure.web.servlet.WebMvcTest;
 import org.springframework.boot.test.context.TestConfiguration;
-import org.springframework.boot.test.mock.mockito.MockBean;
+import org.springframework.test.context.bean.override.mockito.MockitoBean;
 import org.springframework.context.annotation.Bean;
 import org.springframework.http.MediaType;
 import org.springframework.test.web.servlet.MockMvc;
@@ -51,12 +51,12 @@ class LiquidityControllerTest {
     }
 
     @Autowired MockMvc mvc;
-    @MockBean LiquidityManualService manualService;
-    @MockBean LiquidityCalcService calcService;
-    @MockBean LiquidityDashboardService dashboardService;
-    @MockBean LiquidityWeeklyService weeklyService;
-    @MockBean LiquiditySyncService syncService;
-    @MockBean LiquidityThresholdService thresholdService;
+    @MockitoBean LiquidityManualService manualService;
+    @MockitoBean LiquidityCalcService calcService;
+    @MockitoBean LiquidityDashboardService dashboardService;
+    @MockitoBean LiquidityWeeklyService weeklyService;
+    @MockitoBean LiquiditySyncService syncService;
+    @MockitoBean LiquidityThresholdService thresholdService;
 
     @Test
     void seriesRejectsEmptyOrTooManyCodesAndAnInvertedRange() throws Exception {

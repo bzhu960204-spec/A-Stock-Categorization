@@ -14,7 +14,7 @@ import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.autoconfigure.web.servlet.WebMvcTest;
 import org.springframework.boot.test.context.TestConfiguration;
-import org.springframework.boot.test.mock.mockito.MockBean;
+import org.springframework.test.context.bean.override.mockito.MockitoBean;
 import org.springframework.context.annotation.Bean;
 import org.springframework.http.MediaType;
 import org.springframework.test.web.servlet.MockMvc;
@@ -50,16 +50,16 @@ class MarketValuationControllerTest {
     }
 
     @Autowired MockMvc mvc;
-    @MockBean MvManualService manualService;
-    @MockBean MvCalcService calcService;
-    @MockBean MvStatsService statsService;
-    @MockBean MvDashboardService dashboardService;
-    @MockBean MvMarketService marketService;
-    @MockBean MvDecompositionService decompositionService;
-    @MockBean MvSyncService syncService;
-    @MockBean MvFactsetReportRepository factsetRepo;
-    @MockBean MvHistoryService historyService;
-    @MockBean MvAlertService alertService;
+    @MockitoBean MvManualService manualService;
+    @MockitoBean MvCalcService calcService;
+    @MockitoBean MvStatsService statsService;
+    @MockitoBean MvDashboardService dashboardService;
+    @MockitoBean MvMarketService marketService;
+    @MockitoBean MvDecompositionService decompositionService;
+    @MockitoBean MvSyncService syncService;
+    @MockitoBean MvFactsetReportRepository factsetRepo;
+    @MockitoBean MvHistoryService historyService;
+    @MockitoBean MvAlertService alertService;
 
     @Test
     void seriesRejectsEmptyOrTooManyCodesAnInvertedRangeAndAnUnknownWindow() throws Exception {

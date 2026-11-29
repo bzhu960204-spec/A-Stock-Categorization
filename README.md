@@ -33,7 +33,7 @@ copy .env.example .env   # 按需填写 API Key，见下文「配置与启动」
 
 ## 技术栈
 
-- **后端**: Java 17 + Spring Boot 3.2.5 + JPA/H2 + Flyway + REST API
+- **后端**: Java 17 + Spring Boot 3.5.16 + JPA/H2 + Flyway + REST API
 - **前端**: React 19 + TypeScript + Vite，react-router（每个模块一个 URL，按需懒加载）、TanStack Query（数据请求）
 - **富文本编辑器**: Tiptap (Notion 级别的所见即所得编辑器)，实现说明见 [docs/editor/README.md](docs/editor/README.md)；Markdown 统一用 marked + DOMPurify 渲染
 

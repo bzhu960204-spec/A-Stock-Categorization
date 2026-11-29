@@ -48,7 +48,7 @@ public class GlobalExceptionHandler {
 
     @ExceptionHandler(HandlerMethodValidationException.class)
     public ResponseEntity<Map<String, Object>> handleMethodValidation(HandlerMethodValidationException ex) {
-        String message = ex.getAllValidationResults().stream()
+        String message = ex.getParameterValidationResults().stream()
                 .flatMap(r -> r.getResolvableErrors().stream()
                         .map(e -> r.getMethodParameter().getParameterName() + " " + e.getDefaultMessage()))
                 .collect(Collectors.joining("；"));

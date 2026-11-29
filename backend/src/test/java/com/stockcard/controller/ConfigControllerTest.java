@@ -4,7 +4,7 @@ import com.stockcard.service.AppConfigService;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.autoconfigure.web.servlet.WebMvcTest;
-import org.springframework.boot.test.mock.mockito.MockBean;
+import org.springframework.test.context.bean.override.mockito.MockitoBean;
 import org.springframework.http.MediaType;
 import org.springframework.test.web.servlet.MockMvc;
 
@@ -27,7 +27,7 @@ class ConfigControllerTest {
     private static final String FRED_SECRET = "wxyz5678-fred-secret";
 
     @Autowired MockMvc mvc;
-    @MockBean AppConfigService appConfigService;
+    @MockitoBean AppConfigService appConfigService;
 
     @Test
     void getNeverReturnsThePlainTextKey() throws Exception {

@@ -59,7 +59,7 @@
 | F4 / F2 其他模块收尾、B2 收尾、B3、B10、D3、F10、E1、E7 | 无影响 | — |
 | F2 拆分 `App.css` | ⚠ 可能改坏界面（测试发现不了） | 上述全局类与主题变量视为公共 API，保留原名或两边同步迁移；拆分前后对两个模块各 Tab 截图对比（2026-11-29：✅ 已完成，公共类原名保留在 `styles/shared.css`，两个模块各 Tab 与设置面板截图逐像素一致） |
 | 修改全局 `queryClient` 默认值 | ⚠ 行为变化（如切回窗口即重拉大量数据） | 不改全局默认值，差异化需求在单个 query 上设置 |
-| B9 升级 Spring Boot / Flyway | ⚠ 影响最大：HTTP 客户端默认实现、超时 API、代理、Flyway V4–V9 | 独立分支；全量 `mvn test` + `LiquidityLiveCanaryTest`；在数据库副本上两个模块各跑一次同步；手动打开两个页面检查 |
+| B9 升级 Spring Boot / Flyway | ⚠ 影响最大：HTTP 客户端默认实现、超时 API、代理、Flyway V4–V9 | 独立分支；全量 `mvn test` + `LiquidityLiveCanaryTest`；在数据库副本上两个模块各跑一次同步；手动打开两个页面检查（2026-11-29：✅ 已升到 3.5.16，按此验收；新增 `HttpClientConfigTest` 用真实 socket 守住三个 `RestTemplate` 的超时与按主机走代理） |
 | F7 / E4 OpenAPI | ⚠ 生成类型与手写类型在可空 / 枚举 / Map 上可能不一致，修编译错误时可能改到逻辑 | 先只引入 Swagger 文档；类型生成先在其他模块试点，不替换 Liquidity / Mv 类型 |
 | E5 Prettier / Spotless | 不改变逻辑，但全量格式化会与进行中的宏观开发冲突、破坏 `git blame` | 宏观模块无进行中改动时单独一次提交，并加入 `.git-blame-ignore-revs` |
 | 新增 Flyway 迁移（D4 等） | ⚠ 与宏观计划**版本号冲突会导致应用无法启动** | 新增前查看当前最大版本号（目前 V9） |
@@ -154,6 +154,7 @@
 
 ### B9 🟡 依赖版本
 - Spring Boot 3.2.x 已结束 OSS 支持，建议升级到当前受支持版本（先升 3.5.x，再评估 4.x）。升级前需要先有测试兜底（T1）。
+- 2026-11-29：已升到 3.5.16（分支 `upgrade/spring-boot-3.5`）。**注意 3.5.x 的 OSS 支持也已于 2026-06-30 结束**，当前 OSS 受支持的是 4.0.x（至 2026-12-31）、4.1.x（至 2027-07-31）、4.2.x（至 2027-12-31），因此 3.5 只是中间一步；4.x 评估见第 11 节「阶段 4-7」。
 - ⚠ 宏观模块防护：影响面最大（HTTP 客户端 / 代理 / 超时、Flyway V4–V9），按 [1.1 节](#11-对宏观监测模块的影响与防护) 的 B9 要求验收。
 
 ### B10 ⚪ 列表接口返回完整大字段
@@ -334,7 +335,7 @@
 | 4 | E1 / E7 | README 补简介、长篇说明迁到 `docs/`；脚本说明（2026-11-29：✅ 完成） | 无影响 |
 | 5 | B10 | 股票列表摘要 DTO（2026-11-29：✅ 完成） | 无影响 |
 | 6 | F2 | `App.css` 拆分为 CSS Modules（2026-11-29：✅ 完成，`App.css` 已删除） | ⚠ |
-| 7 | B9 | 升级 Spring Boot | ⚠ |
+| 7 | B9 | 升级 Spring Boot（2026-11-29：✅ 3.2.5 → 3.5.16；4.x 已评估，建议下一步直接升 4.2.x，见变更记录） | ⚠ |
 | 8 | E5 | 代码风格工具 | ⚠ |
 | 9 | F7 / E4 | OpenAPI 文档与类型生成 | ⚠ |
 | 按需 | B3 / D3 / 第 8 节 | 重复模块抽象、附件落盘、产品功能 | 无影响（导入导出需包含宏观数据） |
@@ -360,7 +361,7 @@
 | B5 | SSE 线程池治理 | 🟡 | 2 | ✅ |
 | B6 | 日志与异常统一 | 🟡 | 2 | ✅ |
 | B7 | 搜索修正 | 🟡 | 2 | ✅（全文索引留待数据量增大时） |
-| B9 | 升级 Spring Boot | 🟡 | 4 | ⬜ |
+| B9 | 升级 Spring Boot | 🟡 | 4 | 🔄 3.5.16 完成（Flyway 11.7 / Hibernate 6.6 / H2 2.3.232）；3.5 已过 OSS 支持期，待升 4.x |
 | B10 | 列表摘要 DTO | ⚪ | 4 | ✅ 列表 / 筛选 / 搜索 / 归档返回 `StockSummary`（投影查询，不读 CLOB）；`GET /api/stocks/{id}` 取全量；`/valuations/companies` 为数据库去重（阶段 2 已完成） |
 | F1 | 修复 ESLint | 🟠 | 1 | ✅ 0 问题，未使用 eslint-disable |
 | F2 | 拆分大组件 / 样式模块化 | 🟠 | 3 | ✅ 组件拆分完成（全部业务模块 + `DocEditor`）；`App.css`（7597 行）拆为 15 个新的 CSS Modules（约 6230 行，其中 `Earnings.module.css` 来自财报日历原有的全局样式表）+ 3 个全局文件（`styles/theme.css` / `base.css` / `shared.css`，共约 670 行） |
@@ -371,7 +372,7 @@
 | F7 | OpenAPI 类型生成 | 🟡 | 4 | ⬜ |
 | F8 | 图片统一上传 + 收紧请求体上限 | 🟡 | 3 | ✅ 含存量迁移 V3；JSON 10MB / 上传 20MB |
 | F10 | 编辑器升级（计划外） | 🟡 | 3 | ✅ 表格 / 公式 / 可调图片 / 粘贴模式与修复菜单 |
-| T1 | 后端测试 | 🔴 | 1 | ✅ 446 个测试（含宏观模块；持续补充） |
+| T1 | 后端测试 | 🔴 | 1 | ✅ 446 个测试（含宏观模块；持续补充。2026-11-29 核对：升级前 main 实为 444 个，B9 新增 2 个） |
 | T2 | 前端测试 | 🟠 | 1 | ✅ 253 个测试（含 hook / 组件测试，jsdom） |
 | T3 | CI | 🟠 | 1 | ✅ GitHub Actions + Dependabot |
 | E1 | README 重写 | 🟡 | 4 | ✅ 简介 + 模块总览 + 快速开始；长篇说明迁到 `docs/`（428 → 约 140 行） |
@@ -679,3 +680,73 @@ README 只保留「是什么 + 怎么跑 + 开发约定」，长篇参考资料�
 2. 拆分时看到但未改的既有问题（改前截图中同样存在）：市场日历的星期标题行高度异常偏高；估值对比表中“最优”单元格在深色主题下文字对比度很低。
 
 **阶段 4 第 6 项完成。下一步**：第 7 项——B9：升级 Spring Boot（⚠ 影响最大，按 1.1 节在独立分支进行，全量 `mvn test` + `LiquidityLiveCanaryTest`，并在数据库副本上让两个宏观模块各同步一次）。
+
+### 2026-11-29 · 阶段 4-7：升级 Spring Boot 3.2.5 → 3.5.16（B9）
+
+在独立分支 `upgrade/spring-boot-3.5` 上进行（未提交、未推送）。动手前查了 Spring 官方支持周期：**3.5.x 的 OSS 支持已于 2026-06-30 结束**，目前 OSS 受支持的是 4.0.x（至 2026-12-31）、4.1.x（至 2027-07-31）、4.2.x（至 2027-12-31）。按计划先升 3.5，把 3.x 线内的变化全部消化并验证；4.x 只做评估（见文末）。
+
+**版本变化**（均由 Boot BOM 管理）：
+
+| 组件 | 升级前 | 升级后 |
+|------|--------|--------|
+| Spring Boot | 3.2.5 | 3.5.16 |
+| Spring Framework | 6.1.6 | 6.2.19 |
+| Hibernate ORM | 6.4.4 | 6.6.53 |
+| Flyway | 9.22.3 | 11.7.2 |
+| H2 | 2.2.224 | 2.3.232 |
+| Jackson | 2.15.4 | 2.21.4 |
+| Tomcat | 10.1.20 | 10.1.55 |
+| JUnit / Mockito | 5.10.2 / 5.7.0 | 5.12.2 / 5.17.0 |
+
+PDFBox 3.0.5、POI 5.4.1 为自管版本，未动。前端无改动。
+
+| 编号 | 改动 | 涉及文件 |
+|------|------|----------|
+| B9 | 父 POM 3.2.5 → 3.5.16 | `backend/pom.xml` |
+| B9（配置） | 删除 `spring-boot-maven-plugin` 的 `<fork>true</fork>`（3.x 中已移除该参数，`spring-boot:run` 总是另起进程，原来只会打印 “Parameter 'fork' is unknown” 警告） | `backend/pom.xml` |
+| B9（配置） | PDFBox 排除 `commons-logging`：Spring 6.2 发现类路径上同时有 `spring-jcl` 与 `commons-logging.jar` 时会在启动时打印冲突提示；`spring-jcl` 本身提供同一套 API 并转给 SLF4J，PDF 解析不受影响（`FactsetClientTest` 21 个用例 + 真实 FactSet 同步验证） | `backend/pom.xml` |
+| B9（行为保持） | `server.shutdown=immediate`：Boot 3.4 起默认优雅停机（最多等 30 秒处理中的请求），财报日历的 SSE 长连接会拖慢 DevTools 热重启；保持 3.2 的立即停机 | `application.properties` |
+| B9（废弃 API） | `HandlerMethodValidationException.getAllValidationResults()`（6.2 标记为待删除）改为同义的 `getParameterValidationResults()` | `GlobalExceptionHandler.java` |
+| B9（测试） | `@MockBean`（Boot 3.4 废弃、4.0 删除）全部换成 Spring 6.2 的 `@MockitoBean`，6 个测试类 24 处 | `controller/*Test.java` |
+| B9（防护） | 新增 `HttpClientConfigTest`：用真实 socket 验证 `externalRestTemplate` / `liquidityRestTemplate` / `marketValuationRestTemplate` 三者——①只连不回的服务端会在配置的读超时内失败；②`ProxySettingsService.proxyFor(host)` 返回的代理确实被使用（假代理收到绝对 URI 请求行），且两个宏观 Bean 的 `User-Agent` 保持不变。已做反向验证：去掉 `liquidityRestTemplate` 的 `.requestFactory(...)`（即交给 Boot 默认实现）后两个用例都失败 | `config/HttpClientConfigTest.java`（新） |
+
+**逐项核对的影响点（无需改代码）**：
+1. **HTTP 客户端默认实现**：Boot 3.4 起 `RestTemplateBuilder` 未指定实现时默认从 `SimpleClientHttpRequestFactory` 改为 JDK `HttpClient`，并会应用新的 `spring.http.client.*` 设置。三个 Bean 都显式 `.requestFactory(() -> new RoutingRequestFactory(...))`，项目也没有配置 `spring.http.client.*`，因此实现、超时、按主机走代理都不变（由上面的新测试守住）。`ProxyProbeService`、财报日历直接用 JDK API，不受影响。
+2. **Flyway 9 → 11**：H2 支持仍在 `flyway-core` 中；V3 Java 迁移的 `BaseJavaMigration` API 未变；3 个迁移测试直接调用 `Flyway.configure()` 均通过；原先 Flyway 9 关于 “H2 2.2.224 比其测试过的版本新” 的提示（第 11 节阶段 2 注意事项 3）不再出现。
+3. **H2 2.2 → 2.3**：两者存储格式均为 `format:3`。用 2.3.232 打开并写入过的库，再用 2.2.224 打开仍可正常读取（Flyway 历史、股票、宏观表都在）——**必要时可直接回退到旧版本，库文件不会卡住**。
+4. **Hibernate 6.6**：6.6 对“带 id 去 merge 一个不存在的实体”改为抛异常；唯一的相关写法 `ValuationService.update` 先 `findById` 再保存，不受影响（冒烟中实测新增 / 修改 / 删除快照，`createdAt` 保留）。`ddl-auto=validate` 在真实库副本上通过。
+5. Tomcat 10.1.42 起的 multipart 分段数上限（Boot 3.5 设为 50）、Jackson 2.21：对现有上传与宏观模块的 JSON 解析无影响（测试 + 同步实测）。
+
+**行为变化**：无功能变化。日志层面：启动时不再出现 `fork` 和 commons-logging 两条警告；Hibernate 的 `H2Dialect 无需显式指定` 提示（升级前就有）保留未动。
+
+**验证**：
+- `mvn test` **446/446**（另用临时 git worktree 跑了升级前的 main：444/444；逐个测试类比对，除新增的 `HttpClientConfigTest` 外各类用例数一致；两次运行的 WARN 日志对比无新增告警）。编译开启 `-Xlint:deprecation`，除已处理的两类外无其他废弃 API。
+- `LiquidityLiveCanaryTest`（`-Dgroups=live`）2/2：纽约联储与财政部真实接口正常。
+- 前端：`npm run lint` 0 问题、`npx tsc -b`、`npm test` 253/253、`npm run build` 通过。（`npm test` 第一次在机器高负载时有一个 worker 启动超时，重跑全部通过，与本次改动无关。）
+- **隔离环境冒烟**（未触碰 dev 进程 8085 / 5173、`backend/data`、`target/` 下的 jar）：
+  - 数据库：`backend/data/backups/` 中最新的 `stockdb-20261129-062803.zip` 解压后只有 217 KB，**不是完整库**（疑似某个临时实例把备份写进了真实备份目录，未处理，请留意）；因此用上一份完整备份 `stockdb-20261128-055146.zip`（34 MB）解压到临时目录。
+  - 后端 `mvn spring-boot:run` 于 18085（关闭定时同步与自动备份，手动同步仍可用）：Flyway 11 在 H2 2.3 上把副本从 V6 迁到 V10，Hibernate 校验通过。另用空内存库启动一次，V1–V10 全新迁移正常。
+  - 代理：副本中原本未启用代理。用应用自身的「网络代理 → 测试」探测本机代理 `127.0.0.1:7890`：Yahoo 直连 403、经代理 200；multpl 直连与代理均不可达（本机网络原因）。在副本上启用代理并让 YAHOO、NYFED 走代理。
+  - **流动性手动增量同步**：4/4 成功，写入 297 行，用时 23 秒；同步期间 Java 进程同时有到 `127.0.0.1:7890`（NYFED 经代理）与外网 443 的直连。
+  - **美股估值手动增量同步**：YAHOO 成功 69,617 行（**直连 403，证明代理路由生效**）；SHILLER 7,358 行、FRED 35,581 行成功；FactSet 成功（60 周：解析 52、未找到 8、失败 0，PDF 解析正常）；WPR 部分成功（该站只提供当日值，缺 4 个工作日无法回补，与升级无关）；multpl 失败——站点不可达，日志为 `Connect timed out` / `Connection refused`，按重试策略放弃后继续下一个数据源，**超时按配置生效、没有挂住同步线程**。
+  - 前端 Vite 于 15173（`BACKEND_PORT=18085`），浏览器检查：`/liquidity` 总览 / 放水雷达 / 趋势图（10 张图逐个滚入视口全部渲染）/ 周报，设置面板（同步记录显示本轮 4 个成功、序列新鲜度 38 正常 0 滞后、阈值、手动序列）；`/market-valuation` 总览 / 估值趋势（8 张图全部渲染）/ 多市场对比 / 盈利能力，设置面板（显示本轮成功 4 · 部分成功 1 · 失败 1）；其余模块 `/`、`/stocks`、`/research`、`/calendar`、`/earnings-calendar`、`/techcycle`（选中 CPO 时间线）、`/ideas`、`/trades`、`/valuation`（含对比分析）、`/archive`、`/archive/stocks` 逐一加载。全程无控制台错误、无失败的 API 请求、无错误边界。另在副本上通过 API 走写路径：估值快照新增 / 修改 / 删除、股票评分修改并恢复、股票详情、未知路径 404。
+  - 结束后已停止 18085 / 15173（及 DevTools 的 35729），删除临时库与日志。
+- 未改全局 `queryClient`，未改 `docs/macro-optimization/*` 与 `frontend/src/shared/ui/macro/*`。
+
+**注意**：
+1. 合并后首次用新版本启动 dev / prod 会用 H2 2.3.232 打开真实库（存储格式相同；如上所述仍可回退）。真实库 `backend/data/stockdb.mv.db` 在最近一份完整备份之后（11-28 22:49）还有改动，**合并前请先运行一次 `backup-db.cmd`**。
+2. `target/` 下现有的 jar 仍是 3.2.5 构建的；`build-prod` 重新打包后才是新版本。
+
+**4.x 评估**（未实施）：
+
+| 方面 | 4.x 的变化 | 对本项目的影响 |
+|------|-----------|----------------|
+| Jackson 3 | 默认改用 Jackson 3（包名 `tools.jackson`，`ObjectMapper` → `JsonMapper` 为主，异常改为非受检） | **最大**：宏观模块的 `LiquidityHttp`、`MvHttp`、`FredApi` 及各数据源客户端大量使用 `ObjectMapper` / `JsonNode`。Boot 4 提供 Jackson 2 兼容模块，可先保留 Jackson 2 过渡 |
+| 模块化 | 自动配置拆成独立模块：需显式引入 `spring-boot-starter-flyway`、H2 Console 模块；`spring-boot-starter-web` 改名 `spring-boot-starter-webmvc`；`RestTemplateBuilder` 移到 `spring-boot-restclient` 模块的新包 | `HttpClientConfig` 改 import；POM 增加 starter |
+| 测试 | `@WebMvcTest` / `@DataJpaTest` / `@AutoConfigureMockMvc` 迁到独立的测试模块与新包；JUnit 6；`@MockBean` 已删除（本次已换成 `@MockitoBean`） | 21 个测试类改 import |
+| Hibernate 7 / Jakarta EE 11 | Hibernate 7.x、Servlet 6.1、Tomcat 11 | 需在真实库副本上再验一次 `ddl-auto=validate` |
+| Flyway 12 / H2 2.5 | — | 再做一次本次的 H2 回退检查（2.3 → 2.5 存储格式是否兼容） |
+
+建议：下一步**直接升到 4.2.x**（4.0.x 的 OSS 支持只到 2026-12-31），在新分支上按「POM 与 import 调整 → Jackson 2 兼容模式跑通全部测试 → 冒烟（同本次）→ 再单独迁移到 Jackson 3」分步进行；本次新增的 `HttpClientConfigTest` 与 `LiquidityLiveCanaryTest` 可直接作为 HTTP 层的回归防护。
+
+**阶段 4 第 7 项（3.5 部分）完成。下一步**：在本分支合并后，评估是否立即进行 4.2.x 升级；否则继续第 8 项——E5：代码风格工具（⚠ 宏观模块无进行中改动时单独一次提交）。

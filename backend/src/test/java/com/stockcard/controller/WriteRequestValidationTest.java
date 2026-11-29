@@ -13,7 +13,7 @@ import org.junit.jupiter.api.Test;
 import org.mockito.ArgumentCaptor;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.autoconfigure.web.servlet.WebMvcTest;
-import org.springframework.boot.test.mock.mockito.MockBean;
+import org.springframework.test.context.bean.override.mockito.MockitoBean;
 import org.springframework.http.MediaType;
 import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.test.web.servlet.ResultActions;
@@ -42,10 +42,10 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 class WriteRequestValidationTest {
 
     @Autowired MockMvc mvc;
-    @MockBean ResearchService researchService;
-    @MockBean MarketEventService marketEventService;
-    @MockBean TechCycleService techCycleService;
-    @MockBean IndustryChainService industryChainService;
+    @MockitoBean ResearchService researchService;
+    @MockitoBean MarketEventService marketEventService;
+    @MockitoBean TechCycleService techCycleService;
+    @MockitoBean IndustryChainService industryChainService;
 
     private ResultActions send(org.springframework.test.web.servlet.request.MockHttpServletRequestBuilder req, String json) throws Exception {
         return mvc.perform(req.contentType(MediaType.APPLICATION_JSON).content(json));
