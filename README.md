@@ -60,7 +60,17 @@ cd frontend && npm test       # 前端（Vitest）
 cd frontend && npm run lint   # ESLint
 ```
 
-推送或提 PR 时 GitHub Actions（`.github/workflows/ci.yml`）会自动运行以上检查。
+推送或提 PR 时 GitHub Actions（`.github/workflows/ci.yml`）会自动运行以上检查，以及下面的格式检查。
+
+## 代码风格
+
+```bash
+cd backend && mvn spotless:apply     # 格式化 Java（palantir-java-format）；mvn verify 会检查
+cd frontend && npm run format        # 格式化前端（Prettier，见 .prettierrc.json）；npm run format:check 只检查
+```
+
+- 编辑器基础设置见根目录 `.editorconfig`。`frontend/src/shared/ui/macro/` 与编辑器粘贴测试的 `__fixtures__` 不参与 Prettier（见 `frontend/.prettierignore`）。
+- 全量格式化的提交记录在 `.git-blame-ignore-revs` 中，GitHub 的 blame 会自动跳过；本地执行一次 `git config blame.ignoreRevsFile .git-blame-ignore-revs` 即可同样生效。
 
 ## 数据备份与恢复
 

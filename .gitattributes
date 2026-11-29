@@ -1,0 +1,2 @@
+# Paste-test fixtures are compared byte for byte (file snapshots); keep LF even with core.autocrlf=true on Windows.
+frontend/src/editor/paste/__fixtures__/** text eol=lf

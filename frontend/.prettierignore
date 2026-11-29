@@ -1,0 +1,9 @@
+dist
+coverage
+node_modules
+package-lock.json
+*.md
+# Captured clipboard HTML / expected output for the paste tests: whitespace is significant.
+**/__fixtures__
+# Owned by the macro optimization plan (docs/macro-optimization); format it together with that work.
+src/shared/ui/macro

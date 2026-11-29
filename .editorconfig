@@ -1,0 +1,21 @@
+# Editor defaults (E5). Formatting itself is enforced by Prettier (frontend) and Spotless / palantir-java-format (backend).
+root = true
+
+[*]
+insert_final_newline = true
+trim_trailing_whitespace = true
+
+[*.{java,xml,py}]
+indent_style = space
+indent_size = 4
+
+[{backend,frontend,docs,scripts}/**]
+charset = utf-8
+
+[frontend/**.{ts,tsx,js,mjs,css,json,html}]
+indent_style = space
+indent_size = 2
+
+[*.md]
+# Two trailing spaces are a hard line break in Markdown.
+trim_trailing_whitespace = false
