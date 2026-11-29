@@ -62,7 +62,7 @@
 | B9 升级 Spring Boot / Flyway | ⚠ 影响最大：HTTP 客户端默认实现、超时 API、代理、Flyway V4–V9 | 独立分支；全量 `mvn test` + `LiquidityLiveCanaryTest`；在数据库副本上两个模块各跑一次同步；手动打开两个页面检查（2026-11-29：✅ 已升到 3.5.16，再升到 4.2.0，两次均按此验收；新增 `HttpClientConfigTest` 用真实 socket 守住三个 `RestTemplate` 的超时与按主机走代理；B11 迁移到 `RestClient` 后同样按此验收） |
 | F7 / E4 OpenAPI | ⚠ 生成类型与手写类型在可空 / 枚举 / Map 上可能不一致，修编译错误时可能改到逻辑 | 先只引入 Swagger 文档；类型生成先在其他模块试点，不替换 Liquidity / Mv 类型（2026-11-29：✅ 已按此完成——Swagger 仅 dev 开启，试点为技术周期，宏观模块接口响应对比无变化；Idea / 交易迁移同样按此验收，宏观接口与 schema 对比无变化） |
 | E5 Prettier / Spotless | 不改变逻辑，但全量格式化会与进行中的宏观开发冲突、破坏 `git blame` | 宏观模块无进行中改动时单独一次提交，并加入 `.git-blame-ignore-revs`（2026-11-29：✅ 已按此完成，`88d7742`） |
-| 新增 Flyway 迁移（D4 等） | ⚠ 与宏观计划**版本号冲突会导致应用无法启动** | 新增前查看当前最大版本号（目前 V9） |
+| 新增 Flyway 迁移（D4 等） | ⚠ 与宏观计划**版本号冲突会导致应用无法启动** | 新增前查看当前最大版本号（目前 V11：V10 为 D4，V11 为 D3 的 Java 迁移 `db/migration/V11__Move_idea_attachments_to_files`；宏观计划下一个迁移请用 V12 起） |
 | 第 8 节数据导入导出 | 正面 | 应包含宏观模块中手动维护的数据（手动序列、阈值、周报快照、告警规则） |
 
 **通用验收（凡触及上表共享点的改动）**：`mvn test`、`npm test`、`npm run lint`、`npm run build` 全部通过，并手动打开 `/liquidity`、`/market-valuation` 的每个 Tab 及设置面板，确认无控制台错误、样式与图表配色正常。
@@ -104,6 +104,12 @@
 - 图片（`StockImage`）、附件（`IdeaAttachment`）以 BLOB 存于 H2，文档 HTML 里还有 base64 图片。
 - 影响：库文件膨胀、备份变慢、`findAll` 类查询加载大字段。
 - 建议：短期统一走 `/api/images`（F8）；中期可考虑把附件落到文件系统 `data/files/`，库里只存路径。
+- 2026-11-29：✅ 附件已落盘（详见第 11 节「D3」）。附件存放在 `app.files.dir`（默认 `./data/files`，即 `backend/data/files/`），库中只保存相对路径 `storage_path`；V11 迁移存量数据；备份 zip 同时包含 `files/`，新增 `restore-db.cmd`。图片（`stock_images`）仍存于库中（按约定本次不做）。
+
+### D2b 🟠 在线备份可能缺少最近的修改（D3 冒烟时发现，main 上已存在）
+- 现象：H2 `BACKUP TO`（自动备份与 `backup-db.cmd` 在线模式都用它）在大库上会得到**过时**的快照。在真实库（43 MB）的副本上测试：插入后约 1 秒备份，15 次中 7 次、另一轮 12 次中 11 次缺少最近的提交，最早丢失的提交在备份前 42.6 秒；先执行 `CHECKPOINT` / `CHECKPOINT SYNC` 无改善（6/15、5/15）。小库（几十 KB）不出现。推测原因：新数据写在文件中间的空闲空间里，而文件头只是定期更新，所以拷贝出来的文件只能打开到上次更新文件头时的状态。
+- 影响：备份可能缺少备份前一段时间内的修改；D3 之后，在快照时间点之后删除的附件，其记录仍在备份中，但文件已经不在了（恢复后下载会返回 404 和「附件文件不存在」）。**离线备份（应用正常关闭后打包）不受影响**。
+- 建议：在线备份改用 `SCRIPT TO`（基于 MVCC 的一致逻辑导出），`restore-db` 同时支持两种格式；修复前，重要节点（合并、升级前）先停止应用，再运行离线的 `backup-db.cmd`。
 
 ### D4 ⚪ 删除级联靠手工维护
 - 位置：[StockService.delete](../../backend/src/main/java/com/stockcard/service/StockService.java)
@@ -351,7 +357,7 @@
 | 7a | B11 | `RestTemplate` → `RestClient`（2026-11-29：✅ 完成，编译不再有 removal 警告） | ⚠ |
 | 8 | E5 | 代码风格工具（2026-11-29：✅ 完成，Spotless + Prettier，CI 检查格式） | ⚠ |
 | 9 | F7 / E4 | OpenAPI 文档与类型生成（2026-11-29：✅ Swagger 文档；🔄 类型生成：技术周期、Idea、交易已改用生成类型） | ⚠ |
-| 按需 | B3 / D3 / 第 8 节 | 重复模块抽象（2026-11-29：✅ B3 完成）、附件落盘、产品功能。确定的顺序：B3 → F7（Idea + 交易一起改用生成类型，2026-11-29：✅ 完成）→ D3 → 第 8 节 | 无影响（F7 改 `api.ts` 需按 1.1 节验收，已验收；导入导出需包含宏观数据） |
+| 按需 | B3 / D3 / D2b / 第 8 节 | 重复模块抽象（2026-11-29：✅ B3 完成）、附件落盘（2026-11-29：✅ D3 完成，V11）、在线备份一致性（D2b，D3 冒烟时发现）、产品功能。确定的顺序：B3 → F7（Idea + 交易一起改用生成类型，2026-11-29：✅ 完成）→ D3 → D2b（建议，第 8 节的导出与备份共用一致性问题）→ 第 8 节 | 无影响（F7 改 `api.ts` 需按 1.1 节验收，已验收；D3 涉及 Flyway 与备份服务，已按 1.1 节验收；导入导出需包含宏观数据） |
 
 ---
 
@@ -364,8 +370,9 @@
 | 编号 | 标题 | 优先级 | 阶段 | 状态 |
 |------|------|--------|------|------|
 | D1 | Flyway 迁移 | 🟠 | 2 | ✅ V1 基线 + V2；已用真实库副本验证 |
-| D2 | 数据库备份 | 🟠 | 1 | ✅ |
-| D3 | 二进制内容存储优化 | 🟡 | 4 | ⬜ |
+| D2 | 数据库备份 | 🟠 | 1 | ✅（D3 起同时打包附件文件；新增 `restore-db.cmd`） |
+| D2b | 在线备份一致性 | 🟠 | 4 | ⬜ `BACKUP TO` 在大库上可能得到过时快照（见第 3 节）；修复前重要节点请用离线备份 |
+| D3 | 二进制内容存储优化 | 🟡 | 4 | ✅ Idea 附件落盘到 `data/files/`（V11 迁移存量，逐字节核对）；接口不变；图片仍在库中 |
 | D4 | 删除级联 | ⚪ | 2 | ✅ V10 外键 `ON DELETE CASCADE` + `SchemaForeignKeysTest` 防遗漏 |
 | B1 | 分层规整 | 🟠 | 2 | ✅ |
 | B2 | DTO + 校验 | 🟠 | 2 | ✅ 股票 / 分类 / 文档 / 财报 / 估值 / Idea / 交易 / 研报 / 产业链 / 日历 / 技术周期 |
@@ -386,7 +393,7 @@
 | F7 | OpenAPI 类型生成 | 🟡 | 4 | 🔄 管线已建立（`OpenApiContractTest` → `openapi.json` → `npm run gen:api` → `schema.d.ts`，CI 检查）；技术周期、Idea（含附件 / 评论）、交易已改用生成类型，其余模块待迁移（宏观模块保持手写） |
 | F8 | 图片统一上传 + 收紧请求体上限 | 🟡 | 3 | ✅ 含存量迁移 V3；JSON 10MB / 上传 20MB |
 | F10 | 编辑器升级（计划外） | 🟡 | 3 | ✅ 表格 / 公式 / 可调图片 / 粘贴模式与修复菜单 |
-| T1 | 后端测试 | 🔴 | 1 | ✅ 473 个测试（含宏观模块；持续补充。2026-11-29 核对：B9 前 main 实为 444 个，B9 两步共新增 8 个，B11 新增 4 个，F7 / E4 新增 4 个，B3 新增 12 个，F7 Idea / 交易新增 1 个） |
+| T1 | 后端测试 | 🔴 | 1 | ✅ 485 个测试（含宏观模块；持续补充。2026-11-29 核对：B9 前 main 实为 444 个，B9 两步共新增 8 个，B11 新增 4 个，F7 / E4 新增 4 个，B3 新增 12 个，F7 Idea / 交易新增 1 个，D3 新增 12 个） |
 | T2 | 前端测试 | 🟠 | 1 | ✅ 256 个测试（含 hook / 组件测试，jsdom） |
 | T3 | CI | 🟠 | 1 | ✅ GitHub Actions + Dependabot |
 | E1 | README 重写 | 🟡 | 4 | ✅ 简介 + 模块总览 + 快速开始；长篇说明迁到 `docs/`（428 → 约 140 行） |
@@ -1028,3 +1035,46 @@ PDFBox 3.0.5、POI 5.4.1 为自管版本，未动。前端无改动。
 ### 2026-11-29 · 合并 F7 到 main
 
 合并前运行 `backup-db.cmd`（dev 后端在线备份 `stockdb-20261129-153313.zip`，17.5 MB）。`feat/f7-idea-trade-types` 以快进方式合并到 main（`d13d6b6`），无新增依赖。合并后 dev 后端热重启一次，Idea / 交易 / 宏观 / 股票接口正常，`POST /api/ideas` 空请求体已返回带 `message` 的 400（F7 行为生效）。main 未推送。下一步：D3——附件落盘。
+
+### 2026-11-29 · 阶段 4：D3——Idea 附件落盘
+
+分支 `feat/d3-attachment-files`，基于 main（`9c61fd4`）。不推送、不合并。在 `%TEMP%\wt-d3` 的 git worktree 中进行，dev 进程与主工作区不受影响。方案事先与你确认：只做附件，图片保留在库中；不在启动时自动做迁移前备份；新增恢复脚本。
+
+| 编号 | 改动 | 涉及文件 |
+|------|------|----------|
+| D3（存储） | 新增 `AttachmentStorage`：附件写到 `app.files.dir`（默认 `./data/files`，dev / prod 都以 `backend/` 为工作目录，即 `backend/data/files/`），路径为 `idea-attachments/{ideaId}/{uuid}`，磁盘文件名不含原文件名。先写 `.tmp` 再原子改名；路径不能越出根目录。上传：先写文件再插入行，插入失败就删除文件。删除附件 / 删除 Idea：**事务提交后**才删除文件（回滚时文件保留），Idea 的目录变空后一并删除；删除文件失败只记 warn | `service/AttachmentStorage.java`（新）、`service/IdeaService.java`、`entity/IdeaAttachment.java`（`data` → `storagePath`） |
+| D3（迁移 V11） | Java 迁移 `V11__Move_idea_attachments_to_files`，通过 Flyway 占位符 `filesdir`（= `app.files.dir`）获取目录。H2 的 DDL 不能回滚（Flyway 视 H2 为不支持事务性 DDL），所以**先把所有 BLOB 流式写成文件，并回读核对长度与 SHA-256，之后才改表结构**：新增 `storage_path`（`IF NOT EXISTS`）→ 回填 → 设为 NOT NULL → 删除 `data` 列。文件名由行 id 派生，重跑会覆盖而不会产生重复文件 | `db/migration/V11__Move_idea_attachments_to_files.java`（新）、`application.properties` |
+| D3（下载） | 从文件读取；响应头的构造方式不变。文件缺失时返回 404，并带 JSON 消息「附件文件不存在」（同时记 error 日志） | `controller/IdeaController.java` |
+| D3（备份） | `DatabaseBackupService.backupNow`：`BACKUP TO` 之后，把 `app.files.dir` 追加到同一个 zip 的 `files/` 下（跳过上传中的 `.tmp`）；追加失败就删除这个 zip，避免留下看似完整的备份。备份与删除文件共用 `AttachmentStorage` 的锁。`backup-db.ps1` 离线模式同样打包 `stockdb.mv.db` + `files/`（用 .NET ZipArchive 写入 `/` 分隔的条目名），并新增 `-DataDir` 参数 | `service/DatabaseBackupService.java`、`backup-db.ps1` |
+| D3（恢复） | 新增 `restore-db.ps1/.cmd`：不带参数时列出最近的备份；数据库文件被占用（应用在运行）时拒绝执行；先把当前的 `stockdb.mv.db` 与 `files/` 移到 `data/pre-restore-<时间>/`，再解压 zip 中的库和 `files/`（防路径穿越；兼容 `\` 分隔的旧条目名）；旧备份没有 `files/` 时提示启动后会由 V11 迁移。README 的备份 / 恢复说明同步更新 | `restore-db.ps1`、`restore-db.cmd`（新）、`README.md` |
+| 测试 | `V11MoveIdeaAttachmentsToFilesTest`（3 例：逐字节迁移并删除列、失败时表结构不变且 BLOB 保留 → `repair` 后重跑成功、空表不需要目录）；`IdeaAttachmentFilesTest`（5 例，不开测试事务以便提交后清理真正执行：上传 / 读取、文件缺失、删除附件只删除对应文件、删除 Idea 同时删除文件与目录、插入失败时删除已写入的文件）；`IdeaAttachmentControllerTest`（3 例：中文文件名的响应头与内容、文件缺失返回 404 和消息、附件不存在返回 404）；`DatabaseBackupServiceTest` 新增 1 例（zip 含 `files/`、不含 `.tmp`）。`V10CascadeChildRowsTest` 改为迁移到 V10 为止（它插入的附件行没有文件目录）；`IdeaAndTradeServiceTest` 使用临时的文件目录 | 见左 |
+
+**行为变化**：
+1. 附件内容不再存于库中，而是保存在 `backend/data/files/`。**备份 / 恢复都必须包含这个目录**（自动备份和 `backup-db.cmd` 已自动包含）。
+2. 下载时附件文件缺失：返回 404，并带「附件文件不存在」消息（之前不可能出现这种情况）。
+3. 备份 zip 多了 `files/` 目录；新增 `restore-db.cmd`。
+4. 接口没有变化：`AttachmentDto` 与下载响应（内容、`Content-Type`、`Content-Disposition`、`Content-Length`）都不变，`openapi.json` / `schema.d.ts` 无变化（`OpenApiContractTest` 通过，`gen:api` 重新生成后无差异），前端未改。
+5. 不新增 Maven / npm 依赖。
+
+**宏观模块**：代码无改动。涉及的 1.1 节共享点：Flyway（V11）、备份服务（备份内容仍是整个库，含宏观表）。未改 `api.ts`、`GlobalExceptionHandler`、`HttpClientConfig`、全局 `queryClient`、`shared.css`、`docs/macro-optimization/*`、`frontend/src/shared/ui/macro/*`。
+
+**验证**：
+- `mvn verify`：485/485（473 + 12），Spotless 通过。
+- 前端（未改，仍全量跑）：`format:check`、`lint`、`tsc -b`、`npm test` 256/256、`build` 通过；`gen:api` 重新生成后与已提交内容一致（工作区只有 CRLF / LF 换行差异，`git diff` 为空）。
+- **隔离冒烟**：`stockdb-20261129-153313.zip`（合并 F7 前的备份）解压两份，main（18086）与本分支（18085）各用一份，dev profile，关闭定时同步与自动备份，附件目录与备份目录都指向临时目录。分支启动时 V11 迁移了 1 个存量附件（44,393 字节，0.7 秒）。
+  - **只读对比 239 个请求，全部一致**：全部无参数 GET（含宏观接口）、82 条 Idea（含已归档）的评论与附件列表、不存在的 Idea 返回 404；**存量附件迁移前（main）与迁移后（分支）下载结果逐字节一致**（SHA-256 `4f2f86d9…`），`Content-Type` / `Content-Disposition` / `Content-Length` 相同。
+  - **写入序列对比 19 个请求，全部一致**：新建 Idea；上传 300 KB 二进制文件（文件名「研报 2026（终版）.pdf」）、中文名文本文件、无 Content-Type 的文件；空文件返回 400；向不存在的 Idea 上传返回 404；列表；逐个下载（内容与源文件的 SHA-256 一致）；跨 Idea 下载 / 删除返回 404；删除附件及重复删除；删除 Idea 后列表返回 404。分支磁盘上：删除附件后只少了对应的文件，删除 Idea 后其目录消失。
+  - **备份 / 恢复**：`backup-db.ps1 -Ports 18085`（在线）生成的 zip 含 `stockdb.mv.db` 与 `files/idea-attachments/91/…`；`restore-db` 在库被占用时拒绝执行，不带参数时列出备份，恢复到新目录时先把旧文件移到一边；用分支 jar 在恢复出的数据上启动（18087），附件下载与 main / 分支逐字节一致。停止后用 `backup-db.ps1`（离线，`-DataDir`）打包，条目名为 `/` 分隔，再用 `restore-db` 恢复到另一个目录，库文件哈希一致、附件 SHA-256 一致。D3 之前的旧备份恢复后，启动时由 V11 自动迁移（与上面分支的启动过程相同）。
+  - **浏览器（Vite 15173 → 18085）**：Idea 编辑框上传「研报 2026（终版）.pdf」（50,000 字节）；下载链接带 `download` 属性，响应 SHA-256 与源文件一致，`filename*` 为中文原名；再传一份后，用 ✕ 确认删除，只删除了对应的文件；在编辑框中删除整个 Idea 后，其附件目录被删除，接口返回 404；存量附件在阅读视图中正常显示并可下载。归档中心（`/archive`、`/archive/ideas`、`/archive/stocks`）正常。`/liquidity` 4 个 Tab（放水雷达 2 张、趋势图 10 张）与设置面板，`/market-valuation` 4 个 Tab（估值趋势 8、多市场 2、盈利能力 7 张）与设置面板正常。无控制台错误、无失败的请求、无错误边界。
+  - 结束后已停止 18085 / 18086 / 18087 / 15173，删除临时数据与对比用 worktree。未触碰 dev 进程（8085 / 5173）、`backend/data` 与 `target/` 下的 jar。
+- 未改全局 `queryClient`，未改 `docs/macro-optimization/*` 与 `frontend/src/shared/ui/macro/*`。
+
+**发现的已有问题（未修，记为 D2b，见第 3 节）**：冒烟时发现在线备份（H2 `BACKUP TO`）在大库上会得到过时的快照：一份备份中缺少约 40 秒前创建的 Idea；用真实库副本复现时，`CHECKPOINT` 无改善。main 上已存在这个问题。它会削弱 D3 的「备份中每一行都有对应文件」：在快照时间点之后删除的附件，其记录仍留在备份中，但文件已不在，恢复后下载会返回 404 和消息。**离线备份不受影响**。
+
+**合并与回滚**：
+1. **合并前请先停止 dev 后端，再运行 `backup-db.cmd`（离线模式）**，以这份备份作为回滚基准（因 D2b，在线备份不一定包含最近的修改）。合并后启动 dev 后端：V11 会把真实库中的附件移到 `backend/data/files/`（目前 1 个，44 KB）。不新增依赖，不需要额外操作。
+2. V11 失败时（例如目录不可写）：应用启动失败，**表结构和 BLOB 都保持不变**，但 Flyway 会在历史表中记录 V11 失败（H2 不支持事务性 DDL）。处理方式二选一：① 修正原因后，在 H2 Console 中执行 `DELETE FROM "flyway_schema_history" WHERE "success" = FALSE`（即 `flyway repair`），再启动即可重跑；② 回滚。
+3. 回滚：停止应用 → 把 main 重置到合并前的提交（`9c61fd4`）→ 运行 `restore-db.cmd <合并前的离线备份>` → 已生成的 `backend/data/files/idea-attachments` 可保留（旧代码不会读取），也可删除。
+4. 恢复备份时请使用 `restore-db.cmd`，或同时解压 `stockdb.mv.db` 与 `files/`；只恢复库会导致附件下载返回 404。
+
+**D3 完成。下一步（建议）**：D2b——在线备份改用一致的导出方式；然后做第 8 节（数据导入导出可复用 D3 的 `files/` 布局与 D2b 的导出方式）。
