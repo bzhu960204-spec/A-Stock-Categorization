@@ -1,6 +1,6 @@
 package com.stockcard.service.common;
 
-import com.fasterxml.jackson.databind.JsonNode;
+import tools.jackson.databind.JsonNode;
 
 import java.time.LocalDate;
 import java.time.format.DateTimeParseException;
@@ -33,13 +33,13 @@ public final class ObservationInput {
     private static SeriesPoint toPoint(JsonNode n, LocalDate today) {
         JsonNode date = n.get("date");
         JsonNode value = n.get("value");
-        if (date == null || !date.isTextual()) throw new IllegalArgumentException("date 必须是 YYYY-MM-DD");
+        if (date == null || !date.isString()) throw new IllegalArgumentException("date 必须是 YYYY-MM-DD");
         if (value == null || !value.isNumber() || !Double.isFinite(value.doubleValue())) throw new IllegalArgumentException("value 必须是数字");
         LocalDate d;
         try {
-            d = LocalDate.parse(date.asText());
+            d = LocalDate.parse(date.asString());
         } catch (DateTimeParseException e) {
-            throw new IllegalArgumentException("date 必须是 YYYY-MM-DD：" + date.asText());
+            throw new IllegalArgumentException("date 必须是 YYYY-MM-DD：" + date.asString());
         }
         if (d.isBefore(MIN_DATE) || d.isAfter(today)) {
             throw new IllegalArgumentException("date 必须在 " + MIN_DATE + " 到 " + today + " 之间：" + d);

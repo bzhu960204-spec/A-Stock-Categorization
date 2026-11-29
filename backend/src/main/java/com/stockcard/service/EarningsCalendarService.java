@@ -3,8 +3,8 @@ package com.stockcard.service;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
-import com.fasterxml.jackson.databind.JsonNode;
-import com.fasterxml.jackson.databind.ObjectMapper;
+import tools.jackson.databind.JsonNode;
+import tools.jackson.databind.ObjectMapper;
 import com.stockcard.entity.EarningsCalendarEntry;
 import com.stockcard.entity.EarningsMonthFetch;
 import com.stockcard.repository.EarningsCalendarEntryRepository;
@@ -276,7 +276,7 @@ public class EarningsCalendarService {
 
     private static String text(JsonNode node, String field) {
         JsonNode v = node.get(field);
-        return (v == null || v.isNull()) ? "" : v.asText("").trim();
+        return (v == null || v.isNull()) ? "" : v.asString("").trim();
     }
 
     private static int parseInt(String s) {

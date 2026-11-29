@@ -1,7 +1,7 @@
 package com.stockcard.service.marketvaluation;
 
-import com.fasterxml.jackson.databind.JsonNode;
-import com.fasterxml.jackson.databind.ObjectMapper;
+import tools.jackson.databind.JsonNode;
+import tools.jackson.databind.ObjectMapper;
 import com.stockcard.service.common.SeriesPoint;
 
 import java.io.IOException;
@@ -28,11 +28,7 @@ final class MvFixtures {
     }
 
     static JsonNode json(String name) {
-        try {
-            return MAPPER.readTree(text(name));
-        } catch (IOException e) {
-            throw new IllegalStateException(e);
-        }
+        return MAPPER.readTree(text(name));
     }
 
     static SeriesPoint pt(String date, double value) {

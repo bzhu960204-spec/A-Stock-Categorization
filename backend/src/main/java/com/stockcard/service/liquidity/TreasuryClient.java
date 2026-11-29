@@ -1,7 +1,7 @@
 package com.stockcard.service.liquidity;
 
 import com.stockcard.service.common.SeriesPoint;
-import com.fasterxml.jackson.databind.JsonNode;
+import tools.jackson.databind.JsonNode;
 import org.springframework.stereotype.Component;
 
 import java.net.URI;
@@ -68,7 +68,7 @@ public class TreasuryClient implements LiquiditySourceClient {
         for (JsonNode row : root.path("data")) {
             LocalDate date = SeriesParsing.date(row.get("record_date"));
             if (date == null) continue;
-            String type = row.path("account_type").asText("");
+            String type = row.path("account_type").asString("");
             Double millions = null;
             if (type.equals(TYPE_CLOSING) && !date.isBefore(CLOSING_FROM)) {
                 millions = SeriesParsing.number(row.get("open_today_bal"));

@@ -1,7 +1,7 @@
 package com.stockcard.service.liquidity;
 
 import com.stockcard.service.common.SeriesPoint;
-import com.fasterxml.jackson.databind.JsonNode;
+import tools.jackson.databind.JsonNode;
 
 import java.time.LocalDate;
 import java.time.format.DateTimeParseException;
@@ -20,7 +20,7 @@ final class SeriesParsing {
     static Double number(JsonNode node) {
         if (node == null || node.isNull() || node.isMissingNode()) return null;
         if (node.isNumber()) return finite(node.doubleValue());
-        String text = node.asText("").trim();
+        String text = node.asString("").trim();
         if (text.isEmpty() || text.equals(".") || text.equalsIgnoreCase("null")) return null;
         try {
             return finite(Double.parseDouble(text));
@@ -36,7 +36,7 @@ final class SeriesParsing {
     static LocalDate date(JsonNode node) {
         if (node == null || node.isNull()) return null;
         try {
-            return LocalDate.parse(node.asText());
+            return LocalDate.parse(node.asString(""));
         } catch (DateTimeParseException e) {
             return null;
         }

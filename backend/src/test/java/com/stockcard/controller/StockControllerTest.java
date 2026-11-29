@@ -5,7 +5,7 @@ import com.stockcard.entity.Stock;
 import com.stockcard.service.StockService;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
-import org.springframework.boot.test.autoconfigure.web.servlet.WebMvcTest;
+import org.springframework.boot.webmvc.test.autoconfigure.WebMvcTest;
 import org.springframework.test.context.bean.override.mockito.MockitoBean;
 import org.springframework.http.MediaType;
 import org.springframework.test.web.servlet.MockMvc;
@@ -54,7 +54,7 @@ class StockControllerTest {
         String hugeNotes = "x".repeat(10 * 1024 * 1024 + 1);
         mvc.perform(post("/api/stocks").contentType(MediaType.APPLICATION_JSON)
                         .content("{\"code\":\"600519\",\"name\":\"MT\",\"notes\":\"" + hugeNotes + "\"}"))
-                .andExpect(status().isPayloadTooLarge())
+                .andExpect(status().isContentTooLarge())
                 .andExpect(jsonPath("$.message", containsString("请求内容过大")));
 
         verify(stockService, never()).create(any());

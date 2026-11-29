@@ -4,8 +4,8 @@ import com.stockcard.service.common.FredApi;
 import com.stockcard.service.common.MissingApiKeyException;
 import com.stockcard.service.common.ThrottledHttp;
 import com.stockcard.service.common.SeriesPoint;
-import com.fasterxml.jackson.databind.JsonNode;
-import com.fasterxml.jackson.databind.ObjectMapper;
+import tools.jackson.databind.JsonNode;
+import tools.jackson.databind.ObjectMapper;
 import com.stockcard.service.AppConfigService;
 import org.junit.jupiter.api.Test;
 

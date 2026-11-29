@@ -1,7 +1,7 @@
 package com.stockcard.service.common;
 
-import com.fasterxml.jackson.databind.JsonNode;
-import com.fasterxml.jackson.databind.ObjectMapper;
+import tools.jackson.databind.JsonNode;
+import tools.jackson.databind.ObjectMapper;
 import com.stockcard.service.AppConfigService;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.beans.factory.annotation.Qualifier;
@@ -63,7 +63,7 @@ public class FredApi {
 
     /** Divisor that converts a series to billions: "Millions of ..." / 1000; Billions and Percent are kept as-is. */
     public static double unitDivisor(JsonNode seriesResponse) {
-        String units = seriesResponse.path("seriess").path(0).path("units").asText("");
+        String units = seriesResponse.path("seriess").path(0).path("units").asString("");
         return units.contains("Millions") ? 1000.0 : 1.0;
     }
 
@@ -71,8 +71,8 @@ public class FredApi {
     public static List<SeriesPoint> parseObservations(JsonNode root, double divisor) {
         List<SeriesPoint> out = new ArrayList<>();
         for (JsonNode o : root.path("observations")) {
-            LocalDate date = date(o.path("date").asText(""));
-            Double value = number(o.path("value").asText(""));
+            LocalDate date = date(o.path("date").asString(""));
+            Double value = number(o.path("value").asString(""));
             if (date != null && value != null) out.add(new SeriesPoint(date, value / divisor));
         }
         return out;

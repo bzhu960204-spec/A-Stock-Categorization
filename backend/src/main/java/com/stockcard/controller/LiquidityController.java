@@ -1,6 +1,6 @@
 package com.stockcard.controller;
 
-import com.fasterxml.jackson.databind.JsonNode;
+import tools.jackson.databind.JsonNode;
 import com.stockcard.entity.LiquidityManualSeries;
 import com.stockcard.service.common.Freshness;
 import com.stockcard.service.common.MarketDates;

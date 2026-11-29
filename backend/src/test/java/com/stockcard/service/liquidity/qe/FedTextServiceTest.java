@@ -1,6 +1,6 @@
 package com.stockcard.service.liquidity.qe;
 
-import com.fasterxml.jackson.databind.ObjectMapper;
+import tools.jackson.databind.ObjectMapper;
 import com.stockcard.entity.FedTextEvent;
 import com.stockcard.entity.QeRadarAlert;
 import com.stockcard.repository.FedTextEventRepository;
@@ -8,7 +8,7 @@ import com.stockcard.repository.QeRadarAlertRepository;
 import com.stockcard.repository.QeRadarStateRepository;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
-import org.springframework.boot.test.autoconfigure.orm.jpa.DataJpaTest;
+import org.springframework.boot.data.jpa.test.autoconfigure.DataJpaTest;
 
 import java.time.Clock;
 import java.time.Instant;

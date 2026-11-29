@@ -1,8 +1,8 @@
 package com.stockcard.service.liquidity.qe;
 
-import com.fasterxml.jackson.core.JsonProcessingException;
-import com.fasterxml.jackson.databind.JsonNode;
-import com.fasterxml.jackson.databind.ObjectMapper;
+import tools.jackson.core.JacksonException;
+import tools.jackson.databind.JsonNode;
+import tools.jackson.databind.ObjectMapper;
 import com.stockcard.repository.FedTextEventRepository;
 import com.stockcard.service.liquidity.LiquiditySeries;
 import com.stockcard.service.liquidity.LiquidityStatus;
@@ -123,12 +123,12 @@ class QeAssessmentService {
         if (doc == null || categories.isEmpty() || doc.getHits() == null || doc.getHits().isBlank()) return null;
         try {
             for (JsonNode hit : JSON.readTree(doc.getHits())) {
-                if (categories.contains(hit.path("category").asText())) {
-                    String s = hit.path("sentence").asText("");
+                if (categories.contains(hit.path("category").asString(""))) {
+                    String s = hit.path("sentence").asString("");
                     if (!s.isBlank()) return s.length() <= MAX_SENTENCE ? s : s.substring(0, MAX_SENTENCE - 1) + "…";
                 }
             }
-        } catch (JsonProcessingException e) {
+        } catch (JacksonException e) {
             return null;
         }
         return null;

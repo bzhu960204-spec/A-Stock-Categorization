@@ -33,7 +33,7 @@ copy .env.example .env   # 按需填写 API Key，见下文「配置与启动」
 
 ## 技术栈
 
-- **后端**: Java 17 + Spring Boot 3.5.16 + JPA/H2 + Flyway + REST API
+- **后端**: Java 17 + Spring Boot 4.2 + JPA/H2 + Flyway + REST API
 - **前端**: React 19 + TypeScript + Vite，react-router（每个模块一个 URL，按需懒加载）、TanStack Query（数据请求）
 - **富文本编辑器**: Tiptap (Notion 级别的所见即所得编辑器)，实现说明见 [docs/editor/README.md](docs/editor/README.md)；Markdown 统一用 marked + DOMPurify 渲染
 
@@ -77,6 +77,7 @@ cd frontend && npm run lint   # ESLint
 - 引入 Flyway 之前创建的旧库，首次启动时会自动标记为 V1（不会重新执行 `V1__baseline.sql`），然后继续执行后续迁移。
 - 数据迁移也可以写成 Java 迁移（`backend/src/main/java/db/migration/V<n>__*.java`），例如 `V3__Extract_inline_images` 把旧内容里内嵌的 base64 图片转存到 `stock_images`。
 - **子表要加外键**：引用其他表的列（`*_id`）需在迁移里加外键，通常带 `ON DELETE CASCADE`（见 `V10__cascade_child_rows.sql`），删除父记录时由数据库清理子记录，Service 里不再手工逐表删除。`SchemaForeignKeysTest` 会检查这一点；确实不需要外键的列（如审计用的 `stock_timeline.stock_id`）要在该测试的白名单里写明原因。
+- **列名规则**：字段名到列名沿用 Boot 3 的规则（`LegacySnakeCaseNamingStrategy`）——只在「小写-大写-小写」之间加下划线，所以 `stockId` → `stock_id`，但 `grossMarginQ1` → `gross_marginq1`、`ntmPE` → `ntmpe`。写迁移脚本时按这个规则命名列。
 
 ## 请求大小限制
 

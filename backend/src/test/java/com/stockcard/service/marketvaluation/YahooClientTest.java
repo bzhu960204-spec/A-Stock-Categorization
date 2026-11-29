@@ -1,7 +1,7 @@
 package com.stockcard.service.marketvaluation;
 
-import com.fasterxml.jackson.databind.JsonNode;
-import com.fasterxml.jackson.databind.node.ArrayNode;
+import tools.jackson.databind.JsonNode;
+import tools.jackson.databind.node.ArrayNode;
 import org.junit.jupiter.api.Test;
 
 import java.time.LocalDate;
@@ -26,7 +26,7 @@ class YahooClientTest {
     @Test
     void nullClosesAreSkipped() {
         JsonNode root = MvFixtures.json("yahoo-chart-gspc.json");
-        ((ArrayNode) root.at("/chart/result/0/indicators/quote/0/close")).set(2, com.fasterxml.jackson.databind.node.NullNode.getInstance());
+        ((ArrayNode) root.at("/chart/result/0/indicators/quote/0/close")).set(2, tools.jackson.databind.node.NullNode.getInstance());
 
         List<MvPoint> points = YahooClient.parse(root, false);
 
@@ -37,7 +37,7 @@ class YahooClientTest {
     @Test
     void adjustedSeriesReadsAdjclose() {
         JsonNode root = MvFixtures.json("yahoo-chart-gspc.json");
-        ((ArrayNode) root.at("/chart/result/0/indicators/adjclose/0/adjclose")).set(4, com.fasterxml.jackson.databind.node.DoubleNode.valueOf(123.0));
+        ((ArrayNode) root.at("/chart/result/0/indicators/adjclose/0/adjclose")).set(4, tools.jackson.databind.node.DoubleNode.valueOf(123.0));
 
         assertThat(YahooClient.parse(root, true).get(4).value()).isEqualTo(123.0);
         assertThat(YahooClient.parse(root, false).get(4).value()).isEqualTo(6910.39013671875);
@@ -45,7 +45,7 @@ class YahooClientTest {
 
     @Test
     void anErrorObjectIsAnException() throws Exception {
-        JsonNode root = new com.fasterxml.jackson.databind.ObjectMapper()
+        JsonNode root = new tools.jackson.databind.ObjectMapper()
                 .readTree("{\"chart\":{\"result\":null,\"error\":{\"code\":\"Not Found\",\"description\":\"No data found\"}}}");
         assertThatThrownBy(() -> YahooClient.parse(root, false)).hasMessageContaining("No data found");
     }

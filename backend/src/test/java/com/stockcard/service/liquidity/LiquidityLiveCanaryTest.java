@@ -1,6 +1,6 @@
 package com.stockcard.service.liquidity;
 
-import com.fasterxml.jackson.databind.ObjectMapper;
+import tools.jackson.databind.ObjectMapper;
 import com.stockcard.service.common.SeriesPoint;
 import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;

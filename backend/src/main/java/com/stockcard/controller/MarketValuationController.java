@@ -1,6 +1,6 @@
 package com.stockcard.controller;
 
-import com.fasterxml.jackson.databind.JsonNode;
+import tools.jackson.databind.JsonNode;
 import com.stockcard.entity.MvAlert;
 import com.stockcard.entity.MvAlertRule;
 import com.stockcard.entity.MvFactsetReport;

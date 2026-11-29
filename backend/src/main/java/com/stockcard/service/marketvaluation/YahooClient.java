@@ -1,6 +1,6 @@
 package com.stockcard.service.marketvaluation;
 
-import com.fasterxml.jackson.databind.JsonNode;
+import tools.jackson.databind.JsonNode;
 import org.springframework.stereotype.Component;
 
 import java.net.URI;
@@ -79,12 +79,12 @@ public class YahooClient implements MvSourceClient {
         JsonNode chart = root.path("chart");
         JsonNode error = chart.path("error");
         if (!error.isMissingNode() && !error.isNull()) {
-            throw new IllegalStateException("Yahoo 返回错误：" + error.path("description").asText(error.toString()));
+            throw new IllegalStateException("Yahoo 返回错误：" + error.path("description").asString(error.toString()));
         }
         JsonNode result = chart.path("result").path(0);
         if (result.isMissingNode() || result.isNull()) throw new IllegalStateException("Yahoo 响应没有 result");
 
-        ZoneId zone = ZoneId.of(result.path("meta").path("exchangeTimezoneName").asText("America/New_York"));
+        ZoneId zone = ZoneId.of(result.path("meta").path("exchangeTimezoneName").asString("America/New_York"));
         JsonNode timestamps = result.path("timestamp");
         JsonNode closes = adjusted
                 ? result.path("indicators").path("adjclose").path(0).path("adjclose")

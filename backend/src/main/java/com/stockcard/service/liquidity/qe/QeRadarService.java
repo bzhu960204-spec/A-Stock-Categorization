@@ -1,7 +1,7 @@
 package com.stockcard.service.liquidity.qe;
 
-import com.fasterxml.jackson.databind.JsonNode;
-import com.fasterxml.jackson.databind.ObjectMapper;
+import tools.jackson.databind.JsonNode;
+import tools.jackson.databind.ObjectMapper;
 import com.stockcard.repository.FedTextEventRepository;
 import com.stockcard.repository.QeRadarAlertRepository;
 import com.stockcard.service.AppConfigService;

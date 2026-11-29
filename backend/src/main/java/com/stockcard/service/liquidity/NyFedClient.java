@@ -1,7 +1,7 @@
 package com.stockcard.service.liquidity;
 
 import com.stockcard.service.common.SeriesPoint;
-import com.fasterxml.jackson.databind.JsonNode;
+import tools.jackson.databind.JsonNode;
 import org.springframework.stereotype.Component;
 
 import java.net.URI;
@@ -111,7 +111,7 @@ public class NyFedClient implements LiquiditySourceClient {
         SeriesParsing.Collector out = new SeriesParsing.Collector();
         for (JsonNode r : root.path("refRates")) {
             LocalDate date = SeriesParsing.date(r.get("effectiveDate"));
-            String type = r.path("type").asText("");
+            String type = r.path("type").asString("");
             switch (type) {
                 case "SOFR" -> {
                     out.put("SOFR", date, SeriesParsing.number(r.get("percentRate")));
@@ -154,7 +154,7 @@ public class NyFedClient implements LiquiditySourceClient {
             LocalDate date = SeriesParsing.date(op.get("operationDate"));
             if (date == null) continue;
             Double amount = SeriesParsing.number(op.get("totalAmtAccepted"));
-            String type = op.path("operationType").asText("");
+            String type = op.path("operationType").asString("");
             if (type.equals("Reverse Repo")) {
                 if (amount != null) rrpAmt.merge(date, amount / BILLION, Double::sum);
                 for (JsonNode d : op.path("details")) {
@@ -195,8 +195,8 @@ public class NyFedClient implements LiquiditySourceClient {
             LocalDate date = SeriesParsing.date(op.get("operationDate"));
             Double amount = SeriesParsing.number(op.get("totalParAmtAccepted"));
             if (date == null || amount == null) continue;
-            String direction = op.path("operationDirection").asText();
-            String type = op.path("operationType").asText("").toLowerCase();
+            String direction = op.path("operationDirection").asString("");
+            String type = op.path("operationType").asString("").toLowerCase();
 
             if ("P".equals(direction) && type.contains("bill")) {
                 bills.merge(date, amount / BILLION, Double::sum);
@@ -223,14 +223,14 @@ public class NyFedClient implements LiquiditySourceClient {
         Map<LocalDate, Double> net = new TreeMap<>();
         for (JsonNode op : root.path("ambs").path("auctions")) {
             if (!isFinal(op)) continue;
-            String type = op.path("operationType").asText("");
+            String type = op.path("operationType").asString("");
             if (!type.startsWith("Outright")) continue;
             LocalDate date = SeriesParsing.date(op.get("operationDate"));
             Double amount = SeriesParsing.number(op.get("totalAmtAcceptedPar"));
             if (date == null || amount == null) continue;
             double bn = amount / BILLION;
             if (bn < SMALL_VALUE_MAX_BN) continue;
-            String direction = op.path("operationDirection").asText("");
+            String direction = op.path("operationDirection").asString("");
             if (type.endsWith("Sale") || direction.equals("S")) {
                 net.merge(date, -bn, Double::sum);
             } else if (type.endsWith("Purchase") || direction.equals("P")) {
@@ -273,6 +273,6 @@ public class NyFedClient implements LiquiditySourceClient {
     /** Announced-but-not-yet-settled operations have a status other than "Results" and no final amounts. */
     private static boolean isFinal(JsonNode op) {
         JsonNode status = op.get("auctionStatus");
-        return status == null || status.isNull() || status.asText().equals("Results");
+        return status == null || status.isNull() || status.asString("").equals("Results");
     }
 }

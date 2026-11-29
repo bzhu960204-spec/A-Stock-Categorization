@@ -1,8 +1,8 @@
 package com.stockcard.service.liquidity;
 
 import com.stockcard.service.common.SeriesPoint;
-import com.fasterxml.jackson.databind.ObjectMapper;
-import com.fasterxml.jackson.databind.SerializationFeature;
+import tools.jackson.databind.ObjectMapper;
+import tools.jackson.databind.json.JsonMapper;
 import com.stockcard.entity.LiquidityObservation;
 import com.stockcard.repository.LiquidityManualSeriesRepository;
 import com.stockcard.repository.LiquidityObservationRepository;
@@ -14,7 +14,7 @@ import com.stockcard.service.liquidity.qe.QeRadarService;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
-import org.springframework.boot.test.autoconfigure.orm.jpa.DataJpaTest;
+import org.springframework.boot.data.jpa.test.autoconfigure.DataJpaTest;
 import org.springframework.web.server.ResponseStatusException;
 
 import java.time.LocalDate;
@@ -44,7 +44,7 @@ class LiquidityWeeklyServiceTest {
         LiquidityCalcService calc = new LiquidityCalcService(obsRepo, manualRepo);
         LiquidityThresholdService thresholds = new LiquidityThresholdService(thresholdRepo, manualRepo);
         manual = new LiquidityManualService(manualRepo, obsRepo, thresholdRepo);
-        ObjectMapper mapper = new ObjectMapper().findAndRegisterModules().disable(SerializationFeature.WRITE_DATES_AS_TIMESTAMPS);
+        ObjectMapper mapper = JsonMapper.builder().build();
         weekly = new LiquidityWeeklyService(calc, thresholds, manual, snapshotRepo, mapper, null, java.time.Clock.systemDefaultZone());
 
         seed("IORB", "2026-11-01", 3.90);
@@ -207,7 +207,7 @@ class LiquidityWeeklyServiceTest {
                 List.of(new QeRadarService.StageBand(LocalDate.of(2025, 11, 19), LocalDate.of(2026, 9, 2), 2),
                         new QeRadarService.StageBand(LocalDate.of(2026, 9, 9), WEEK_END, 1)));
         org.mockito.Mockito.when(radar.weekly(WEEK_END, LiquidityWeeklyService.RADAR_HISTORY_WEEKS)).thenReturn(part);
-        ObjectMapper mapper = new ObjectMapper().findAndRegisterModules().disable(SerializationFeature.WRITE_DATES_AS_TIMESTAMPS);
+        ObjectMapper mapper = JsonMapper.builder().build();
         LiquidityWeeklyService withRadar = new LiquidityWeeklyService(new LiquidityCalcService(obsRepo, manualRepo),
                 new LiquidityThresholdService(thresholdRepo, manualRepo), manual, snapshotRepo, mapper, radar,
                 java.time.Clock.systemDefaultZone());

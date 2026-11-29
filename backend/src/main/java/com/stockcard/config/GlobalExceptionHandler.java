@@ -92,7 +92,7 @@ public class GlobalExceptionHandler {
 
     @ExceptionHandler(MaxUploadSizeExceededException.class)
     public ResponseEntity<Map<String, Object>> handleUploadTooLarge(MaxUploadSizeExceededException ex) {
-        return build(HttpStatus.PAYLOAD_TOO_LARGE, "上传文件过大");
+        return build(HttpStatus.CONTENT_TOO_LARGE, "上传文件过大");
     }
 
     /** Unique-key violations (SQLState 23505) become 409; other constraint failures (too long, NOT NULL) are 400. */

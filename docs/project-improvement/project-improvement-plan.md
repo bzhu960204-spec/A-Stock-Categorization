@@ -59,7 +59,7 @@
 | F4 / F2 其他模块收尾、B2 收尾、B3、B10、D3、F10、E1、E7 | 无影响 | — |
 | F2 拆分 `App.css` | ⚠ 可能改坏界面（测试发现不了） | 上述全局类与主题变量视为公共 API，保留原名或两边同步迁移；拆分前后对两个模块各 Tab 截图对比（2026-11-29：✅ 已完成，公共类原名保留在 `styles/shared.css`，两个模块各 Tab 与设置面板截图逐像素一致） |
 | 修改全局 `queryClient` 默认值 | ⚠ 行为变化（如切回窗口即重拉大量数据） | 不改全局默认值，差异化需求在单个 query 上设置 |
-| B9 升级 Spring Boot / Flyway | ⚠ 影响最大：HTTP 客户端默认实现、超时 API、代理、Flyway V4–V9 | 独立分支；全量 `mvn test` + `LiquidityLiveCanaryTest`；在数据库副本上两个模块各跑一次同步；手动打开两个页面检查（2026-11-29：✅ 已升到 3.5.16，按此验收；新增 `HttpClientConfigTest` 用真实 socket 守住三个 `RestTemplate` 的超时与按主机走代理） |
+| B9 升级 Spring Boot / Flyway | ⚠ 影响最大：HTTP 客户端默认实现、超时 API、代理、Flyway V4–V9 | 独立分支；全量 `mvn test` + `LiquidityLiveCanaryTest`；在数据库副本上两个模块各跑一次同步；手动打开两个页面检查（2026-11-29：✅ 已升到 3.5.16，再升到 4.2.0，两次均按此验收；新增 `HttpClientConfigTest` 用真实 socket 守住三个 `RestTemplate` 的超时与按主机走代理） |
 | F7 / E4 OpenAPI | ⚠ 生成类型与手写类型在可空 / 枚举 / Map 上可能不一致，修编译错误时可能改到逻辑 | 先只引入 Swagger 文档；类型生成先在其他模块试点，不替换 Liquidity / Mv 类型 |
 | E5 Prettier / Spotless | 不改变逻辑，但全量格式化会与进行中的宏观开发冲突、破坏 `git blame` | 宏观模块无进行中改动时单独一次提交，并加入 `.git-blame-ignore-revs` |
 | 新增 Flyway 迁移（D4 等） | ⚠ 与宏观计划**版本号冲突会导致应用无法启动** | 新增前查看当前最大版本号（目前 V9） |
@@ -155,6 +155,12 @@
 ### B9 🟡 依赖版本
 - Spring Boot 3.2.x 已结束 OSS 支持，建议升级到当前受支持版本（先升 3.5.x，再评估 4.x）。升级前需要先有测试兜底（T1）。
 - 2026-11-29：已升到 3.5.16（分支 `upgrade/spring-boot-3.5`）。**注意 3.5.x 的 OSS 支持也已于 2026-06-30 结束**，当前 OSS 受支持的是 4.0.x（至 2026-12-31）、4.1.x（至 2027-07-31）、4.2.x（至 2027-12-31），因此 3.5 只是中间一步；4.x 评估见第 11 节「阶段 4-7」。
+- 2026-11-29：已继续升到 **4.2.0**（分支 `upgrade/spring-boot-4.2`，见第 11 节「阶段 4-7b」）。
+
+### B11 ⚪ `RestTemplate` 迁移到 `RestClient`（B9 升级后新增）
+- Spring Framework 7.1 / Boot 4.2 已把 `RestTemplate`、`RestTemplateBuilder`、`MockRestServiceServer.bindTo(RestTemplate)` 标记为**待删除**（计划在 Framework 8.0 删除，时间未定），目前只产生编译警告。
+- 涉及：`HttpClientConfig`、`ThrottledHttp`、`LiquidityHttp`、`MvHttp`、`FredApi`、`StockLookupService` 及 `ThrottledHttpTest` / `MvHttpTest` / `HttpClientConfigTest` / `LiquidityLiveCanaryTest`。`RoutingRequestFactory`（按主机走代理）可直接作为 `RestClient.Builder.requestFactory(...)` 复用。
+- ⚠ 宏观模块防护：与 B9 相同——全量 `mvn test` + `LiquidityLiveCanaryTest` + `HttpClientConfigTest`，在数据库副本上两个模块各同步一次。
 - ⚠ 宏观模块防护：影响面最大（HTTP 客户端 / 代理 / 超时、Flyway V4–V9），按 [1.1 节](#11-对宏观监测模块的影响与防护) 的 B9 要求验收。
 
 ### B10 ⚪ 列表接口返回完整大字段
@@ -335,7 +341,8 @@
 | 4 | E1 / E7 | README 补简介、长篇说明迁到 `docs/`；脚本说明（2026-11-29：✅ 完成） | 无影响 |
 | 5 | B10 | 股票列表摘要 DTO（2026-11-29：✅ 完成） | 无影响 |
 | 6 | F2 | `App.css` 拆分为 CSS Modules（2026-11-29：✅ 完成，`App.css` 已删除） | ⚠ |
-| 7 | B9 | 升级 Spring Boot（2026-11-29：✅ 3.2.5 → 3.5.16；4.x 已评估，建议下一步直接升 4.2.x，见变更记录） | ⚠ |
+| 7 | B9 | 升级 Spring Boot（2026-11-29：✅ 3.2.5 → 3.5.16 → 4.2.0） | ⚠ |
+| 7a | B11 | `RestTemplate` → `RestClient`（4.2 中已标记待删除，目前只有编译警告） | ⚠ |
 | 8 | E5 | 代码风格工具 | ⚠ |
 | 9 | F7 / E4 | OpenAPI 文档与类型生成 | ⚠ |
 | 按需 | B3 / D3 / 第 8 节 | 重复模块抽象、附件落盘、产品功能 | 无影响（导入导出需包含宏观数据） |
@@ -361,8 +368,9 @@
 | B5 | SSE 线程池治理 | 🟡 | 2 | ✅ |
 | B6 | 日志与异常统一 | 🟡 | 2 | ✅ |
 | B7 | 搜索修正 | 🟡 | 2 | ✅（全文索引留待数据量增大时） |
-| B9 | 升级 Spring Boot | 🟡 | 4 | 🔄 3.5.16 完成（Flyway 11.7 / Hibernate 6.6 / H2 2.3.232）；3.5 已过 OSS 支持期，待升 4.x |
+| B9 | 升级 Spring Boot | 🟡 | 4 | ✅ 4.2.0（Framework 7.1 / Hibernate 7.4 / Flyway 12.11 / H2 2.5.252 / Jackson 3.1）；经 3.5.16 两步升级 |
 | B10 | 列表摘要 DTO | ⚪ | 4 | ✅ 列表 / 筛选 / 搜索 / 归档返回 `StockSummary`（投影查询，不读 CLOB）；`GET /api/stocks/{id}` 取全量；`/valuations/companies` 为数据库去重（阶段 2 已完成） |
+| B11 | `RestTemplate` → `RestClient` | ⚪ | 4 | ⬜ |
 | F1 | 修复 ESLint | 🟠 | 1 | ✅ 0 问题，未使用 eslint-disable |
 | F2 | 拆分大组件 / 样式模块化 | 🟠 | 3 | ✅ 组件拆分完成（全部业务模块 + `DocEditor`）；`App.css`（7597 行）拆为 15 个新的 CSS Modules（约 6230 行，其中 `Earnings.module.css` 来自财报日历原有的全局样式表）+ 3 个全局文件（`styles/theme.css` / `base.css` / `shared.css`，共约 670 行） |
 | F3 | 路由 + 懒加载 + 分包 | 🟠 | 3 | ✅ 首屏 JS gzip 400KB → 约 93KB |
@@ -372,7 +380,7 @@
 | F7 | OpenAPI 类型生成 | 🟡 | 4 | ⬜ |
 | F8 | 图片统一上传 + 收紧请求体上限 | 🟡 | 3 | ✅ 含存量迁移 V3；JSON 10MB / 上传 20MB |
 | F10 | 编辑器升级（计划外） | 🟡 | 3 | ✅ 表格 / 公式 / 可调图片 / 粘贴模式与修复菜单 |
-| T1 | 后端测试 | 🔴 | 1 | ✅ 446 个测试（含宏观模块；持续补充。2026-11-29 核对：升级前 main 实为 444 个，B9 新增 2 个） |
+| T1 | 后端测试 | 🔴 | 1 | ✅ 452 个测试（含宏观模块；持续补充。2026-11-29 核对：B9 前 main 实为 444 个，B9 两步共新增 8 个） |
 | T2 | 前端测试 | 🟠 | 1 | ✅ 253 个测试（含 hook / 组件测试，jsdom） |
 | T3 | CI | 🟠 | 1 | ✅ GitHub Actions + Dependabot |
 | E1 | README 重写 | 🟡 | 4 | ✅ 简介 + 模块总览 + 快速开始；长篇说明迁到 `docs/`（428 → 约 140 行） |
@@ -750,3 +758,55 @@ PDFBox 3.0.5、POI 5.4.1 为自管版本，未动。前端无改动。
 建议：下一步**直接升到 4.2.x**（4.0.x 的 OSS 支持只到 2026-12-31），在新分支上按「POM 与 import 调整 → Jackson 2 兼容模式跑通全部测试 → 冒烟（同本次）→ 再单独迁移到 Jackson 3」分步进行；本次新增的 `HttpClientConfigTest` 与 `LiquidityLiveCanaryTest` 可直接作为 HTTP 层的回归防护。
 
 **阶段 4 第 7 项（3.5 部分）完成。下一步**：在本分支合并后，评估是否立即进行 4.2.x 升级；否则继续第 8 项——E5：代码风格工具（⚠ 宏观模块无进行中改动时单独一次提交）。
+
+### 2026-11-29 · 阶段 4-7b：升级 Spring Boot 3.5.16 → 4.2.0（B9 第二步）
+
+分支 `upgrade/spring-boot-4.2`，基于 `upgrade/spring-boot-3.5`（`c7b5e97`，3.5 升级的提交，尚未合并到 main）。不推送。按 4-7 的评估执行：代码迁移到 Jackson 3，并用 `use-jackson2-defaults` 保持前端收发的 JSON 不变；`RestTemplate` 本次保留（另立 B11）。
+
+**版本变化**：
+
+| 组件 | 3.5.16 | 4.2.0 |
+|------|--------|-------|
+| Spring Framework | 6.2.19 | 7.1.0 |
+| Hibernate ORM | 6.6.53 | 7.4.15 |
+| Flyway | 11.7.2 | 12.11.0 |
+| H2 | 2.3.232 | 2.5.252 |
+| Jackson | 2.21.4（`com.fasterxml.jackson`） | 3.1.8（`tools.jackson`；类路径上已无 Jackson 2） |
+| Tomcat | 10.1.55 | 11.0.27（Servlet 6.1 / Jakarta EE 11） |
+| JUnit / Mockito | 5.12.2 / 5.17.0 | 6.1.3 / 5.24.0 |
+
+| 编号 | 改动 | 涉及文件 |
+|------|------|----------|
+| B9（依赖） | Boot 4 拆分为更小的模块：`spring-boot-starter-web` → `starter-webmvc`；`flyway-core` → `starter-flyway`（**只有 `flyway-core` 时 Boot 4 不会执行迁移**）；新增 `starter-restclient`（`RestTemplateBuilder` 所在）和 `spring-boot-h2console`（dev profile 的 H2 Console）；测试改用 `starter-webmvc-test` + `starter-data-jpa-test` | `backend/pom.xml` |
+| B9（**命名策略，关键**） | Boot 4 默认的物理命名策略改为 `PhysicalNamingStrategySnakeCaseImpl`，**Hibernate 7 中原来的 `CamelCaseToUnderscoresNamingStrategy` 也改成了同样的算法**：`grossMarginQ1` 由 `gross_marginq1` 变为 `gross_margin_q1`，而现有库结构（V1 起）是按旧规则建的，不处理就会启动失败（`ddl-auto=validate` 报列缺失）。新增 `LegacySnakeCaseNamingStrategy`：按旧规则（只在「小写-大写-小写」之间加下划线）命名，并配置为物理命名策略；`LegacySnakeCaseNamingStrategyTest` 固定几个边界用例 | `config/LegacySnakeCaseNamingStrategy.java`（新）、`application.properties`、`config/LegacySnakeCaseNamingStrategyTest.java`（新） |
+| B9（Jackson 3） | 17 个 main + 11 个测试文件：`ObjectMapper` / `JsonNode` / `ArrayNode` 改用 `tools.jackson` 包；`JsonProcessingException` → `JacksonException`。逐个核对了 Jackson 调用所在 `try` 块的 `catch`：**Jackson 3 的异常不再继承 `IOException`**，这些位置都已显式捕获 `JacksonException` 或更宽的 `Exception`，没有会“漏出去”的解析异常 | `service/**`、`controller/**`、测试 |
+| B9（Jackson 3 `JsonNode`） | `asText(...)` / `isTextual()`（3.x 废弃）改为 `asString(...)` / `isString()`。用一个小程序在 2.21 和 3.1 上实测了各类节点：3.x 中两组方法行为相同，与 2.x 的差别只在边界情况——`null` 节点调用无参版本返回 `""`（2.x 为 `"null"`），对象 / 数组节点调用无参版本会**抛异常**（2.x 为 `""`）。原先 6 处无参 `asText()` 中，`ObservationInput` 前面已检查过 `isString`，其余 4 处（`SeriesParsing.date`、NY Fed 的 `operationDirection` / `auctionStatus`、QE 雷达的 `category`）改为 `asString("")`，**保持遇到异常格式数据时原有的容错**（返回空串 → 跳过），不抛异常 | `ObservationInput`、`SeriesParsing`、`NyFedClient`、`QeAssessmentService` 等 |
+| B9（Jackson 行为保持） | `spring.jackson.use-jackson2-defaults=true`：恢复 Jackson 2 的默认值（字段不按字母排序、基本类型收到 `null` 不报错、请求体末尾多余 JSON 不报错等），并保留 Boot 3 原有设置（日期为 ISO 字符串、忽略未知字段）。**已实测关闭它时，「boolean 收到 null」和「请求体末尾多余 JSON」两种请求都会由 200 变为 400** | `application.properties` |
+| B9（废弃 API） | `HttpStatus.PAYLOAD_TOO_LARGE` / `isPayloadTooLarge()` → `CONTENT_TOO_LARGE` / `isContentTooLarge()`（RFC 9110 改名，仍是 413）；`ObservationWriter` 中废弃的分批 `batchUpdate(sql, list, 1000, setter)` 改为 `BatchPreparedStatementSetter`：仍用 `ps.setObject` 逐列设值、事务边界仍为每 5000 行一块，只是每块作为一个 JDBC 批次执行（原先拆成 5 个 1000 行的子批次） | `GlobalExceptionHandler`、`RequestSizeLimitFilter`、`StockControllerTest`、`service/common/ObservationWriter.java` |
+| B9（测试） | 测试注解换包（`@DataJpaTest` → `org.springframework.boot.data.jpa.test.autoconfigure`，`TestEntityManager` → `...jpa.test.autoconfigure`，`@WebMvcTest` / `@AutoConfigureMockMvc` → `...webmvc.test.autoconfigure`，`HttpClientConfigTest` 用到的两个自动配置类同样换包）；`MvFixtures` 去掉已不会抛出的 `IOException`；周报测试的 mapper 改为 `JsonMapper.builder().build()`（Jackson 3 内置 `java.time`，默认就输出 ISO 日期） | 31 个测试文件 |
+
+**行为变化**：
+1. 对前端：无。82 个接口（76 个 GET + 6 个写请求）的响应与 3.5 逐个对比，状态码全部一致，内容全部一致，只有 `Map.of(...)` 构造的 3 类响应体字段顺序不同（`/api/config`、FactSet 报告列表、错误响应体）——`Map.of` 的遍历顺序每次 JVM 启动都是随机的，与升级无关，前端按字段名读取；用 DTO / record 返回的接口字段顺序与原来完全相同。另有 1 处 `consecutiveFailures` 3 → 2，已查明是录基线时浏览器打开美股估值页触发了「过期即刷新」、在基线库上多写了一条 YAHOO 失败记录，与升级无关。
+2. 日志：新增 Flyway 12 提示「H2 2.5.252 比其验证过的版本新」（提示性，与当年 Flyway 9 对 H2 2.2 的提示同类）。编译时出现 `RestTemplate` 相关的 `[removal]` 警告（见 B11）。
+3. DevTools LiveReload 默认关闭（前端用 Vite，无影响）。Logback 控制台字符集默认改为 UTF-8：已按生产方式（`java` 启动 + `Tee-Object` 写文件）实测，在本机（Java 默认编码 Cp1252）中文日志与 Boot 3 时一样显示为 `???`——升级前就存在，未变好也未变坏（见注意 3）。
+
+**验证**：
+- `mvn test` **452/452**（446 + `LegacySnakeCaseNamingStrategyTest` 6 个用例）。未加命名策略时 137 个需要完整上下文 / JPA 的测试全部失败——即它们就是这一问题的防护。`LiquidityLiveCanaryTest` 2/2。
+- 前端：`npm run lint` 0 问题、`npx tsc -b`、`npm test` 253/253、`npm run build` 通过（`npm test` 与 Maven 并行跑时出现过 worker 启动超时，单独重跑全部通过；前端无改动）。
+- **接口基线对比**：改代码前，先在同一份备份解压出的两个副本中的一个上用 3.5 启动，浏览器走遍所有页面、Tab 与设置面板，收集到前端实际调用的 67 个 GET 接口，加 9 个详情 / 错误 / 管理接口，保存响应；另录 6 个请求体解析用例（基本类型收到 `null` + 未知字段、未知字段、日期格式错误、末尾多余 JSON、字符串数字）。升级后在另一个副本上用 4.2 重放并逐个对比，结果见上「行为变化 1」。
+- **隔离环境冒烟**（`stockdb-20261128-055146.zip` 解压的副本；后端 `mvn spring-boot:run` 于 18085，关闭定时同步与自动备份；Vite 于 15173，`BACKEND_PORT=18085`；未触碰 dev 进程、`backend/data`、`target/` 下的 jar）：
+  - Flyway 12 在 H2 2.5 上把副本从 V6 迁到 V10，Hibernate 7 校验通过，Tomcat 11 启动。
+  - 在副本上启用本机代理 `127.0.0.1:7890`，让 YAHOO、NYFED 走代理。**流动性手动增量同步** 4/4 成功，各源写入行数（216 / 12 / 68 / 1）与 3.5 那次完全相同；同步期间 Java 进程同时有到代理端口与外网 443 的直连。**美股估值手动增量同步**与 3.5 结果逐项相同：YAHOO 69,617 行（直连 403，经代理成功）、SHILLER 7,358、FRED 35,581、FactSet 60 周（解析 52 / 未找到 8 / 失败 0，528 行）、WPR 部分成功、multpl 不可达（`I/O error`，按超时与重试策略放弃后继续下一个源）。
+  - 浏览器：`/liquidity` 4 个 Tab（趋势图 10 张、放水雷达等全部渲染）与设置面板（本轮成功 4 · 写入 297 行；新鲜度 38 正常 0 滞后），并**保存一个周报快照再打开**（Jackson 3 序列化入库 → 读回，表格 / 雷达 / 点评完整）；`/market-valuation` 4 个 Tab（估值趋势 8 张、多市场 2 张、盈利能力 7 张）与设置面板（本轮成功 4 · 部分成功 1 · 失败 1 · 写入 113,147 行；108 条序列全部正常）；其余 12 个页面逐一加载，打开股票详情、技术周期时间线、估值对比表（`gross_marginq1` 等列正常读取）。全程无控制台错误、无失败的 API 请求、无错误边界。
+  - **H2 回退检查**：被 2.5.252 打开并写入过的库仍是 `format:3`，用 3.5 使用的 2.3.232 打开可正常读取（Flyway 历史到 V10、118 只股票、12 万 MV 观测、8.6 万流动性观测）——必要时可退回 3.5 分支。
+  - **生产 jar**：把后端复制到临时目录执行 `mvn -DskipTests package`（不动 `target/`），jar 中不含 devtools / lombok，含 Flyway / H2 / H2 Console 模块；按 `start-prod` 的参数（`--app.web.dist`）启动后，首页、前端路由回退（`/liquidity` 等）、静态资源、API、404 JSON 均正常；默认 profile 下 `/h2-console` 为 404。
+  - 结束后已停止 18085 / 18086 / 18087 / 15173，删除临时库、日志与临时打包目录。
+- 未改全局 `queryClient`，未改 `docs/macro-optimization/*` 与 `frontend/src/shared/ui/macro/*`，前端代码无改动。
+
+**注意**：
+1. 合并顺序：先合并 `upgrade/spring-boot-3.5`，再合并本分支（本分支基于它）；也可以直接合并本分支（包含两步的提交）。合并后首次启动会用 H2 2.5.252 打开真实库（存储格式相同，可回退）。**合并前请先运行一次 `backup-db.cmd`**。
+2. `target/` 下现有的 jar 仍是 3.2.5 构建的，运行 `build-prod` 重新打包后才是新版本。
+3. 中文日志在控制台和 `logs/prod-*.log` 中显示为 `???` 是既有问题（Java 默认编码 Cp1252），与本次升级无关；如需修复，可另行统一 Java 输出编码（如 `-Dstdout.encoding=UTF-8`）与 PowerShell 的解码编码。
+4. `LegacySnakeCaseNamingStrategy` 今后要一直保留（除非做一次全库改列名的迁移）；新增实体字段时，列名按旧规则生成（如 `fooQ2` → `fooq2`），写迁移脚本时注意。
+
+**阶段 4 第 7 项（B9）完成。下一步**：第 7a 项——B11：`RestTemplate` 迁移到 `RestClient`（⚠ 影响宏观模块 HTTP 层，按 B9 同样的防护验收）；或先做第 8 项——E5：代码风格工具（⚠ 宏观模块无进行中改动时单独一次提交）。

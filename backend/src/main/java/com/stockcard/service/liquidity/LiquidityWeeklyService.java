@@ -1,9 +1,9 @@
 package com.stockcard.service.liquidity;
 
 import com.stockcard.service.common.SeriesPoint;
-import com.fasterxml.jackson.core.JsonProcessingException;
-import com.fasterxml.jackson.databind.JsonNode;
-import com.fasterxml.jackson.databind.ObjectMapper;
+import tools.jackson.core.JacksonException;
+import tools.jackson.databind.JsonNode;
+import tools.jackson.databind.ObjectMapper;
 import com.stockcard.entity.LiquidityManualSeries;
 import com.stockcard.entity.LiquidityWeeklyReport;
 import com.stockcard.repository.LiquidityWeeklyReportRepository;
@@ -336,7 +336,7 @@ public class LiquidityWeeklyService {
         row.setWeekEnd(report.weekEnd());
         try {
             row.setPayload(mapper.writeValueAsString(report));
-        } catch (JsonProcessingException e) {
+        } catch (JacksonException e) {
             throw new IllegalStateException("无法序列化周报", e);
         }
         row.setCommentary(blankToNull(commentary));
@@ -363,7 +363,7 @@ public class LiquidityWeeklyService {
         try {
             return new SnapshotDetail(row.getId(), row.getWeekEnd(), mapper.readTree(row.getPayload()), row.getCommentary(),
                     row.getCreatedAt(), row.getUpdatedAt());
-        } catch (JsonProcessingException e) {
+        } catch (JacksonException e) {
             throw new IllegalStateException("快照数据损坏", e);
         }
     }

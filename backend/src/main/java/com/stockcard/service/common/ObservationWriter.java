@@ -1,10 +1,13 @@
 package com.stockcard.service.common;
 
+import org.springframework.jdbc.core.BatchPreparedStatementSetter;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.transaction.PlatformTransactionManager;
 import org.springframework.transaction.support.TransactionTemplate;
 
 import java.sql.Date;
+import java.sql.PreparedStatement;
+import java.sql.SQLException;
 import java.sql.Timestamp;
 import java.time.Clock;
 import java.time.LocalDate;
@@ -24,7 +27,6 @@ public class ObservationWriter {
     public record Obs(LocalDate date, double value, boolean estimate) {}
 
     static final int CHUNK = 5000;
-    private static final int BATCH_SIZE = 1000;
 
     private final JdbcTemplate jdbc;
     private final TransactionTemplate tx;
@@ -58,8 +60,17 @@ public class ObservationWriter {
         });
         for (int i = 0; i < rows.size(); i += CHUNK) {
             List<Object[]> chunk = rows.subList(i, Math.min(rows.size(), i + CHUNK));
-            tx.executeWithoutResult(status -> jdbc.batchUpdate(sql, chunk, BATCH_SIZE, (ps, row) -> {
-                for (int c = 0; c < row.length; c++) ps.setObject(c + 1, row[c]);
+            tx.executeWithoutResult(status -> jdbc.batchUpdate(sql, new BatchPreparedStatementSetter() {
+                @Override
+                public void setValues(PreparedStatement ps, int index) throws SQLException {
+                    Object[] row = chunk.get(index);
+                    for (int c = 0; c < row.length; c++) ps.setObject(c + 1, row[c]);
+                }
+
+                @Override
+                public int getBatchSize() {
+                    return chunk.size();
+                }
             }));
         }
         return rows.size();

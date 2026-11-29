@@ -1,8 +1,8 @@
 package com.stockcard.service.liquidity.qe;
 
 import com.stockcard.service.common.MarketDates;
-import com.fasterxml.jackson.core.JsonProcessingException;
-import com.fasterxml.jackson.databind.ObjectMapper;
+import tools.jackson.core.JacksonException;
+import tools.jackson.databind.ObjectMapper;
 import com.stockcard.entity.FedTextEvent;
 import com.stockcard.entity.QeRadarAlert;
 import com.stockcard.entity.QeRadarState;
@@ -196,7 +196,7 @@ public class FedTextService {
     private String toJson(Object value) {
         try {
             return mapper.writeValueAsString(value);
-        } catch (JsonProcessingException e) {
+        } catch (JacksonException e) {
             throw new IllegalStateException("无法序列化联储文本分类结果", e);
         }
     }
