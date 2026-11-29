@@ -60,7 +60,7 @@
 | F2 拆分 `App.css` | ⚠ 可能改坏界面（测试发现不了） | 上述全局类与主题变量视为公共 API，保留原名或两边同步迁移；拆分前后对两个模块各 Tab 截图对比（2026-11-29：✅ 已完成，公共类原名保留在 `styles/shared.css`，两个模块各 Tab 与设置面板截图逐像素一致） |
 | 修改全局 `queryClient` 默认值 | ⚠ 行为变化（如切回窗口即重拉大量数据） | 不改全局默认值，差异化需求在单个 query 上设置 |
 | B9 升级 Spring Boot / Flyway | ⚠ 影响最大：HTTP 客户端默认实现、超时 API、代理、Flyway V4–V9 | 独立分支；全量 `mvn test` + `LiquidityLiveCanaryTest`；在数据库副本上两个模块各跑一次同步；手动打开两个页面检查（2026-11-29：✅ 已升到 3.5.16，再升到 4.2.0，两次均按此验收；新增 `HttpClientConfigTest` 用真实 socket 守住三个 `RestTemplate` 的超时与按主机走代理；B11 迁移到 `RestClient` 后同样按此验收） |
-| F7 / E4 OpenAPI | ⚠ 生成类型与手写类型在可空 / 枚举 / Map 上可能不一致，修编译错误时可能改到逻辑 | 先只引入 Swagger 文档；类型生成先在其他模块试点，不替换 Liquidity / Mv 类型（2026-11-29：✅ 已按此完成——Swagger 仅 dev 开启，试点为技术周期，宏观模块接口响应对比无变化；Idea / 交易迁移同样按此验收，宏观接口与 schema 对比无变化） |
+| F7 / E4 OpenAPI | ⚠ 生成类型与手写类型在可空 / 枚举 / Map 上可能不一致，修编译错误时可能改到逻辑 | 先只引入 Swagger 文档；类型生成先在其他模块试点，不替换 Liquidity / Mv 类型（2026-11-29：✅ 已按此完成——Swagger 仅 dev 开启，试点为技术周期，宏观模块接口响应对比无变化；Idea / 交易迁移同样按此验收，宏观接口与 schema 对比无变化；其余业务模块迁移时 `MarketEvent` 改为生成类型，宏观趋势图只读取其中非空的 `eventDate` / `title`，宏观代码未改，两个模块各 Tab 与 main 对比一致） |
 | E5 Prettier / Spotless | 不改变逻辑，但全量格式化会与进行中的宏观开发冲突、破坏 `git blame` | 宏观模块无进行中改动时单独一次提交，并加入 `.git-blame-ignore-revs`（2026-11-29：✅ 已按此完成，`88d7742`） |
 | 新增 Flyway 迁移（D4 等） | ⚠ 与宏观计划**版本号冲突会导致应用无法启动** | 新增前查看当前最大版本号（目前 V11：V10 为 D4，V11 为 D3 的 Java 迁移 `db/migration/V11__Move_idea_attachments_to_files`；宏观计划下一个迁移请用 V12 起） |
 | 第 8 节数据导入导出 | 正面 | 应包含宏观模块中手动维护的数据（手动序列、阈值、周报快照、告警规则）（2026-11-29：✅ 导出已包含，另含手动录入的 FactSet 远期 PE；只读取这些表，不改宏观代码） |
@@ -230,6 +230,7 @@
 - ⚠ 宏观模块防护：先只引入 Swagger 文档；类型生成先在其他模块试点，不替换 Liquidity / Mv 的手写类型。
 - 2026-11-29：🔄 试点完成（分支 `feat/e4-f7-openapi`，见第 11 节「阶段 4-9」）：技术周期的 4 个类型改为生成；其余模块待逐个迁移（下一个：Idea 与交易一起迁移——两者共用 `features/docs` 的泛型；B3 已先把后端 DTO 统一，注解只需加一次）。
 - 2026-11-29：🔄 Idea 与交易已改用生成类型（分支 `feat/f7-idea-trade-types`，见第 11 节「F7：Idea / 交易」）：`/api/ideas`、`/api/trades`（含附件、评论）共 22 个路径进入契约快照；请求体改用 Bean Validation（400 / 409 带 JSON 消息）。仍为手写的：股票、分类、估值、研报、日历、财报、产业链等（宏观模块保持手写）。
+- 2026-11-29：✅ 其余业务模块已改用生成类型（分支 `feat/f7-remaining-types`，见第 11 节「F7：其余模块改用生成类型」）：股票 / 分类 / 文档 / 时间线、个股财报、产业链、研报、市场日历、估值快照、财报日历。**有意保持手写的**：`/api/lookup`（外部数据源，返回的键不固定）、config / proxy / images / backup / export / admin 等基础设施接口、财报日历 SSE 事件，以及宏观模块（Liquidity / Mv）的全部类型。
 
 ### F8 🟡 粘贴图片以 base64 内嵌
 - 位置：[DocEditor.tsx](../../frontend/src/DocEditor.tsx#L255)
@@ -363,8 +364,8 @@
 | 7 | B9 | 升级 Spring Boot（2026-11-29：✅ 3.2.5 → 3.5.16 → 4.2.0） | ⚠ |
 | 7a | B11 | `RestTemplate` → `RestClient`（2026-11-29：✅ 完成，编译不再有 removal 警告） | ⚠ |
 | 8 | E5 | 代码风格工具（2026-11-29：✅ 完成，Spotless + Prettier，CI 检查格式） | ⚠ |
-| 9 | F7 / E4 | OpenAPI 文档与类型生成（2026-11-29：✅ Swagger 文档；🔄 类型生成：技术周期、Idea、交易已改用生成类型） | ⚠ |
-| 按需 | B3 / D3 / D2b / D2c / 第 8 节 | 重复模块抽象（2026-11-29：✅ B3 完成）、附件落盘（2026-11-29：✅ D3 完成，V11）、在线备份一致性（2026-11-29：✅ D2b 完成）、正常关闭应用（2026-11-29：✅ D2c 完成）、产品功能（2026-11-29：✅ 第 8 节第 2 项的导出部分完成；✅ 第 1 项全局搜索 Ctrl+K 完成）。确定的顺序：B3 → F7（Idea + 交易一起改用生成类型，2026-11-29：✅ 完成）→ D3 → D2b → D2c → 第 8 节 | 无影响（F7 改 `api.ts` 需按 1.1 节验收，已验收；D3 涉及 Flyway 与备份服务，已按 1.1 节验收；导入导出需包含宏观数据） |
+| 9 | F7 / E4 | OpenAPI 文档与类型生成（2026-11-29：✅ Swagger 文档；✅ 类型生成：除宏观模块与少数基础设施接口外，全部业务模块已改用生成类型） | ⚠ |
+| 按需 | B3 / D3 / D2b / D2c / 第 8 节 | 重复模块抽象（2026-11-29：✅ B3 完成）、附件落盘（2026-11-29：✅ D3 完成，V11）、在线备份一致性（2026-11-29：✅ D2b 完成）、正常关闭应用（2026-11-29：✅ D2c 完成）、产品功能（2026-11-29：✅ 第 8 节第 2 项的导出部分完成；✅ 第 1 项全局搜索 Ctrl+K 完成）、F7 其余模块改用生成类型（2026-11-29：✅ 完成）。确定的顺序：B3 → F7（Idea + 交易一起改用生成类型，2026-11-29：✅ 完成）→ D3 → D2b → D2c → 第 8 节 | 无影响（F7 改 `api.ts` 需按 1.1 节验收，已验收；D3 涉及 Flyway 与备份服务，已按 1.1 节验收；导入导出需包含宏观数据） |
 
 ---
 
@@ -398,10 +399,10 @@
 | F4 | TanStack Query | 🟡 | 3 | ✅ 股票列表、分类、时间线、估值、Idea（含附件 / 评论 / 归档）、交易、研报、市场日历、技术周期、财报日历（含笔记；SSE 拉取结果直接写入缓存）——全部模块完成 |
 | F5 | 清理冗余依赖 | 🟡 | 3 | ✅ |
 | F6 | Toast / ConfirmDialog | 🟡 | 3 | ✅ 已无 window.alert / confirm |
-| F7 | OpenAPI 类型生成 | 🟡 | 4 | 🔄 管线已建立（`OpenApiContractTest` → `openapi.json` → `npm run gen:api` → `schema.d.ts`，CI 检查）；技术周期、Idea（含附件 / 评论）、交易、全局搜索已改用生成类型，其余模块待迁移（宏观模块保持手写） |
+| F7 | OpenAPI 类型生成 | 🟡 | 4 | ✅ 管线（`OpenApiContractTest` → `openapi.json` → `npm run gen:api` → `schema.d.ts`，CI 检查）；技术周期、Idea（含附件 / 评论）、交易、全局搜索、股票 / 分类 / 文档 / 时间线、个股财报、产业链、研报、市场日历、估值快照、财报日历均已改用生成类型。保持手写：宏观模块、`/api/lookup`、基础设施接口、财报日历 SSE 事件 |
 | F8 | 图片统一上传 + 收紧请求体上限 | 🟡 | 3 | ✅ 含存量迁移 V3；JSON 10MB / 上传 20MB |
 | F10 | 编辑器升级（计划外） | 🟡 | 3 | ✅ 表格 / 公式 / 可调图片 / 粘贴模式与修复菜单 |
-| T1 | 后端测试 | 🔴 | 1 | ✅ 499 个测试（含宏观模块；持续补充。2026-11-29 核对：B9 前 main 实为 444 个，B9 两步共新增 8 个，B11 新增 4 个，F7 / E4 新增 4 个，B3 新增 12 个，F7 Idea / 交易新增 1 个，D3 新增 12 个，D2b 新增 1 个（另有 1 个改写），D2c 新增 3 个，第 8 节导出新增 3 个，全局搜索新增 7 个） |
+| T1 | 后端测试 | 🔴 | 1 | ✅ 501 个测试（含宏观模块；持续补充。2026-11-29 核对：B9 前 main 实为 444 个，B9 两步共新增 8 个，B11 新增 4 个，F7 / E4 新增 4 个，B3 新增 12 个，F7 Idea / 交易新增 1 个，D3 新增 12 个，D2b 新增 1 个（另有 1 个改写），D2c 新增 3 个，第 8 节导出新增 3 个，全局搜索新增 7 个，F7 其余模块新增 2 个） |
 | T2 | 前端测试 | 🟠 | 1 | ✅ 268 个测试（含 hook / 组件测试，jsdom；全局搜索新增 12 个） |
 | T3 | CI | 🟠 | 1 | ✅ GitHub Actions + Dependabot |
 | E1 | README 重写 | 🟡 | 4 | ✅ 简介 + 模块总览 + 快速开始；长篇说明迁到 `docs/`（428 → 约 140 行） |
@@ -1273,3 +1274,41 @@ PDFBox 3.0.5、POI 5.4.1 为自管版本，未动。前端无改动。
 ### 2026-11-29 · 合并全局搜索到 main
 
 合并前运行 `backup-db.cmd`（dev 在线备份 `stockdb-20261129-201537.zip`，10.6 MB；本项不涉及迁移或数据改动，在线备份即可作为回滚基准）。`feat/s8-global-search` 以快进方式合并到 main（`b795ac5`），无新增 Maven / npm 依赖；已删除 worktree（`%TEMP%\wt-search`）与分支。dev 后端经 DevTools 热重启（期间约半分钟接口返回 404 / 连接失败，属于重启过程），之后 `/api/search?q=AI`、`/api/stocks`、`/api/liquidity/dashboard`、`/api/admin/backups` 均返回 200。前端由 Vite 热更新，刷新页面后即可使用 Ctrl+K。main 未推送。
+
+### 2026-11-29 · F7：其余模块改用生成类型
+
+分支 `feat/f7-remaining-types`，基于 main（`4c311e1`）。不推送、不合并。在 `%TEMP%\wt-f7b` 的 git worktree 中进行。你让我自行选择这一项（理由：F7 是进度表中唯一处于进行中的项；数据导入的语义要等实际需要迁移时再定；图片落盘需要 V12，放在 F7 之后风险更低）。影响清单与方案事先给你确认过，估值快照新增请求 DTO 与财报日历纳入也按我的判断执行。按模块分 5 个提交。
+
+| 编号 | 改动 | 涉及文件 |
+|------|------|----------|
+| F7（日历 / 产业链 / 个股财报） | `MarketEvent`、`IndustryChain`、`EarningsReport` 加 `@NullMarked`，可空字段（日历的 `description` / `category` / `importance`，财报的 `fiscalPeriod` / `result` / `reportDate` / `content`）标 `@Nullable`；`importance` 在响应与请求上加 `@Schema(allowableValues = HIGH/MEDIUM/LOW)`，与请求上已有的 `@Pattern` 一致。财报 `result` 后端从未限制取值，因此生成为 `string`：`DocumentCenterModal` 中的表单状态由联合类型放宽为 `string`，去掉三处类型断言 | `entity/MarketEvent.java`、`entity/IndustryChain.java`、`entity/EarningsReport.java`、`dto/MarketEventRequest.java`、`DocumentCenterModal.tsx` |
+| F7（研报） | `Sector`、`ResearchController.ReportDto`（文档中名为 `ResearchReportDto`）加 `@NullMarked`；`content` / `source` / `reportDate` / `category` / `archivedAt` 可空。`ResearchModule` 中的 `preview()` 参数改为接受 `null`（原本就按假值处理） | `entity/Sector.java`、`ResearchController.java`、`features/research/ResearchModule.tsx` |
+| F7（股票） | `Stock`、`StockSummary`、`Category`、`StockDocument`、`StockTimeline` 加 `@NullMarked`。可空字段逐个核对：档案文本、`notes`、`recommender`、`archivedAt`、`researchValue`（**备份副本中有 4 行为 NULL**，且没有迁移兜底）、分类的 `color` / `description`、文档的 `category`、时间线的 `description`。`market` 不可空（V2 迁移已补齐、新建时默认 CN、更新时 null 表示保留原值；副本中 0 行为空）。前端更新股票时会把完整记录原样发回（含 null），所以 `StockRequest` 的可选字段标 `@Nullable`（生成为 `T \| null`，仍为可选），`createStock` / `updateStock` / `createCategory` 等改收生成的请求类型。`timelineUtils` 中对 `description` 的 `.replace` 加 `?? ''`（DOCUMENT 条目的描述总是由服务端写入，实际不会为空） | `entity/Stock.java` 等 5 个模型、`dto/StockRequest.java`、`timelineUtils.ts` |
+| F7（估值快照） | 原来实体同时作为请求体；加 `@NullMarked` 会让请求中的 `id` / `createdAt` 变成必填，因此新增 `ValuationSnapshotRequest`（record，校验与实体相同，`toEntity()`）。语义不变：服务层原本就忽略客户端传入的 `id`，并保留原有 `createdAt`；未知属性照旧忽略。`/valuations/companies` 由 `List<Map>` 改为 `ValuationCompany` record，内容不变。前端 `SnapshotInput` 改为生成的请求类型 | `dto/ValuationSnapshotRequest.java`、`dto/ValuationCompany.java`（新）、`ValuationController.java`、`ValuationService.java`、`entity/ValuationSnapshot.java`、`features/valuation/valuationUtils.ts` |
+| F7（财报日历） | `GET /calendar` 由 `Map<String, Object>` 改为 `EarningsCalendarResponse` record，`GET /notes` 由 `Map` 改为 `EarningsNoteContent` record。SSE 的 `done` 事件内嵌的 `result` 使用同一个 record，JSON 内容不变。`EarningsCalendarEntry` 加 `@NullMarked`，字段全部不可空：唯一的写入路径会给每个字段赋非空值，副本中 202 行 0 个空值。只把 `/calendar` 和 `/notes` 两个路径加入契约快照；`refresh-stream`（SSE）事件与 `POST /notes` 的手写校验保持不变 | `dto/EarningsCalendarResponse.java`、`dto/EarningsNoteContent.java`（新）、`EarningsCalendarController.java`、`EarningsCalendarService.java`、`entity/EarningsCalendarEntry.java` |
+| 类型 | `OpenApiContractTest.TYPED_PATHS` 新增 `/api/market-events`、`/api/stocks`、`/api/categories`、`/api/research`、`/api/valuations`、`/api/earnings-calendar/calendar`、`/api/earnings-calendar/notes`；`openapi.json` / `schema.d.ts` 重新生成。`api.ts` 中上述手写类型全部换成生成类型的别名，对外导出的名称不变（`Stock`、`SectorReport`、`EarningsEntry`…），调用方不用改 import。`LookupResult` / `LookupSuggestion` 保持手写，并加注释说明原因 | `OpenApiContractTest.java`、`frontend/src/shared/api/*`、`api.ts` |
+| 测试 | 后端新增 `ValuationSnapshotRequestTest`（用反射核对 `toEntity()` 拷贝了每个字段，漏掉任何一个就会失败）、`StockClassifierApplicationTest.earningsCalendarKeepsItsJsonShape`（`/calendar` 的结构与空笔记）；`ValuationAndNoteServiceTest` 改用 record。前端测试工厂补齐必填字段（股票、分类、研报、日历、估值、财报日历），两个辅助函数的参数类型由 `Stock[]` 改为 `StockSummary[]` | 见左 |
+
+**行为变化**：
+1. 接口层面没有可观察的变化（见下方对比）。`/calendar` 和 `/companies` 理论上可能从 HashMap 顺序变为声明顺序，实测原文与 main 逐字节一致。
+2. 估值快照的请求体改为专用 DTO，校验规则与错误消息都相同（含缺少字段、备注超长时的 400）。
+3. 仅 dev 下的 OpenAPI 文档：新增 5 个 schema（`ValuationSnapshotRequest`、`ValuationCompany`、`EarningsCalendarEntry`、`EarningsCalendarResponse`、`EarningsNoteContent`），上述模型的必填 / 可空信息变得准确。
+
+**宏观模块**：宏观代码无改动；未替换 Liquidity / Mv 的手写类型；未改 `queryClient`、`shared/ui/macro`、`docs/macro-optimization`。它们唯一用到的被迁移类型是 `MarketEvent`（趋势图叠加事件，只读 `eventDate` / `title`，均不可空），类型检查通过即可证明不受影响。`api.ts` 属于 1.1 节的共享点，已按通用验收要求走查。
+
+**备份 / 恢复 / 导出 / 全局搜索**：不新增表、不改表结构，**不需要 Flyway 迁移**（最大版本仍为 V11）；备份与恢复脚本不受影响；`DataExportService` 通过 JdbcTemplate 按表读取，不经过这些模型；全局搜索后端未改，深链接（`?open=` / `?date=`）只涉及类型变化，在浏览器中验证可用。
+
+**验证**：
+- `mvn verify`：501/501（499 + 2），Spotless 通过。
+- 前端：`format:check`、`lint`、`tsc -b`、`npm test` 268/268、`build` 通过；重新运行 `gen:api` 无差异。说明：第一次全量运行时，`GlobalSearch.test.tsx` 中有 1 例在高负载下等待懒加载面板超时；单独连跑 3 次、全量以 `--maxWorkers=2` 重跑都通过（该测试文件本次未改）。
+- **数据核对**（`stockdb-20261129-201537.zip` 用 `restore-db.ps1 -DataDir` 恢复到临时目录，H2 Shell 查询）：`stocks.research_value` 4/118 为 NULL，`market` 0；`categories.color` 0、`description` 24/26；财报日历条目 0/202 有空字段；`importance` 只有 HIGH / MEDIUM / LOW；`stock_timeline.description` 0。与上面的可空标注一致。
+- **接口对比**（同一备份解压两份，main 跑在 18086、本分支跑在 18085，dev profile，关闭定时同步与自动备份，附件与备份目录都指向临时目录；数据库凭据通过环境变量设为一次性的冒烟用值，没有使用 `.env`）：
+  - 只读 758 个请求：52 个无参数 GET（含全部宏观接口）、全部股票（含归档）的详情 / 文档 / 财报 / 产业链 / 时间线、筛选与 5 个关键词搜索、各行业研报、2025–2026 每月日历与区间查询、各公司估值快照、40 条财报笔记，以及 404 场景。其中 756 个逐字节一致；`/api/config` 只是 JSON 键顺序不同（已知的 HashMap 问题）；`/api/market-valuation/sync/status` 只在「启动时把中断的同步标为失败」的时间上不同。
+  - 写入序列 54 个，两边结果全部一致（时间戳归一化），覆盖：分类增改与缺名 400；股票新建（含默认值）、发回含 null 的完整记录、研究价值评级（越界 400）、设置分类、归档 / 恢复；文档 / 财报 / 产业链增改删（空标题、空内容 400）；日历事件增改删（非法 importance 400）；行业新建 / 重名 409 / 有研报时删除 409；研报增改、评分、归档 / 恢复、删除；估值快照新建（带 `id` / `createdAt` / 未知属性）、缺字段与备注超长 400、更新、更新不存在的 404、删除；财报笔记保存 / 读取 / 缺 ticker 400 / 清空删除。
+  - 完整 `/v3/api-docs`：141 个路径集合相同，路径定义只有估值 3 个、财报日历 2 个有变化（响应 / 请求改为新的 schema）；schema 120 → 125，有变化的只有上面列出的模型，宏观模块的 schema 没有变化。
+- **浏览器**（本分支前端在 15173，main 前端在 15174，都连 18085）：本分支各页面均能正常渲染（个股、研报、日历、财报日历、技术周期、Idea、交易、估值、归档中心）。个股：用深链接打开 `researchValue` 为 null 的个股档案，编辑后保存，发出的请求中 `researchValue` / `recommender` 为 null，返回 200，值保持不变；在文档中心新建财报（结果选「超预期」），列表中显示「超预期」标记。日历：新建 HIGH 事件，出现在月视图中。估值：添加快照，列表从 16 条变为 17 条，未填的指标显示「—」。**1.1 节验收**：`/liquidity`、`/market-valuation` 各 4 个 Tab 以及两个设置抽屉，main 与本分支的图表数、「加载中」面板数和抽屉内容完全一致（个别面板在两边都一直「加载中」，与之前记录的原因相同）；在 3 个页面打开「叠加市场事件」，两边都加载到 40 个事件。全程无页面异常、无控制台错误。
+- 结束后已停止 18085 / 18086 / 15173 / 15174，并删除临时数据和 main 的对比 worktree。未触碰 dev 进程（8085 / 5173）、8080 上的其他项目、`backend/data` 与 `target/` 下的 jar。
+
+**合并与回滚**：不改数据、没有迁移、不新增依赖。合并前运行 `backup-db.cmd`（在线备份）即可，不需要停止 dev。合并后，后端由 DevTools 热重启，前端由 Vite 热更新。回滚：revert 这几个提交，或把 main 重置到合并前的提交，不需要恢复备份。
+
+**F7 完成。** 第 8 节剩余：数据导入、行情联动、统计看板、提醒；另有图片落盘（`stock_images` 改为文件存储，需要 V12）。
