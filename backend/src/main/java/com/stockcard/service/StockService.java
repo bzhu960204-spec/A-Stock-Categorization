@@ -1,5 +1,6 @@
 package com.stockcard.service;
 
+import com.stockcard.dto.StockSummary;
 import com.stockcard.entity.Category;
 import com.stockcard.entity.EarningsReport;
 import com.stockcard.entity.Stock;
@@ -15,8 +16,11 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 import java.util.ArrayList;
+import java.util.Collection;
+import java.util.HashMap;
 import java.util.HashSet;
 import java.util.List;
+import java.util.Map;
 import java.util.Objects;
 import java.util.Optional;
 import java.util.Set;
@@ -33,12 +37,16 @@ public class StockService {
     private final StockDocumentRepository stockDocumentRepository;
     private final EarningsReportRepository earningsReportRepository;
 
-    public List<Stock> findAll() {
-        return stockRepository.findByArchivedFalse();
+    public List<StockSummary> findAll() {
+        return withCategories(stockRepository.findSummariesByArchived(false));
     }
 
-    public List<Stock> findArchived() {
-        return stockRepository.findByArchivedTrue();
+    public List<StockSummary> findArchived() {
+        return withCategories(stockRepository.findSummariesByArchived(true));
+    }
+
+    public Optional<Stock> findById(Long id) {
+        return stockRepository.findWithCategoriesById(id);
     }
 
     @Transactional
@@ -250,20 +258,20 @@ public class StockService {
         return Optional.of(stockTimelineRepository.findByStockIdOrderByCreatedAtDesc(id));
     }
 
-    public List<Stock> filter(Set<Long> categoryIds, String mode) {
+    public List<StockSummary> filter(Set<Long> categoryIds, String mode) {
         if (categoryIds.isEmpty()) {
-            return stockRepository.findByArchivedFalse();
+            return findAll();
         }
         if ("intersection".equals(mode)) {
-            return stockRepository.findByAllCategoryIds(categoryIds, categoryIds.size());
+            return summariesOf(stockRepository.findIdsByAllCategoryIds(categoryIds, categoryIds.size()));
         }
-        return stockRepository.findByAnyCategoryIds(categoryIds);
+        return summariesOf(stockRepository.findIdsByAnyCategoryIds(categoryIds));
     }
 
-    public List<Stock> search(String keyword) {
+    public List<StockSummary> search(String keyword) {
         String kw = keyword.trim().toLowerCase();
         if (kw.isEmpty()) {
-            return stockRepository.findByArchivedFalse();
+            return findAll();
         }
         String pattern = SearchPatterns.contains(kw);
         Set<Long> ids = new HashSet<>();
@@ -273,10 +281,32 @@ public class StockService {
         if (ids.isEmpty()) {
             ids = Set.of(-1L); // 避免空集合导致的 IN () 问题
         }
-        return stockRepository.searchByFieldsOrIds(pattern, ids);
+        return summariesOf(stockRepository.searchIdsByFieldsOrIds(pattern, ids));
     }
 
     // ── helpers ───────────────────────────────────────────────────────────────
+
+    private List<StockSummary> summariesOf(Collection<Long> ids) {
+        if (ids.isEmpty()) {
+            return List.of();
+        }
+        return withCategories(stockRepository.findSummariesByIdIn(ids));
+    }
+
+    /** Attaches categories to summary rows with a single query (summaries are ordered by id). */
+    private List<StockSummary> withCategories(List<StockSummary> rows) {
+        if (rows.isEmpty()) {
+            return rows;
+        }
+        List<Long> ids = rows.stream().map(StockSummary::id).toList();
+        Map<Long, List<Category>> byStock = new HashMap<>();
+        for (Object[] pair : stockRepository.findCategoryPairs(ids)) {
+            byStock.computeIfAbsent((Long) pair[0], k -> new ArrayList<>()).add((Category) pair[1]);
+        }
+        return rows.stream()
+                .map(row -> row.withCategories(byStock.getOrDefault(row.id(), List.of())))
+                .toList();
+    }
 
     private void recordTimeline(Stock stock, String actionType, String description) {
         if (stock == null || stock.getId() == null) {

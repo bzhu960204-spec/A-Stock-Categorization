@@ -1,6 +1,8 @@
 import type { CSSProperties } from 'react';
 import { PRESET_COLORS } from './constants';
-import type { Category, Stock } from './api';
+import type { Category, StockSummary } from './api';
+import styles from './features/stocks/StockList.module.css';
+import shared from './features/stocks/StocksShared.module.css';
 
 interface AddCategoryModalProps {
   open: boolean;
@@ -20,9 +22,9 @@ export function AddCategoryModal({
   if (!open) return null;
   return (
     <div className="modal-overlay" onClick={onClose}>
-      <div className="glass-modal cat-form-modal" onClick={e => e.stopPropagation()}>
+      <div className="glass-modal" onClick={e => e.stopPropagation()}>
         <h2>新建分类</h2>
-        <div className="form-group">
+        <div className={shared.formGroup}>
           <label>分类名称</label>
           <input
             type="text"
@@ -33,8 +35,8 @@ export function AddCategoryModal({
             autoFocus
           />
         </div>
-        <div className="form-group">
-          <label>说明 <span className="form-optional">（可选）</span></label>
+        <div className={shared.formGroup}>
+          <label>说明 <span className={styles.formOptional}>（可选）</span></label>
           <input
             type="text"
             placeholder="简要描述这个分类涵盖的范围..."
@@ -42,13 +44,13 @@ export function AddCategoryModal({
             onChange={e => onDescChange(e.target.value)}
           />
         </div>
-        <div className="form-group">
+        <div className={shared.formGroup}>
           <label>颜色</label>
-          <div className="color-swatch-grid">
+          <div className={styles.colorSwatchGrid}>
             {PRESET_COLORS.map(c => (
               <button
                 key={c}
-                className={`color-swatch ${color === c ? 'active' : ''}`}
+                className={`${styles.colorSwatch} ${color === c ? 'active' : ''}`}
                 style={{ '--swatch-color': c } as CSSProperties}
                 onClick={() => onColorChange(c)}
               />
@@ -83,9 +85,9 @@ export function EditCategoryModal({
   if (!editingCategory) return null;
   return (
     <div className="modal-overlay" onClick={onClose}>
-      <div className="glass-modal cat-form-modal" onClick={e => e.stopPropagation()}>
+      <div className="glass-modal" onClick={e => e.stopPropagation()}>
         <h2>编辑分类</h2>
-        <div className="form-group">
+        <div className={shared.formGroup}>
           <label>分类名称</label>
           <input
             type="text"
@@ -95,8 +97,8 @@ export function EditCategoryModal({
             autoFocus
           />
         </div>
-        <div className="form-group">
-          <label>说明 <span className="form-optional">（可选）</span></label>
+        <div className={shared.formGroup}>
+          <label>说明 <span className={styles.formOptional}>（可选）</span></label>
           <input
             type="text"
             placeholder="简要描述这个分类涵盖的范围..."
@@ -104,22 +106,22 @@ export function EditCategoryModal({
             onChange={e => onDescChange(e.target.value)}
           />
         </div>
-        <div className="form-group">
+        <div className={shared.formGroup}>
           <label>颜色</label>
-          <div className="color-swatch-grid">
+          <div className={styles.colorSwatchGrid}>
             {PRESET_COLORS.map(c => (
               <button
                 key={c}
-                className={`color-swatch ${color === c ? 'active' : ''}`}
+                className={`${styles.colorSwatch} ${color === c ? 'active' : ''}`}
                 style={{ '--swatch-color': c } as CSSProperties}
                 onClick={() => onColorChange(c)}
               />
             ))}
           </div>
         </div>
-        <div className="cat-form-footer">
+        <div className={styles.catFormFooter}>
           <button
-            className="cat-delete-btn"
+            className={styles.catDeleteBtn}
             onClick={() => onRequestDelete(editingCategory)}
           >删除分类</button>
           <div className="modal-actions" style={{ padding: 0 }}>
@@ -144,12 +146,12 @@ export function DeleteCategoryConfirmModal({
   if (!pendingDeleteCategory) return null;
   return (
     <div className="modal-overlay" onClick={onCancel}>
-      <div className="glass-modal delete-confirm-modal" onClick={e => e.stopPropagation()}>
+      <div className={`glass-modal ${shared.deleteConfirmModal}`} onClick={e => e.stopPropagation()}>
         <h2>确认删除分类</h2>
-        <div className="delete-confirm-body">
-          <p className="delete-confirm-text">即将删除分类：</p>
-          <p className="delete-confirm-target">{pendingDeleteCategory.name}</p>
-          <p className="delete-confirm-sub">已关联此分类的股票不会被删除，只是移除关联。</p>
+        <div className={shared.deleteConfirmBody}>
+          <p className={shared.deleteConfirmText}>即将删除分类：</p>
+          <p className={shared.deleteConfirmTarget}>{pendingDeleteCategory.name}</p>
+          <p className={shared.deleteConfirmSub}>已关联此分类的股票不会被删除，只是移除关联。</p>
         </div>
         <div className="modal-actions">
           <button className="cancel-btn" onClick={onCancel}>取消</button>
@@ -161,7 +163,7 @@ export function DeleteCategoryConfirmModal({
 }
 
 interface AssignCategoriesModalProps {
-  assignStock: Stock | null;
+  assignStock: StockSummary | null;
   categories: Category[];
   assignedIds: Set<number>;
   setAssignedIds: React.Dispatch<React.SetStateAction<Set<number>>>;
@@ -177,15 +179,15 @@ export function AssignCategoriesModal({
   if (!assignStock) return null;
   return (
     <div className="modal-overlay" onClick={onClose}>
-      <div className="glass-modal assign-modal" onClick={e => e.stopPropagation()}>
-        <div className="assign-modal-header">
+      <div className={`glass-modal ${styles.assignModal}`} onClick={e => e.stopPropagation()}>
+        <div className={styles.assignModalHeader}>
           <h2>设置分类</h2>
-          <span className="assign-modal-stock">{assignStock.code}&nbsp;{assignStock.name}</span>
+          <span className={styles.assignModalStock}>{assignStock.code}&nbsp;{assignStock.name}</span>
         </div>
         {categories.length > 5 && (
-          <div className="assign-search-box">
+          <div className={styles.assignSearchBox}>
             <input
-              className="assign-search-input"
+              className={styles.assignSearchInput}
               type="text"
               placeholder="搜索分类..."
               value={assignSearch}
@@ -193,7 +195,7 @@ export function AssignCategoriesModal({
             />
           </div>
         )}
-        <div className="assign-tag-cloud">
+        <div className={styles.assignTagCloud}>
           {categories
             .filter(cat =>
               !assignSearch ||
@@ -205,7 +207,7 @@ export function AssignCategoriesModal({
               return (
                 <button
                   key={cat.id}
-                  className={`assign-tag ${selected ? 'selected' : ''}`}
+                  className={`${styles.assignTag} ${selected ? 'selected' : ''}`}
                   style={{ '--cat-color': cat.color || '#6366f1' } as CSSProperties}
                   title={cat.description || ''}
                   onClick={() => {
@@ -217,16 +219,16 @@ export function AssignCategoriesModal({
                     });
                   }}
                 >
-                  <span className="assign-tag-dot" />
+                  <span className={styles.assignTagDot} />
                   <span>{cat.name}</span>
-                  {selected && <span className="assign-tag-check">✓</span>}
+                  {selected && <span className={styles.assignTagCheck}>✓</span>}
                 </button>
               );
             })}
-          {categories.length === 0 && <p className="empty-hint">请先在左侧栏添加分类</p>}
+          {categories.length === 0 && <p className={styles.emptyHint}>请先在左侧栏添加分类</p>}
         </div>
         {assignedIds.size > 0 && (
-          <div className="assign-selected-summary">已选 {assignedIds.size} 个分类</div>
+          <div className={styles.assignSelectedSummary}>已选 {assignedIds.size} 个分类</div>
         )}
         <div className="modal-actions">
           <button className="cancel-btn" onClick={onClose}>取消</button>
@@ -238,7 +240,7 @@ export function AssignCategoriesModal({
 }
 
 interface DeleteStockConfirmModalProps {
-  pendingDeleteStock: Stock | null;
+  pendingDeleteStock: StockSummary | null;
   deletingStock: boolean;
   onCancel: () => void;
   onConfirm: () => void;
@@ -250,12 +252,12 @@ export function DeleteStockConfirmModal({
   if (!pendingDeleteStock) return null;
   return (
     <div className="modal-overlay" onClick={() => !deletingStock && onCancel()}>
-      <div className="glass-modal delete-confirm-modal" onClick={e => e.stopPropagation()}>
+      <div className={`glass-modal ${shared.deleteConfirmModal}`} onClick={e => e.stopPropagation()}>
         <h2>确认删除</h2>
-        <div className="delete-confirm-body">
-          <p className="delete-confirm-text">你将删除以下股票：</p>
-          <p className="delete-confirm-target">{pendingDeleteStock.code} {pendingDeleteStock.name}</p>
-          <p className="delete-confirm-sub">此操作不可撤销，相关分类关联和后续编辑入口将被移除。</p>
+        <div className={shared.deleteConfirmBody}>
+          <p className={shared.deleteConfirmText}>你将删除以下股票：</p>
+          <p className={shared.deleteConfirmTarget}>{pendingDeleteStock.code} {pendingDeleteStock.name}</p>
+          <p className={shared.deleteConfirmSub}>此操作不可撤销，相关分类关联和后续编辑入口将被移除。</p>
         </div>
         <div className="modal-actions">
           <button className="cancel-btn" onClick={onCancel} disabled={deletingStock}>取消</button>

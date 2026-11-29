@@ -1,0 +1,766 @@
+/* ── Sticky action column ───────────────────────────────────────── */
+.table .thActions {
+  position: sticky;
+  right: 0;
+  background: var(--bg-secondary, #1a1a2e);
+  z-index: 2;
+  width: 62px;
+  min-width: 62px;
+}
+.table .tdActions {
+  position: sticky;
+  right: 0;
+  background: var(--bg-primary, var(--bg));
+  z-index: 1;
+}
+.row:hover .tdActions { background: var(--hover-bg); }
+.actionIconBtn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 24px;
+  height: 24px;
+  border: 1px solid var(--border);
+  border-radius: 4px;
+  background: transparent;
+  color: var(--text-secondary);
+  font-size: 0.9rem;
+  line-height: 1;
+  cursor: pointer;
+  transition: background 0.1s, color 0.1s, border-color 0.1s;
+  padding: 0;
+}
+.actionIconBtn:hover {
+  background: var(--accent-dim);
+  border-color: var(--accent);
+  color: var(--accent);
+}
+.actionIconBtn:global(.danger):hover {
+  background: var(--danger-dim, rgba(231,76,60,0.12));
+  border-color: var(--danger, #e74c3c);
+  color: var(--danger, #e74c3c);
+}
+/* ── Tab bar ────────────────────────────────────────────────────── */
+.tabBar {
+  display: flex;
+  border-bottom: 1px solid var(--border);
+  padding: 0 24px;
+  background: var(--bg-primary);
+  flex-shrink: 0;
+}
+/* ===================================================================
+   Valuation Module (估值比较)
+   =================================================================== */
+.tabBtn {
+  padding: 10px 22px;
+  border: none;
+  border-bottom: 2px solid transparent;
+  background: transparent;
+  color: var(--text-secondary);
+  font-size: 0.875rem;
+  font-family: inherit;
+  cursor: pointer;
+  transition: color 0.12s, border-color 0.12s;
+}
+.tabBtn:hover { color: var(--text-primary); }
+.tabBtn:global(.active) {
+  border-bottom-color: var(--accent);
+  color: var(--text-primary);
+  font-weight: 600;
+}
+/* ── Body ───────────────────────────────────────────────────────── */
+.body {
+  flex: 1;
+  overflow-y: auto;
+  padding: 24px;
+}
+/* ── Filter chips ───────────────────────────────────────────────── */
+.filterBar {
+  display: flex;
+  gap: 8px;
+  flex-wrap: wrap;
+  margin-bottom: 18px;
+}
+.filterChip {
+  padding: 4px 13px;
+  border-radius: 14px;
+  border: 1px solid var(--border);
+  background: transparent;
+  cursor: pointer;
+  font-size: 0.82rem;
+  color: var(--text-secondary);
+  font-family: inherit;
+  transition: background 0.12s, color 0.12s, border-color 0.12s;
+}
+.filterChip:hover { border-color: var(--accent); color: var(--accent); }
+.filterChip:global(.active) {
+  background: var(--accent);
+  border-color: var(--accent);
+  color: #fff;
+}
+/* ── Snapshot table ─────────────────────────────────────────────── */
+.tableWrap { overflow-x: auto; }
+.table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 0.875rem;
+  min-width: 1100px;
+}
+.table th {
+  text-align: left;
+  padding: 9px 10px;
+  border-bottom: 2px solid var(--border);
+  color: var(--text-secondary);
+  font-weight: 600;
+  white-space: nowrap;
+  font-size: 0.8rem;
+  letter-spacing: 0.03em;
+}
+.table td {
+  padding: 9px 10px;
+  border-bottom: 1px solid var(--border-bright, rgba(255,255,255,0.06));
+  vertical-align: middle;
+}
+.row:hover td { background: var(--hover-bg); }
+.num {
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+  font-family: 'JetBrains Mono', monospace;
+  font-size: 0.84rem;
+}
+.date {
+  font-family: 'JetBrains Mono', monospace;
+  font-size: 0.82rem;
+  color: var(--text-secondary);
+  white-space: nowrap;
+}
+.empty {
+  text-align: center;
+  padding: 40px 0;
+  color: var(--text-muted);
+  font-size: 0.9rem;
+}
+.rowActions {
+  display: flex;
+  gap: 6px;
+  opacity: 0;
+  transition: opacity 0.1s;
+}
+.row:hover .rowActions { opacity: 1; }
+.actionBtn {
+  height: 24px;
+  padding: 0 8px;
+  border: 1px solid var(--border);
+  border-radius: 3px;
+  background: transparent;
+  color: var(--text-secondary);
+  font-size: 0.75rem;
+  font-family: inherit;
+  cursor: pointer;
+  transition: background 0.1s, color 0.1s, border-color 0.1s;
+  white-space: nowrap;
+}
+.actionBtn:hover {
+  background: var(--accent-dim);
+  border-color: var(--accent);
+  color: var(--accent);
+}
+.actionBtn:global(.danger):hover {
+  background: var(--danger-dim, rgba(231,76,60,0.12));
+  border-color: var(--danger, #e74c3c);
+  color: var(--danger, #e74c3c);
+}
+/* ── Comparison view ────────────────────────────────────────────── */
+.compareSelector {
+  margin-bottom: 20px;
+}
+.compareLabel {
+  display: block;
+  font-size: 0.82rem;
+  color: var(--text-secondary);
+  margin-bottom: 10px;
+  font-weight: 500;
+}
+.compareChips {
+  display: flex;
+  gap: 8px;
+  flex-wrap: wrap;
+  align-items: center;
+}
+.compareEmptyHint {
+  color: var(--text-muted);
+  font-size: 0.85rem;
+}
+.clearBtn {
+  padding: 4px 12px;
+  border: 1px solid var(--border);
+  border-radius: 14px;
+  background: transparent;
+  color: var(--text-muted);
+  font-size: 0.8rem;
+  font-family: inherit;
+  cursor: pointer;
+  transition: color 0.1s;
+}
+.clearBtn:hover { color: var(--danger, #e74c3c); border-color: var(--danger, #e74c3c); }
+.cmpTable {
+  border-collapse: collapse;
+  font-size: 0.875rem;
+  min-width: 480px;
+}
+.cmpTable th,
+.cmpTable td {
+  border: 1px solid var(--border);
+  padding: 10px 18px;
+}
+.cmpMetricHeader {
+  text-align: left;
+  background: var(--bg-secondary);
+  color: var(--text-secondary);
+  font-size: 0.78rem;
+  font-weight: 600;
+  letter-spacing: 0.04em;
+  white-space: nowrap;
+}
+.cmpCompanyHeader {
+  text-align: center;
+  background: var(--bg-secondary);
+  min-width: 140px;
+}
+.cmpTicker {
+  font-weight: 700;
+  font-size: 1rem;
+  color: var(--text-primary);
+}
+.cmpName {
+  font-size: 0.78rem;
+  color: var(--text-secondary);
+  margin-top: 2px;
+}
+.cmpDate {
+  font-size: 0.72rem;
+  color: var(--text-muted);
+  margin-top: 2px;
+  font-family: 'JetBrains Mono', monospace;
+}
+.cmpMetricLabel {
+  font-weight: 600;
+  color: var(--text-secondary);
+  background: var(--bg-secondary);
+  white-space: nowrap;
+  font-size: 0.85rem;
+}
+.cmpCell {
+  text-align: center;
+  font-variant-numeric: tabular-nums;
+  font-family: 'JetBrains Mono', monospace;
+  font-size: 0.9rem;
+}
+.cmpCell.best {
+  background: rgba(34, 197, 94, 0.12);
+  color: #166534;
+  font-weight: 700;
+}
+[data-theme="light"] .cmpCell.best { color: #14532d; }
+/* ── Form modal ─────────────────────────────────────────────────── */
+.formOverlay {
+  position: fixed;
+  inset: 0;
+  background: rgba(0, 0, 0, 0.55);
+  z-index: 300;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+.formModal {
+  background: var(--bg-primary);
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  padding: 28px 32px;
+  width: 560px;
+  max-width: 95vw;
+  max-height: 90vh;
+  overflow-y: auto;
+}
+.formTitle {
+  font-size: 1.05rem;
+  font-weight: 700;
+  margin-bottom: 20px;
+  color: var(--text-primary);
+}
+.formGrid {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 14px;
+}
+.formGroup {
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+}
+.formGroup:global(.full) { grid-column: 1 / -1; }
+.formLabel {
+  font-size: 0.78rem;
+  color: var(--text-secondary);
+  font-weight: 600;
+  letter-spacing: 0.03em;
+}
+.formInput {
+  padding: 7px 10px;
+  border-radius: 5px;
+  border: 1px solid var(--border);
+  background: var(--bg-secondary);
+  font-size: 0.9rem;
+  color: var(--text-primary);
+  font-family: inherit;
+  transition: border-color 0.12s;
+}
+.formInput:focus {
+  outline: none;
+  border-color: var(--accent);
+}
+textarea.formInput { resize: vertical; line-height: 1.5; }
+.formActions {
+  display: flex;
+  justify-content: flex-end;
+  gap: 10px;
+  margin-top: 22px;
+  padding-top: 16px;
+  border-top: 1px solid var(--border);
+}
+/* ── Import button & modal extras ─────────────────────────────── */
+.importBtn {
+  height: 30px;
+  padding: 0 14px;
+  border: 1px solid var(--border);
+  border-radius: 4px;
+  background: transparent;
+  color: var(--text-secondary);
+  font-size: 0.82rem;
+  font-family: inherit;
+  cursor: pointer;
+  transition: color 0.12s, border-color 0.12s;
+}
+.importBtn:hover {
+  color: var(--accent);
+  border-color: var(--accent);
+}
+.importModal { width: 620px; }
+.importHint {
+  font-size: 0.82rem;
+  color: var(--text-secondary);
+  margin: 0 0 10px;
+  line-height: 1.55;
+}
+.importHint code {
+  font-family: 'JetBrains Mono', monospace;
+  background: var(--panel-bg-2);
+  padding: 1px 4px;
+  border-radius: 3px;
+  color: var(--accent);
+}
+.importExample {
+  font-family: 'JetBrains Mono', monospace;
+  font-size: 0.76rem;
+  background: var(--panel-bg-2);
+  border: 1px solid var(--border);
+  border-radius: 5px;
+  padding: 10px 14px;
+  margin: 0 0 12px;
+  color: var(--text-secondary);
+  overflow-x: auto;
+  white-space: pre;
+  line-height: 1.5;
+}
+.importTextarea {
+  width: 100%;
+  min-height: 140px;
+  resize: vertical;
+  font-family: 'JetBrains Mono', monospace;
+  font-size: 0.82rem;
+  display: block;
+}
+.importError {
+  margin-top: 8px;
+  font-size: 0.82rem;
+  color: var(--danger, #e74c3c);
+}
+/* ── Search bar (list tab) ───────────────────────────────────────── */
+.searchBar {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-bottom: 16px;
+  background: var(--panel-bg);
+  border: 1px solid var(--border);
+  border-radius: 6px;
+  padding: 0 12px;
+  height: 36px;
+}
+.searchIcon {
+  color: var(--text-muted);
+  font-size: 1rem;
+  flex-shrink: 0;
+  line-height: 1;
+}
+.searchInput {
+  flex: 1;
+  border: none;
+  background: transparent;
+  font-size: 0.875rem;
+  color: var(--text-primary);
+  font-family: inherit;
+  outline: none;
+}
+.searchInput::placeholder { color: var(--text-muted); }
+.searchClear {
+  border: none;
+  background: transparent;
+  color: var(--text-muted);
+  cursor: pointer;
+  font-size: 0.78rem;
+  padding: 2px 4px;
+  border-radius: 3px;
+  line-height: 1;
+  flex-shrink: 0;
+}
+.searchClear:hover { color: var(--text-primary); }
+.searchCount {
+  font-size: 0.75rem;
+  color: var(--text-muted);
+  font-family: 'JetBrains Mono', monospace;
+  white-space: nowrap;
+  flex-shrink: 0;
+}
+/* ── Compare tab search ─────────────────────────────────────────── */
+.compareTop {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  margin-bottom: 10px;
+}
+.compareSearchWrap {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  background: var(--panel-bg);
+  border: 1px solid var(--border);
+  border-radius: 6px;
+  padding: 0 10px;
+  height: 30px;
+  width: 260px;
+  margin-bottom: 10px;
+}
+.compareSearchInput {
+  font-size: 0.82rem;
+}
+/* ── Quarterly margin tooltip (fixed position) ───────────────────── */
+.niAvg {
+  cursor: help;
+  border-bottom: 1px dashed var(--text-muted);
+  display: inline-block;
+}
+.niTipFixed {
+  position: fixed;
+  background: var(--panel-bg);
+  border: 1px solid var(--border-mid);
+  border-radius: 6px;
+  padding: 8px 14px;
+  white-space: nowrap;
+  z-index: 9999;
+  text-align: left;
+  color: var(--text-secondary);
+  box-shadow: 0 6px 20px rgba(0,0,0,0.35);
+  font-family: 'JetBrains Mono', monospace;
+  font-size: 0.78rem;
+  line-height: 1;
+  min-width: 170px;
+  pointer-events: none;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+.niTipFixed span {
+  display: block;
+  padding: 3px 0;
+  border-bottom: 1px solid var(--border);
+}
+.niTipFixed span:last-child { border-bottom: none; }
+/* ── Form section label ─────────────────────────────────────────── */
+.formSectionLabel {
+  font-size: 0.75rem;
+  color: var(--text-muted);
+  font-weight: 600;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  padding-top: 6px;
+  border-top: 1px solid var(--border);
+  margin-top: 2px;
+}
+/* ── Row clickable ──────────────────────────────────────────────── */
+.rowClickable { cursor: pointer; }
+.rowClickable:hover td { background: var(--hover-bg); }
+/* ── Detail modal ───────────────────────────────────────────────── */
+.detailModal {
+  background: var(--panel-bg);
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  padding: 28px 32px;
+  width: 600px;
+  max-width: 95vw;
+  max-height: 90vh;
+  overflow-y: auto;
+}
+.detailHeader {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 16px;
+  margin-bottom: 22px;
+  padding-bottom: 16px;
+  border-bottom: 1px solid var(--border);
+}
+.detailId { display: flex; flex-direction: column; gap: 4px; }
+.detailTicker {
+  font-size: 1.5rem;
+  font-weight: 800;
+  color: var(--text-primary);
+  letter-spacing: 0.04em;
+  font-family: 'JetBrains Mono', monospace;
+}
+.detailCompany {
+  font-size: 0.9rem;
+  color: var(--text-secondary);
+}
+.detailDate {
+  font-size: 0.8rem;
+  font-family: 'JetBrains Mono', monospace;
+  color: var(--text-muted);
+  white-space: nowrap;
+  margin-top: 6px;
+}
+/* Metrics grid */
+.detailMetrics {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 12px;
+  margin-bottom: 20px;
+}
+.detailMetric {
+  background: var(--panel-bg-2);
+  border: 1px solid var(--border);
+  border-radius: 6px;
+  padding: 10px 14px;
+}
+.detailMetricLabel {
+  font-size: 0.72rem;
+  color: var(--text-muted);
+  font-weight: 600;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  margin-bottom: 6px;
+}
+.detailMetricValue {
+  font-size: 1.1rem;
+  font-weight: 700;
+  font-family: 'JetBrains Mono', monospace;
+  color: var(--text-primary);
+}
+/* Sections */
+.detailSection { margin-bottom: 18px; }
+.detailSectionTitle {
+  font-size: 0.72rem;
+  font-weight: 700;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--text-muted);
+  margin-bottom: 10px;
+}
+/* Quarterly grid */
+.detailQuarters {
+  display: grid;
+  grid-template-columns: repeat(5, 1fr);
+  gap: 10px;
+}
+.detailQuarter {
+  background: var(--panel-bg-2);
+  border: 1px solid var(--border);
+  border-radius: 6px;
+  padding: 8px 12px;
+  text-align: center;
+}
+.detailQuarterAvg {
+  border-color: var(--accent);
+  background: var(--accent-dim);
+}
+.detailQuarterLabel {
+  font-size: 0.68rem;
+  color: var(--text-muted);
+  font-weight: 600;
+  letter-spacing: 0.04em;
+  margin-bottom: 5px;
+}
+.detailQuarterValue {
+  font-size: 1rem;
+  font-weight: 700;
+  font-family: 'JetBrains Mono', monospace;
+  color: var(--text-primary);
+}
+.detailQuarterAvg .detailQuarterValue { color: var(--accent); }
+/* Notes */
+.detailNotes {
+  font-size: 0.875rem;
+  color: var(--text-secondary);
+  line-height: 1.65;
+  white-space: pre-wrap;
+  background: var(--panel-bg-2);
+  border: 1px solid var(--border);
+  border-radius: 6px;
+  padding: 10px 14px;
+}
+/* ── Import mode toggle ─────────────────────────────────────────── */
+.importModeBar {
+  display: flex;
+  gap: 0;
+  margin-bottom: 14px;
+  border: 1px solid var(--border);
+  border-radius: 6px;
+  overflow: hidden;
+  width: fit-content;
+}
+.importModeBtn {
+  padding: 6px 20px;
+  border: none;
+  background: transparent;
+  color: var(--text-secondary);
+  font-size: 0.82rem;
+  font-family: inherit;
+  cursor: pointer;
+  transition: background 0.12s, color 0.12s;
+  font-weight: 500;
+}
+.importModeBtn + .importModeBtn {
+  border-left: 1px solid var(--border);
+}
+.importModeBtn:global(.active) {
+  background: var(--accent);
+  color: #fff;
+  font-weight: 600;
+}
+.importModeBtn:not(:global(.active)):hover {
+  background: var(--hover-bg);
+  color: var(--text-primary);
+}
+/* ── Sortable column headers ────────────────────────────────────── */
+.thSort {
+  cursor: pointer;
+  user-select: none;
+  white-space: nowrap;
+}
+.thSort:hover {
+  background: var(--hover-bg);
+}
+.sortIcon {
+  display: inline-block;
+  margin-left: 4px;
+  font-size: 0.75rem;
+  opacity: 0.35;
+  vertical-align: middle;
+}
+.sortIcon:global(.active) {
+  opacity: 1;
+  color: var(--accent);
+}
+/* ── Filter bar ─────────────────────────────────────────────────── */
+.filterAddBtn {
+  margin-left: 8px;
+  padding: 3px 10px;
+  border: 1px solid var(--border);
+  border-radius: 4px;
+  background: transparent;
+  color: var(--accent);
+  font-size: 0.78rem;
+  font-family: inherit;
+  cursor: pointer;
+  flex-shrink: 0;
+}
+.filterAddBtn:hover { background: var(--hover-bg); }
+.filterBar {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  padding: 8px 16px 10px;
+  border-bottom: 1px solid var(--border);
+  background: var(--panel-bg-2);
+}
+.filterRow {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  flex-wrap: wrap;
+}
+.filterWhere {
+  font-size: 0.76rem;
+  color: var(--text-muted);
+  min-width: 28px;
+}
+.filterLogicBtn {
+  min-width: 36px;
+  padding: 2px 6px;
+  border: 1px solid var(--accent);
+  border-radius: 4px;
+  background: var(--accent-dim);
+  color: var(--accent);
+  font-size: 0.74rem;
+  font-weight: 700;
+  cursor: pointer;
+  font-family: inherit;
+}
+.filterSelect {
+  padding: 3px 6px;
+  border: 1px solid var(--border);
+  border-radius: 4px;
+  background: var(--input-bg);
+  color: var(--text-primary);
+  font-size: 0.8rem;
+  font-family: inherit;
+  cursor: pointer;
+}
+.filterOp {
+  width: 52px;
+  text-align: center;
+}
+.filterInput {
+  width: 80px;
+  padding: 3px 6px;
+  border: 1px solid var(--border);
+  border-radius: 4px;
+  background: var(--input-bg);
+  color: var(--text-primary);
+  font-size: 0.8rem;
+  font-family: inherit;
+}
+.filterInput:focus { outline: none; border-color: var(--accent); }
+.filterRemove {
+  padding: 2px 6px;
+  border: none;
+  background: transparent;
+  color: var(--text-muted);
+  font-size: 0.8rem;
+  cursor: pointer;
+  border-radius: 3px;
+}
+.filterRemove:hover { color: #e05; background: var(--hover-bg); }
+.filterClear {
+  align-self: flex-start;
+  margin-top: 2px;
+  padding: 3px 10px;
+  border: 1px solid var(--border);
+  border-radius: 4px;
+  background: transparent;
+  color: var(--text-muted);
+  font-size: 0.76rem;
+  font-family: inherit;
+  cursor: pointer;
+}
+.filterClear:hover { color: var(--text-primary); background: var(--hover-bg); }

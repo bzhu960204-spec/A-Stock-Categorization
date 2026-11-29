@@ -7,6 +7,8 @@ import {
   lookupGlobalStock, lookupGlobalStockSuggest, getErrorMessage,
   type Category, type LookupSuggestion,
 } from './api';
+import styles from './features/stocks/StockList.module.css';
+import shared from './features/stocks/StocksShared.module.css';
 
 type Market = 'CN' | 'US' | 'JP' | 'KR' | 'TW' | 'HK' | 'OTHER';
 
@@ -156,13 +158,13 @@ export function AddStockModal({ open, categories, initialCategoryIds, onClose, o
       <div className="modal-overlay" onClick={onClose}>
         <div className="glass-modal" onClick={e => e.stopPropagation()}>
           <h2>添加股票</h2>
-          <div className="form-group">
+          <div className={shared.formGroup}>
             <label>市场</label>
-            <div className="market-select-group">
+            <div className={styles.marketSelectGroup}>
               {markets.map(m => (
                 <button
                   key={m.key}
-                  className={`market-select-btn ${newStockMarket === m.key ? 'active' : ''}`}
+                  className={`${styles.marketSelectBtn} ${newStockMarket === m.key ? 'active' : ''}`}
                   onClick={() => {
                     setNewStockMarket(m.key);
                     setNewStockCode('');
@@ -174,7 +176,7 @@ export function AddStockModal({ open, categories, initialCategoryIds, onClose, o
             </div>
           </div>
           {newStockMarket === 'OTHER' && (
-            <div className="form-group">
+            <div className={shared.formGroup}>
               <label>市场代码（自填）</label>
               <input
                 type="text"
@@ -185,10 +187,10 @@ export function AddStockModal({ open, categories, initialCategoryIds, onClose, o
               />
             </div>
           )}
-          <div className="form-group">
+          <div className={shared.formGroup}>
             <label>股票代码</label>
-            <div className="input-stack">
-              <div className="input-with-btn">
+            <div className={styles.inputStack}>
+              <div className={styles.inputWithBtn}>
                 <input
                   type="text"
                   placeholder={CODE_PLACEHOLDER[newStockMarket]}
@@ -205,34 +207,34 @@ export function AddStockModal({ open, categories, initialCategoryIds, onClose, o
                 />
                 {newStockMarket !== 'OTHER' && (
                   <button
-                    className="lookup-btn"
+                    className={styles.lookupBtn}
                     onClick={() => handleLookup(newStockCode, 'code')}
                     disabled={lookingUp}
                   >{lookingUp ? '...' : '查询'}</button>
                 )}
               </div>
               {activeSuggestField === 'code' && codeSuggestions.length > 0 && (
-                <div className="suggestion-list">
+                <div className={styles.suggestionList}>
                   {codeSuggestions.map(item => (
                     <button
                       key={`${item.code}-${item.name}`}
-                      className="suggestion-item"
+                      className={styles.suggestionItem}
                       onMouseDown={e => e.preventDefault()}
                       onClick={() => handleChooseSuggestion(item)}
                     >
-                      <span className="suggestion-code">{item.code}</span>
-                      <span className="suggestion-name">{item.name}</span>
-                      {item.exchange && <span className="suggestion-exchange">{item.exchange}</span>}
+                      <span className={styles.suggestionCode}>{item.code}</span>
+                      <span className={styles.suggestionName}>{item.name}</span>
+                      {item.exchange && <span className={styles.suggestionExchange}>{item.exchange}</span>}
                     </button>
                   ))}
                 </div>
               )}
             </div>
           </div>
-          <div className="form-group">
+          <div className={shared.formGroup}>
             <label>公司名称</label>
-            <div className="input-stack">
-              <div className="input-with-btn">
+            <div className={styles.inputStack}>
+              <div className={styles.inputWithBtn}>
                 <input
                   type="text"
                   placeholder={NAME_PLACEHOLDER[newStockMarket]}
@@ -249,31 +251,31 @@ export function AddStockModal({ open, categories, initialCategoryIds, onClose, o
                 />
                 {newStockMarket !== 'OTHER' && (
                   <button
-                    className="lookup-btn"
+                    className={styles.lookupBtn}
                     onClick={() => handleLookup(newStockName, 'name')}
                     disabled={lookingUp}
                   >{lookingUp ? '...' : '查询'}</button>
                 )}
               </div>
               {activeSuggestField === 'name' && nameSuggestions.length > 0 && (
-                <div className="suggestion-list">
+                <div className={styles.suggestionList}>
                   {nameSuggestions.map(item => (
                     <button
                       key={`${item.code}-${item.name}`}
-                      className="suggestion-item"
+                      className={styles.suggestionItem}
                       onMouseDown={e => e.preventDefault()}
                       onClick={() => handleChooseSuggestion(item)}
                     >
-                      <span className="suggestion-code">{item.code}</span>
-                      <span className="suggestion-name">{item.name}</span>
-                      {item.exchange && <span className="suggestion-exchange">{item.exchange}</span>}
+                      <span className={styles.suggestionCode}>{item.code}</span>
+                      <span className={styles.suggestionName}>{item.name}</span>
+                      {item.exchange && <span className={styles.suggestionExchange}>{item.exchange}</span>}
                     </button>
                   ))}
                 </div>
               )}
             </div>
           </div>
-          <div className="form-group">
+          <div className={shared.formGroup}>
             <label>备注</label>
             <textarea
               placeholder="公司基本情况..."
@@ -283,24 +285,24 @@ export function AddStockModal({ open, categories, initialCategoryIds, onClose, o
             />
           </div>
           {categories.length > 0 && (
-            <div className="form-group">
+            <div className={shared.formGroup}>
               <label>分类</label>
               <button
                 type="button"
-                className="new-stock-cat-trigger"
+                className={styles.newStockCatTrigger}
                 onClick={() => { setShowNewStockCatPicker(true); setNewStockCatSearch(''); }}
               >
                 {newStockCategoryIds.size === 0
                   ? '点击选择分类…'
                   : (
-                    <span className="new-stock-cat-preview">
+                    <span className={styles.newStockCatPreview}>
                       {Array.from(newStockCategoryIds).map(id => {
                         const cat = categories.find(c => c.id === id);
                         return cat ? (
-                          <span key={id} className="new-stock-cat-badge" style={{ background: cat.color || 'var(--accent)', color: '#fff' }}>{cat.name}</span>
+                          <span key={id} className={styles.newStockCatBadge} style={{ background: cat.color || 'var(--accent)', color: '#fff' }}>{cat.name}</span>
                         ) : null;
                       })}
-                      <span className="new-stock-cat-edit">编辑</span>
+                      <span className={styles.newStockCatEdit}>编辑</span>
                     </span>
                   )
                 }

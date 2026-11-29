@@ -1,4 +1,6 @@
 import type { Dispatch, SetStateAction } from 'react';
+import styles from './features/stocks/Profile.module.css';
+import shared from './features/stocks/StocksShared.module.css';
 
 export interface BasicInfoDraft {
   name: string;
@@ -26,9 +28,9 @@ export function BasicInfoModal({
   const isStandard = STANDARD_MARKETS.includes(draft.market);
   return (
     <div className="modal-overlay" onClick={onOverlayClose}>
-      <div className="glass-modal basic-info-modal" onClick={e => e.stopPropagation()}>
+      <div className={`glass-modal ${styles.basicInfoModal}`} onClick={e => e.stopPropagation()}>
         <h2>基本信息</h2>
-        <div className="form-group" style={{ marginTop: 16 }}>
+        <div className={shared.formGroup} style={{ marginTop: 16 }}>
           <label>公司名称</label>
           <input
             type="text"
@@ -38,7 +40,7 @@ export function BasicInfoModal({
             autoFocus
           />
         </div>
-        <div className="form-group">
+        <div className={shared.formGroup}>
           <label>股票代码</label>
           <input
             type="text"
@@ -47,10 +49,10 @@ export function BasicInfoModal({
             placeholder="股票代码"
           />
         </div>
-        <div className="form-group">
+        <div className={shared.formGroup}>
           <label>市场</label>
           <select
-            className="basic-info-select"
+            className={styles.basicInfoSelect}
             value={isStandard ? draft.market : 'OTHER'}
             onChange={e => {
               const val = e.target.value;
@@ -76,8 +78,8 @@ export function BasicInfoModal({
             />
           )}
         </div>
-        <div className="form-group">
-          <label>推荐人 <span className="basic-info-optional">可选</span></label>
+        <div className={shared.formGroup}>
+          <label>推荐人 <span className={styles.basicInfoOptional}>可选</span></label>
           <input
             type="text"
             value={draft.recommender}

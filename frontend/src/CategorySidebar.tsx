@@ -1,4 +1,5 @@
 import { useState, type ReactNode } from 'react';
+import styles from './features/stocks/StockList.module.css';
 
 interface CategoryLike {
   id: number;
@@ -77,9 +78,9 @@ export default function CategorySidebar<T extends CategoryLike>({
     : categories;
 
   return (
-    <aside className="glass-sidebar idea-sidebar">
-      <div className="sidebar-section">
-        <div className="section-header">
+    <aside className={`${styles.glassSidebar} idea-sidebar`}>
+      <div className={styles.sidebarSection}>
+        <div className={styles.sectionHeader}>
           <h3>{title}</h3>
           {canAdd && (
             <button className="small-btn" title="新增分类" onClick={() => setShowAdd(true)}>+</button>
@@ -87,9 +88,9 @@ export default function CategorySidebar<T extends CategoryLike>({
         </div>
 
         {showAdd && (
-          <div className="inline-add-row">
+          <div className={styles.inlineAddRow}>
             <input
-              className="inline-input"
+              className={styles.inlineInput}
               placeholder="分类名称"
               value={newName}
               onChange={e => setNewName(e.target.value)}
@@ -107,36 +108,36 @@ export default function CategorySidebar<T extends CategoryLike>({
         {searchable && (
           <div style={{ position: 'relative', marginBottom: '6px' }}>
             <input
-              className="cat-filter-search-input"
+              className={styles.catFilterSearchInput}
               placeholder={searchPlaceholder}
               value={search}
               onChange={e => setSearch(e.target.value)}
             />
             {search && (
-              <button className="cat-filter-search-clear" onClick={() => setSearch('')}>✕</button>
+              <button className={styles.catFilterSearchClear} onClick={() => setSearch('')}>✕</button>
             )}
           </div>
         )}
 
-        <div className="category-list">
+        <div className={styles.categoryList}>
           {showAll && (
-            <div className="category-chip-row">
+            <div className={styles.categoryChipRow}>
               <button
-                className={`category-chip ${filter === null ? 'selected' : ''}`}
+                className={`${styles.categoryChip} ${filter === null ? 'selected' : ''}`}
                 style={{ '--chip-color': 'var(--accent)', ...(fullWidthAll ? { width: '100%' } : {}) } as React.CSSProperties}
                 onClick={() => onSelect(null)}
               >
-                <span className="chip-name">全部</span>
+                <span className={styles.chipName}>全部</span>
               </button>
             </div>
           )}
 
           {shownCategories.map(cat => (
-            <div key={cat.id} className="category-chip-row">
+            <div key={cat.id} className={styles.categoryChipRow}>
               {editing?.id === cat.id ? (
-                <div className="inline-add-row" style={{ flex: 1 }}>
+                <div className={styles.inlineAddRow} style={{ flex: 1 }}>
                   <input
-                    className="inline-input"
+                    className={styles.inlineInput}
                     value={editName}
                     onChange={e => setEditName(e.target.value)}
                     onKeyDown={e => {
@@ -151,7 +152,7 @@ export default function CategorySidebar<T extends CategoryLike>({
               ) : (
                 <>
                   <button
-                    className={`category-chip ${filter === cat.id ? 'selected' : ''}${dragOverId === cat.id ? ' drag-over' : ''}`}
+                    className={`${styles.categoryChip} ${filter === cat.id ? 'selected' : ''}${dragOverId === cat.id ? ' drag-over' : ''}`}
                     style={{ '--chip-color': 'var(--accent)' } as React.CSSProperties}
                     onClick={() => onSelect(cat.id)}
                     onDragOver={onDropItem ? e => {
@@ -162,7 +163,7 @@ export default function CategorySidebar<T extends CategoryLike>({
                     onDragLeave={onDropItem ? () => { if (dragOverId === cat.id) setDragOverId(null); } : undefined}
                     onDrop={onDropItem ? e => { e.preventDefault(); setDragOverId(null); onDropItem(cat); } : undefined}
                   >
-                    <span className="chip-name">{cat.name}</span>
+                    <span className={styles.chipName}>{cat.name}</span>
                   </button>
                   {canEdit && (
                     <button className="chip-edit-btn" title="编辑"

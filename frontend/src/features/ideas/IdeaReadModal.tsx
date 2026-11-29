@@ -3,6 +3,8 @@ import DocReadModal from '../../DocReadModal';
 import { printDocument } from '../../printExport';
 import { getIdeaAttachmentDownloadUrl, type Idea, type IdeaAttachment, type IdeaComment } from '../../api';
 import { formatFileSize } from './formatFileSize';
+import styles from './Ideas.module.css';
+import docList from '../docs/DocList.module.css';
 
 interface IdeaReadModalProps {
   idea: Idea;
@@ -68,22 +70,22 @@ export function IdeaReadModal({
   const bodyExtra = (
     <>
       {attachments.length > 0 && (
-        <div className="idea-attachments-section">
-          <div className="idea-attachments-header">
-            <span className="idea-attachments-title">📎 附件 ({attachments.length})</span>
+        <div className={styles.attachmentsSection}>
+          <div className={styles.attachmentsHeader}>
+            <span className={styles.attachmentsTitle}>📎 附件 ({attachments.length})</span>
           </div>
-          <div className="idea-attachments-list">
+          <div className={styles.attachmentsList}>
             {attachments.map(att => (
-              <div key={att.id} className="idea-attachment-item">
+              <div key={att.id} className={styles.attachmentItem}>
                 <a
                   href={getIdeaAttachmentDownloadUrl(att.ideaId, att.id)}
-                  className="idea-attachment-link"
+                  className={styles.attachmentLink}
                   download={att.fileName}
                   title={`下载 ${att.fileName}`}
                 >
-                  <span className="idea-attachment-icon">📄</span>
-                  <span className="idea-attachment-name">{att.fileName}</span>
-                  <span className="idea-attachment-size">{formatFileSize(att.fileSize)}</span>
+                  <span className={styles.attachmentIcon}>📄</span>
+                  <span className={styles.attachmentName}>{att.fileName}</span>
+                  <span className={styles.attachmentSize}>{formatFileSize(att.fileSize)}</span>
                 </a>
               </div>
             ))}
@@ -91,48 +93,48 @@ export function IdeaReadModal({
         </div>
       )}
 
-      <div className="idea-comments-section">
-        <div className="idea-comments-header">
-          <span className="idea-comments-title">💬 评论{comments.length > 0 ? ` (${comments.length})` : ''}</span>
+      <div className={styles.commentsSection}>
+        <div className={styles.commentsHeader}>
+          <span className={styles.commentsTitle}>💬 评论{comments.length > 0 ? ` (${comments.length})` : ''}</span>
         </div>
 
         {comments.length > 0 && (
-          <div className="idea-comments-list">
+          <div className={styles.commentsList}>
             {comments.map(comment => (
-              <div key={comment.id} className="idea-comment-item">
+              <div key={comment.id} className={styles.commentItem}>
                 {editingId === comment.id ? (
-                  <div className="idea-comment-edit-wrap">
+                  <div className={styles.commentEditWrap}>
                     <textarea
-                      className="idea-comment-edit-textarea"
+                      className={styles.commentEditTextarea}
                       value={editingContent}
                       onChange={e => setEditingContent(e.target.value)}
                       autoFocus
                     />
-                    <div className="idea-comment-edit-actions">
+                    <div className={styles.commentEditActions}>
                       <button className="small-btn" onClick={() => submitEdit(comment.id)}>保存</button>
                       <button className="small-btn" onClick={() => { setEditingId(null); setEditingContent(''); }}>取消</button>
                     </div>
                   </div>
                 ) : (
                   <>
-                    <div className="idea-comment-content">{comment.content}</div>
-                    <div className="idea-comment-meta">
-                      <span className="idea-comment-time">
+                    <div className={styles.commentContent}>{comment.content}</div>
+                    <div className={styles.commentMeta}>
+                      <span className={styles.commentTime}>
                         {new Date(comment.createdAt).toLocaleString('zh-CN')}
                         {comment.updatedAt !== comment.createdAt && ' (已编辑)'}
                       </span>
                       {!readOnly && (onUpdateComment || onDeleteComment) && (
-                        <div className="idea-comment-actions">
+                        <div className={styles.commentActions}>
                           {onUpdateComment && (
                             <button
-                              className="idea-comment-action-btn"
+                              className={styles.commentActionBtn}
                               title="编辑"
                               onClick={() => { setEditingId(comment.id); setEditingContent(comment.content); }}
                             >✎</button>
                           )}
                           {onDeleteComment && (
                             <button
-                              className="idea-comment-action-btn danger"
+                              className={`${styles.commentActionBtn} danger`}
                               title="删除"
                               onClick={() => onDeleteComment(comment.id)}
                             >✕</button>
@@ -148,9 +150,9 @@ export function IdeaReadModal({
         )}
 
         {canComment && (
-          <div className="idea-comment-input-wrap">
+          <div className={styles.commentInputWrap}>
             <textarea
-              className="idea-comment-textarea"
+              className={styles.commentTextarea}
               placeholder="写下你的评论…"
               value={newComment}
               onChange={e => setNewComment(e.target.value)}
@@ -160,7 +162,7 @@ export function IdeaReadModal({
               rows={2}
             />
             <button
-              className="idea-comment-submit-btn"
+              className={styles.commentSubmitBtn}
               onClick={submitComment}
               disabled={submitting || !newComment.trim()}
             >
@@ -175,13 +177,13 @@ export function IdeaReadModal({
   return (
     <DocReadModal
       title={idea.title}
-      categoryTag={idea.categoryName ? <span className="rp-global-sector-tag">{idea.categoryName}</span> : undefined}
+      categoryTag={idea.categoryName ? <span className={docList.globalSectorTag}>{idea.categoryName}</span> : undefined}
       rating={idea.rating}
       onRate={onRate}
       metaTags={<>
-        {idea.subCategory && <span className="research-meta-tag">{idea.subCategory}</span>}
+        {idea.subCategory && <span className={docList.researchMetaTag}>{idea.subCategory}</span>}
         {idea.createdAt && (
-          <span className="research-meta-date">{new Date(idea.createdAt).toLocaleDateString('zh-CN')}</span>
+          <span className={docList.researchMetaDate}>{new Date(idea.createdAt).toLocaleDateString('zh-CN')}</span>
         )}
       </>}
       content={idea.content || ''}

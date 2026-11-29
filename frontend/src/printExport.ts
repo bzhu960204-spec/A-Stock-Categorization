@@ -1,8 +1,8 @@
 import { autoFenceBoxArt, renderMarkdownSafe } from './shared/markdown';
-import type { Stock, IndustryChain } from './api';
+import type { StockSummary, IndustryChain } from './api';
 
 /** Build the standalone printable HTML document for a stock's industry chains. */
-export function buildChainsPrintHtml(stock: Stock, chains: IndustryChain[]): string {
+export function buildChainsPrintHtml(stock: StockSummary, chains: IndustryChain[]): string {
   const stockLabel = `${stock.name}（${stock.code}）`;
   const chainHtmlBlocks = chains.map(chain => {
     const html = renderMarkdownSafe(autoFenceBoxArt(chain.content));

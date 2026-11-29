@@ -3,6 +3,7 @@ package com.stockcard.controller;
 import com.stockcard.dto.EarningsReportRequest;
 import com.stockcard.dto.StockDocumentRequest;
 import com.stockcard.dto.StockRequest;
+import com.stockcard.dto.StockSummary;
 import com.stockcard.entity.EarningsReport;
 import com.stockcard.entity.StockDocument;
 import com.stockcard.entity.Stock;
@@ -24,9 +25,17 @@ public class StockController {
 
     private final StockService stockService;
 
+    /** Summaries only (no long profile fields); open a stock via {@code GET /api/stocks/{id}}. */
     @GetMapping
-    public List<Stock> getAllStocks() {
+    public List<StockSummary> getAllStocks() {
         return stockService.findAll();
+    }
+
+    @GetMapping("/{id}")
+    public ResponseEntity<Stock> getStock(@PathVariable Long id) {
+        return stockService.findById(id)
+                .map(ResponseEntity::ok)
+                .orElseGet(() -> ResponseEntity.notFound().build());
     }
 
     @PostMapping
@@ -51,7 +60,7 @@ public class StockController {
     // ── Archive ───────────────────────────────────────────────────────────────
 
     @GetMapping("/archived")
-    public List<Stock> getArchivedStocks() {
+    public List<StockSummary> getArchivedStocks() {
         return stockService.findArchived();
     }
 
@@ -167,7 +176,7 @@ public class StockController {
 
     // 筛选：按分类过滤 (mode: union/intersection)
     @GetMapping("/filter")
-    public List<Stock> filterByCategories(
+    public List<StockSummary> filterByCategories(
             @RequestParam Set<Long> categoryIds,
             @RequestParam(defaultValue = "union") String mode) {
         return stockService.filter(categoryIds, mode);
@@ -175,7 +184,7 @@ public class StockController {
 
     // 搜索股票（代码、名称及所有档案字段 + 文档内容 + 日志描述，数据库查询）
     @GetMapping("/search")
-    public List<Stock> searchStocks(@RequestParam String keyword) {
+    public List<StockSummary> searchStocks(@RequestParam String keyword) {
         return stockService.search(keyword);
     }
 }

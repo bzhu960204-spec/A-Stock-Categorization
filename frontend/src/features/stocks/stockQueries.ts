@@ -1,6 +1,6 @@
 import {
   filterStocks, getArchivedStocks, getStocks, searchStocks,
-  type Stock,
+  type StockSummary,
 } from '../../api';
 
 export type CategoryFilterMode = 'union' | 'intersection';
@@ -17,6 +17,15 @@ export interface StockListParams {
 export const STOCKS_KEY = ['stocks'] as const;
 export const CATEGORIES_KEY = ['categories'] as const;
 
+/** Full record of one stock (profile fields included). Separate root so list cache patches never touch it. */
+export const stockDetailKey = (id: number) => ['stock-detail', id] as const;
+
+/** Drops the long profile fields of a full record so list caches only hold summaries. */
+export function toStockSummary(stock: StockSummary): StockSummary {
+  const { id, code, name, notes, market, researchValue, recommender, archived, archivedAt, categories } = stock;
+  return { id, code, name, notes, market, researchValue, recommender, archived, archivedAt, categories };
+}
+
 /**
  * Query key for one stock-list request. Only the inputs the backend call
  * actually depends on are included, so e.g. typing in the archive view
@@ -32,7 +41,7 @@ export function stockListKey({ archived, keyword, categoryIds, mode }: StockList
 }
 
 /** The search endpoint ignores categories, so they are applied on the client. */
-export function filterByCategories(stocks: Stock[], categoryIds: ReadonlySet<number>, mode: CategoryFilterMode): Stock[] {
+export function filterByCategories(stocks: StockSummary[], categoryIds: ReadonlySet<number>, mode: CategoryFilterMode): StockSummary[] {
   if (categoryIds.size === 0) return stocks;
   const wanted = [...categoryIds];
   return stocks.filter(stock => {
@@ -41,7 +50,7 @@ export function filterByCategories(stocks: Stock[], categoryIds: ReadonlySet<num
   });
 }
 
-export async function fetchStockList(params: StockListParams, signal?: AbortSignal): Promise<Stock[]> {
+export async function fetchStockList(params: StockListParams, signal?: AbortSignal): Promise<StockSummary[]> {
   const { archived, categoryIds, mode } = params;
   const keyword = params.keyword.trim();
   if (archived) return (await getArchivedStocks(signal)).data;
@@ -51,7 +60,7 @@ export async function fetchStockList(params: StockListParams, signal?: AbortSign
 }
 
 /** Client-side keyword match used by the archive view (the search endpoint only covers active stocks). */
-export function matchesKeyword(stock: Stock, keyword: string): boolean {
+export function matchesKeyword(stock: StockSummary, keyword: string): boolean {
   const kw = keyword.trim().toLowerCase();
   if (!kw) return true;
   return stock.code.toLowerCase().includes(kw) || stock.name.toLowerCase().includes(kw);

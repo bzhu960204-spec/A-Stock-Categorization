@@ -2,6 +2,7 @@ import type { ReactNode } from 'react';
 import type { Editor } from '@tiptap/react';
 import { PASTE_MODES, type PasteMode } from './pasteMode';
 import type { PasteHint } from './usePasteOffers';
+import styles from './Editor.module.css';
 
 function ToolButton({ label, title, active = false, onRun }: Readonly<{
   label: string;
@@ -12,7 +13,7 @@ function ToolButton({ label, title, active = false, onRun }: Readonly<{
   return (
     <button
       type="button"
-      className={`doc-tb-btn${active ? ' active' : ''}`}
+      className={`${styles.tbBtn}${active ? ' active' : ''}`}
       // mousedown (not click) so the editor keeps its selection.
       onMouseDown={e => { e.preventDefault(); onRun(); }}
       title={title}
@@ -24,21 +25,21 @@ function ToolButton({ label, title, active = false, onRun }: Readonly<{
 export function EditorToolbar({ editor, right }: Readonly<{ editor: Editor; right: ReactNode }>) {
   const chain = () => editor.chain().focus();
   return (
-    <div className="doc-tiptap-toolbar">
+    <div className={styles.tiptapToolbar}>
       <ToolButton label="B" title="加粗 Ctrl+B" active={editor.isActive('bold')} onRun={() => chain().toggleBold().run()} />
       <ToolButton label="I" title="斜体 Ctrl+I" active={editor.isActive('italic')} onRun={() => chain().toggleItalic().run()} />
       <ToolButton label="S" title="删除线" active={editor.isActive('strike')} onRun={() => chain().toggleStrike().run()} />
-      <span className="doc-tb-sep" />
+      <span className={styles.tbSep} />
       <ToolButton label="H1" title="大标题" active={editor.isActive('heading', { level: 1 })} onRun={() => chain().toggleHeading({ level: 1 }).run()} />
       <ToolButton label="H2" title="小标题" active={editor.isActive('heading', { level: 2 })} onRun={() => chain().toggleHeading({ level: 2 }).run()} />
       <ToolButton label="H3" title="三级标题" active={editor.isActive('heading', { level: 3 })} onRun={() => chain().toggleHeading({ level: 3 }).run()} />
-      <span className="doc-tb-sep" />
+      <span className={styles.tbSep} />
       <ToolButton label="•" title="无序列表" active={editor.isActive('bulletList')} onRun={() => chain().toggleBulletList().run()} />
       <ToolButton label="1." title="有序列表" active={editor.isActive('orderedList')} onRun={() => chain().toggleOrderedList().run()} />
       <ToolButton label="❝" title="引用" active={editor.isActive('blockquote')} onRun={() => chain().toggleBlockquote().run()} />
       <ToolButton label="`" title="行内代码" active={editor.isActive('code')} onRun={() => chain().toggleCode().run()} />
       <ToolButton label="—" title="分割线" onRun={() => chain().setHorizontalRule().run()} />
-      <span className="doc-tb-sep" />
+      <span className={styles.tbSep} />
       <ToolButton
         label="∑"
         title="插入行内数学公式 (输入后双击可编辑；或直接在文中输入 $$公式$$ 回车触发)"
@@ -46,14 +47,14 @@ export function EditorToolbar({ editor, right }: Readonly<{ editor: Editor; righ
       />
       <ToolButton label="⊞" title="插入表格" onRun={() => chain().insertTable({ rows: 3, cols: 3, withHeaderRow: true }).run()} />
       {editor.isActive('table') && (<>
-        <span className="doc-tb-sep" />
+        <span className={styles.tbSep} />
         <ToolButton label="行+" title="在下方插入行" onRun={() => chain().addRowAfter().run()} />
         <ToolButton label="行−" title="删除当前行" onRun={() => chain().deleteRow().run()} />
         <ToolButton label="列+" title="在右侧插入列" onRun={() => chain().addColumnAfter().run()} />
         <ToolButton label="列−" title="删除当前列" onRun={() => chain().deleteColumn().run()} />
         <ToolButton label="🗑表格" title="删除整个表格" onRun={() => chain().deleteTable().run()} />
       </>)}
-      <div className="doc-tb-right">{right}</div>
+      <div className={styles.tbRight}>{right}</div>
     </div>
   );
 }
@@ -61,13 +62,13 @@ export function EditorToolbar({ editor, right }: Readonly<{ editor: Editor; righ
 export function PasteModeSwitch({ mode, onChange }: Readonly<{ mode: PasteMode; onChange: (mode: PasteMode) => void }>) {
   return (
     <>
-      <span className="doc-paste-label">粘贴为</span>
-      <div className="doc-paste-modes" role="group" aria-label="粘贴方式">
+      <span className={styles.pasteLabel}>粘贴为</span>
+      <div className={styles.pasteModes} role="group" aria-label="粘贴方式">
         {PASTE_MODES.map(m => (
           <button
             key={m.value}
             type="button"
-            className={`doc-paste-mode${mode === m.value ? ' active' : ''}`}
+            className={`${styles.pasteMode}${mode === m.value ? ' active' : ''}`}
             aria-pressed={mode === m.value}
             title={m.title}
             onMouseDown={e => e.preventDefault()}
@@ -87,12 +88,12 @@ export function PasteHintBar({ hint, onReparse, onDismiss }: Readonly<{
 }>) {
   const toMarkdown = hint.toMode === 'markdown';
   return (
-    <div className="doc-paste-hint" role="status">
-      <span className="doc-paste-hint-text">{toMarkdown ? '多出空行？' : '格式丢了？'}</span>
-      <button type="button" className="doc-paste-hint-btn" onClick={onReparse}>
+    <div className={styles.pasteHint} role="status">
+      <span className={styles.pasteHintText}>{toMarkdown ? '多出空行？' : '格式丢了？'}</span>
+      <button type="button" className={styles.pasteHintBtn} onClick={onReparse}>
         重新解析为{toMarkdown ? ' Markdown' : '富文本'}
       </button>
-      <button type="button" className="doc-paste-hint-close" title="关闭" onClick={onDismiss}>×</button>
+      <button type="button" className={styles.pasteHintClose} title="关闭" onClick={onDismiss}>×</button>
     </div>
   );
 }

@@ -17,6 +17,7 @@ import {
   useArchivedReports, useResearchApi, useSectorReports, useSectors,
 } from './researchQueries';
 import { ReportMetaFields } from './ReportMetaFields';
+import docList from '../docs/DocList.module.css';
 
 interface ResearchModuleProps {
   onGoHome: () => void;
@@ -210,8 +211,8 @@ export default function ResearchModule({ onGoHome, forceArchived = false }: Rese
           searchPlaceholder="过滤行业…"
         />
 
-        <div className="main-content">
-          <div className="rp-list-wrap">
+        <div className={docList.mainContent}>
+          <div className={docList.listWrap}>
             {forceArchived ? (
               <>
                 <DocListToolbar
@@ -219,22 +220,22 @@ export default function ResearchModule({ onGoHome, forceArchived = false }: Rese
                   count={loadingArchived ? '…' : `${shownArchived.length} 篇`}
                 />
                 {loadingArchived ? (
-                  <div className="research-empty-state">加载中…</div>
+                  <div className={docList.researchEmptyState}>加载中…</div>
                 ) : shownArchived.length === 0 ? (
-                  <div className="research-empty-state">归档区暂无研报</div>
+                  <div className={docList.researchEmptyState}>归档区暂无研报</div>
                 ) : (
-                  <div className="rp-list">
+                  <div className={docList.list}>
                     {shownArchived.map(report => (
                       <DocRow
                         key={report.id}
                         onClick={() => modal.openRead(report)}
-                        tags={<span className="rp-global-sector-tag">{report.sectorName}</span>}
+                        tags={<span className={docList.globalSectorTag}>{report.sectorName}</span>}
                         title={report.title}
                         preview={preview(report.content)}
                         rating={report.rating ?? 0}
                         date={createdDate(report)}
                         actions={
-                          <div className="rp-row-actions" onClick={e => e.stopPropagation()}>
+                          <div className={docList.rowActions} onClick={e => e.stopPropagation()}>
                             <button className="chip-edit-btn" title="恢复（取消归档）"
                               onClick={e => unarchiveReport(report, e)}>♻️</button>
                             <button className="chip-edit-btn" title="彻底删除" style={{ color: 'var(--danger)' }}
@@ -253,7 +254,7 @@ export default function ResearchModule({ onGoHome, forceArchived = false }: Rese
                   count={`${shown.length}/${reports.length} 篇`}
                 >
                   {selectedSector && (
-                    <button className="rp-new-btn" onClick={openNew}>+ 新增研报</button>
+                    <button className={docList.newBtn} onClick={openNew}>+ 新增研报</button>
                   )}
                 </DocListToolbar>
 
@@ -271,16 +272,16 @@ export default function ResearchModule({ onGoHome, forceArchived = false }: Rese
                 )}
 
                 {loading ? (
-                  <div className="research-empty-state">加载中…</div>
+                  <div className={docList.researchEmptyState}>加载中…</div>
                 ) : reports.length === 0 ? (
-                  <div className="research-empty-state" style={{ flexDirection: 'column', gap: 14 }}>
+                  <div className={docList.researchEmptyState} style={{ flexDirection: 'column', gap: 14 }}>
                     <span style={{ fontSize: '2rem' }}>📋</span>
                     <span>{selectedSector ? '暂无研报，点击「新增研报」开始记录' : '暂无研报'}</span>
                   </div>
                 ) : shown.length === 0 ? (
-                  <div className="research-empty-state">无匹配结果</div>
+                  <div className={docList.researchEmptyState}>无匹配结果</div>
                 ) : (
-                  <div className="rp-list">
+                  <div className={docList.list}>
                     {shown.map(report => (
                       <DocRow
                         key={report.id}
@@ -290,15 +291,15 @@ export default function ResearchModule({ onGoHome, forceArchived = false }: Rese
                         onDragEnd={() => setDragReport(null)}
                         onClick={() => modal.openRead(report)}
                         tags={!selectedSector
-                          ? <span className="rp-global-sector-tag">{report.sectorName}</span>
-                          : (report.category ? <span className="rp-global-sector-tag">{report.category}</span> : undefined)}
+                          ? <span className={docList.globalSectorTag}>{report.sectorName}</span>
+                          : (report.category ? <span className={docList.globalSectorTag}>{report.category}</span> : undefined)}
                         title={report.title}
                         preview={preview(report.content)}
                         rating={report.rating ?? 0}
                         onRate={n => rateReport(report, n)}
                         date={createdDate(report)}
                         actions={
-                          <div className="rp-row-actions" onClick={e => e.stopPropagation()}>
+                          <div className={docList.rowActions} onClick={e => e.stopPropagation()}>
                             <button className="chip-edit-btn" title="编辑" onClick={() => modal.editItem(report)}>✎</button>
                             <button className="chip-edit-btn" title="归档" onClick={e => archiveReport(report, e)}>📥</button>
                             <button className="chip-edit-btn" title="删除" style={{ color: 'var(--danger)' }}
@@ -321,11 +322,11 @@ export default function ResearchModule({ onGoHome, forceArchived = false }: Rese
           rating={current.rating}
           onRate={n => rateReport(current, n)}
           metaTags={<>
-            {current.sectorName && <span className="research-meta-tag">{current.sectorName}</span>}
-            {current.source && <span className="research-meta-tag">{current.source}</span>}
-            {current.reportDate && <span className="research-meta-tag">{current.reportDate}</span>}
-            {current.category && <span className="research-meta-tag">{current.category}</span>}
-            {current.createdAt && <span className="research-meta-date">{createdDate(current)}</span>}
+            {current.sectorName && <span className={docList.researchMetaTag}>{current.sectorName}</span>}
+            {current.source && <span className={docList.researchMetaTag}>{current.source}</span>}
+            {current.reportDate && <span className={docList.researchMetaTag}>{current.reportDate}</span>}
+            {current.category && <span className={docList.researchMetaTag}>{current.category}</span>}
+            {current.createdAt && <span className={docList.researchMetaDate}>{createdDate(current)}</span>}
           </>}
           content={current.content}
           onExportPdf={() => exportPdf(current)}

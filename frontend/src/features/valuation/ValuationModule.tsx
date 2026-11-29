@@ -23,6 +23,7 @@ import { ValuationCompareTab } from './ValuationCompareTab';
 import { ValuationDetailModal } from './ValuationDetailModal';
 import { ValuationImportModal } from './ValuationImportModal';
 import { ValuationFormModal } from './ValuationFormModal';
+import styles from './Valuation.module.css';
 
 type TabId = 'list' | 'compare';
 
@@ -154,9 +155,9 @@ export default function ValuationModule({ onGoHome }: Props) {
           <h1 className="app-title">估值比较</h1>
         </div>
         <div className="header-right">
-          <button className="val-import-btn" onClick={() => setImportOpen(true)}>↑ 导入 JSON</button>
+          <button className={styles.importBtn} onClick={() => setImportOpen(true)}>↑ 导入 JSON</button>
           <button
-            className="val-import-btn"
+            className={styles.importBtn}
             onClick={() => downloadJson(buildImportTemplate(companies), `valuation-template-${today()}.json`)}
             title="导出包含所有公司的空白模板，填入最新数据后再导入"
           >↓ 导出模板</button>
@@ -165,16 +166,16 @@ export default function ValuationModule({ onGoHome }: Props) {
         </div>
       </header>
 
-      <div className="val-tab-bar">
-        <button className={`val-tab-btn${tab === 'list' ? ' active' : ''}`} onClick={() => setTab('list')}>
+      <div className={styles.tabBar}>
+        <button className={`${styles.tabBtn}${tab === 'list' ? ' active' : ''}`} onClick={() => setTab('list')}>
           快照记录
         </button>
-        <button className={`val-tab-btn${tab === 'compare' ? ' active' : ''}`} onClick={() => setTab('compare')}>
+        <button className={`${styles.tabBtn}${tab === 'compare' ? ' active' : ''}`} onClick={() => setTab('compare')}>
           对比分析
         </button>
       </div>
 
-      <div className="val-body">
+      <div className={styles.body}>
         {tab === 'list' && (
           <ValuationListTab
             snapshots={snapshots}

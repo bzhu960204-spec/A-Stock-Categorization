@@ -1,5 +1,6 @@
 package com.stockcard.service;
 
+import com.stockcard.dto.StockSummary;
 import com.stockcard.entity.Category;
 import com.stockcard.entity.EarningsReport;
 import com.stockcard.entity.Stock;
@@ -138,8 +139,8 @@ class StockServiceTest {
         Stock result = stockService.setArchived(archived.getId(), true).orElseThrow();
         assertThat(result.isArchived()).isTrue();
         assertThat(result.getArchivedAt()).isNotNull();
-        assertThat(stockService.findAll()).extracting(Stock::getId).containsExactly(keep.getId());
-        assertThat(stockService.findArchived()).extracting(Stock::getId).containsExactly(archived.getId());
+        assertThat(stockService.findAll()).extracting(StockSummary::id).containsExactly(keep.getId());
+        assertThat(stockService.findArchived()).extracting(StockSummary::id).containsExactly(archived.getId());
 
         Stock restored = stockService.setArchived(archived.getId(), false).orElseThrow();
         assertThat(restored.getArchivedAt()).isNull();
@@ -161,11 +162,11 @@ class StockServiceTest {
         stockService.setCategories(onlyLiquor.getId(), Set.of(liquor.getId()));
 
         Set<Long> ids = Set.of(liquor.getId(), consumer.getId());
-        assertThat(stockService.filter(ids, "union")).extracting(Stock::getId)
+        assertThat(stockService.filter(ids, "union")).extracting(StockSummary::id)
                 .containsExactlyInAnyOrder(both.getId(), onlyLiquor.getId());
-        assertThat(stockService.filter(ids, "intersection")).extracting(Stock::getId)
+        assertThat(stockService.filter(ids, "intersection")).extracting(StockSummary::id)
                 .containsExactly(both.getId());
-        assertThat(stockService.filter(Set.of(), "union")).extracting(Stock::getId)
+        assertThat(stockService.filter(Set.of(), "union")).extracting(StockSummary::id)
                 .contains(none.getId());
     }
 
@@ -203,8 +204,8 @@ class StockServiceTest {
         stockRepository.save(s);
         newStock("AAPL", "Apple");
 
-        assertThat(stockService.search("gpu")).extracting(Stock::getId).containsExactly(s.getId());
-        assertThat(stockService.search("nvd")).extracting(Stock::getId).containsExactly(s.getId());
+        assertThat(stockService.search("gpu")).extracting(StockSummary::id).containsExactly(s.getId());
+        assertThat(stockService.search("nvd")).extracting(StockSummary::id).containsExactly(s.getId());
     }
 
     @Test
@@ -230,7 +231,7 @@ class StockServiceTest {
         report.setTitle("2025 年报 渠道库存 下降");
         stockService.createEarnings(byEarnings.getId(), report);
 
-        assertThat(stockService.search("渠道库存")).extracting(Stock::getId)
+        assertThat(stockService.search("渠道库存")).extracting(StockSummary::id)
                 .containsExactlyInAnyOrder(byDoc.getId(), byTimeline.getId(), byEarnings.getId());
     }
 
@@ -241,9 +242,9 @@ class StockServiceTest {
         Stock underscore = newStock("B_1", "b one");
         newStock("BX1", "bx one");
 
-        assertThat(stockService.search("50%")).extracting(Stock::getId).containsExactly(percent.getId());
-        assertThat(stockService.search("500")).extracting(Stock::getId).containsExactly(plain.getId());
-        assertThat(stockService.search("b_1")).extracting(Stock::getId).containsExactly(underscore.getId());
+        assertThat(stockService.search("50%")).extracting(StockSummary::id).containsExactly(percent.getId());
+        assertThat(stockService.search("500")).extracting(StockSummary::id).containsExactly(plain.getId());
+        assertThat(stockService.search("b_1")).extracting(StockSummary::id).containsExactly(underscore.getId());
     }
 
     @Test
@@ -252,7 +253,7 @@ class StockServiceTest {
         s.setIndustryPosition("动力电池全球市占率第一");
         stockRepository.save(s);
 
-        assertThat(stockService.search("市占率第一")).extracting(Stock::getId).containsExactly(s.getId());
+        assertThat(stockService.search("市占率第一")).extracting(StockSummary::id).containsExactly(s.getId());
     }
 
     @Test
@@ -261,8 +262,56 @@ class StockServiceTest {
         Stock archived = newStock("600520", "贵州茅台二号");
         stockService.setArchived(archived.getId(), true);
 
-        assertThat(stockService.search("茅台")).extracting(Stock::getId).containsExactly(active.getId());
-        assertThat(stockService.search("   ")).extracting(Stock::getId).containsExactly(active.getId());
+        assertThat(stockService.search("茅台")).extracting(StockSummary::id).containsExactly(active.getId());
+        assertThat(stockService.search("   ")).extracting(StockSummary::id).containsExactly(active.getId());
+    }
+
+    // ── list summaries / detail ──────────────────────────────────────────────────
+
+    @Test
+    void listsReturnSummariesWithEachStocksOwnCategories() {
+        Category liquor = newCategory("白酒");
+        Category consumer = newCategory("消费");
+        Stock both = newStock("600519", "贵州茅台");
+        both.setNotes("核心持仓");
+        both.setRecommender("老王");
+        both.setBusiness("白酒 渠道库存");
+        stockRepository.save(both);
+        Stock none = newStock("000001", "平安银行");
+        stockService.setCategories(both.getId(), Set.of(liquor.getId(), consumer.getId()));
+
+        List<StockSummary> all = stockService.findAll();
+        assertThat(all).extracting(StockSummary::id).containsExactly(both.getId(), none.getId());
+        StockSummary first = all.get(0);
+        assertThat(first.notes()).isEqualTo("核心持仓");
+        assertThat(first.recommender()).isEqualTo("老王");
+        assertThat(first.market()).isEqualTo("CN");
+        assertThat(first.categories()).extracting(Category::getName).containsExactly("白酒", "消费");
+        assertThat(all.get(1).categories()).isEmpty();
+
+        // Filter / search results are summaries too, with all of the stock's categories attached.
+        assertThat(stockService.filter(Set.of(liquor.getId()), "union").get(0).categories()).hasSize(2);
+        assertThat(stockService.filter(Set.of(liquor.getId(), consumer.getId()), "intersection"))
+                .extracting(StockSummary::id).containsExactly(both.getId());
+        assertThat(stockService.search("渠道库存").get(0).categories()).hasSize(2);
+    }
+
+    @Test
+    void findByIdReturnsFullProfileWithCategories() {
+        Category liquor = newCategory("白酒");
+        Stock s = newStock("600519", "贵州茅台");
+        s.setBusiness("白酒");
+        s.setIndustryPosition("高端白酒龙头");
+        stockRepository.save(s);
+        stockService.setCategories(s.getId(), Set.of(liquor.getId()));
+        em.flush();
+        em.clear();
+
+        Stock found = stockService.findById(s.getId()).orElseThrow();
+        assertThat(found.getBusiness()).isEqualTo("白酒");
+        assertThat(found.getIndustryPosition()).isEqualTo("高端白酒龙头");
+        assertThat(found.getCategories()).extracting(Category::getName).containsExactly("白酒");
+        assertThat(stockService.findById(9999L)).isEmpty();
     }
 
     // ── documents / earnings ownership ─────────────────────────────────────────

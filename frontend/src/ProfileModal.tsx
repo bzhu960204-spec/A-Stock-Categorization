@@ -1,13 +1,19 @@
 import { useState } from 'react';
+import { useQueryClient } from '@tanstack/react-query';
 import { MarkdownView } from './shared/MarkdownView';
 import { MarkdownEditor } from './MarkdownEditor';
 import { IndustryChainModal } from './IndustryChainModal';
 import { useEscapeKey } from './useEscapeKey';
-import { getErrorMessage, updateStock, type Stock } from './api';
+import { getErrorMessage, updateStock, type Stock, type StockSummary } from './api';
 import { useToast } from './shared/ui/feedback/useFeedback';
+import { useStockDetail } from './features/stocks/useStockData';
+import { stockDetailKey } from './features/stocks/stockQueries';
+import styles from './features/stocks/Profile.module.css';
+import shared from './features/stocks/StocksShared.module.css';
 
 interface ProfileModalProps {
-  stock: Stock;
+  /** List row; the full profile is loaded when the modal opens. */
+  stock: StockSummary;
   onClose: () => void;
   onSaved: (updated: Stock) => void;
 }
@@ -38,7 +44,59 @@ function draftFromStock(stock: Stock): ProfileDraft {
   };
 }
 
+function ProfileHeaderInfo({ stock }: { stock: StockSummary }) {
+  return (
+    <div className={styles.headerLeft}>
+      <span className={styles.headerCode}>{stock.code}</span>
+      <span className={styles.headerName}>{stock.name}</span>
+      <span className={`${shared.marketBadge} market-badge-${(stock.market || 'CN').toLowerCase()}`}>{stock.market || 'CN'}</span>
+      <span className={styles.headerTag}>公司档案</span>
+    </div>
+  );
+}
+
 export function ProfileModal({ stock, onClose, onSaved }: ProfileModalProps) {
+  const queryClient = useQueryClient();
+  const { stock: detail, error } = useStockDetail(stock.id);
+  if (!detail) return <ProfileLoading stock={stock} error={error} onClose={onClose} />;
+  return (
+    <ProfileEditor
+      stock={detail}
+      onClose={onClose}
+      onSaved={updated => {
+        queryClient.setQueryData(stockDetailKey(updated.id), updated);
+        onSaved(updated);
+      }}
+    />
+  );
+}
+
+function ProfileLoading({ stock, error, onClose }: { stock: StockSummary; error: unknown; onClose: () => void }) {
+  useEscapeKey(onClose);
+  return (
+    <div className="modal-overlay" onClick={onClose}>
+      <div className={`glass-modal ${styles.modal}`} onClick={e => e.stopPropagation()}>
+        <div className={styles.header}>
+          <ProfileHeaderInfo stock={stock} />
+          <div className={styles.headerRight}>
+            <button className={shared.profileHeaderClose} onClick={onClose}>×</button>
+          </div>
+        </div>
+        <div className={styles.body}>
+          <div className={styles.content}>
+            <div className={styles.sectionView}>
+              <div className={shared.profileSectionEmpty}>
+                {error ? getErrorMessage(error, '加载公司档案失败') : '加载中…'}
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  );
+}
+
+function ProfileEditor({ stock, onClose, onSaved }: { stock: Stock; onClose: () => void; onSaved: (updated: Stock) => void }) {
   const toast = useToast();
   const [profileMode, setProfileMode] = useState<'read' | 'edit'>('read');
   const [profileActiveSection, setProfileActiveSection] = useState('business');
@@ -154,78 +212,73 @@ export function ProfileModal({ stock, onClose, onSaved }: ProfileModalProps) {
       if (profileMode === 'edit') return;
       onClose();
     }}>
-      <div className="glass-modal profile-modal" onClick={e => e.stopPropagation()}>
+      <div className={`glass-modal ${styles.modal}`} onClick={e => e.stopPropagation()}>
 
         {/* Header */}
-        <div className="profile-header">
-          <div className="profile-header-left">
-            <span className="profile-header-code">{stock.code}</span>
-            <span className="profile-header-name">{stock.name}</span>
-            <span className={`market-badge market-badge-${(stock.market || 'CN').toLowerCase()}`}>{stock.market || 'CN'}</span>
-            <span className="profile-header-tag">公司档案</span>
-          </div>
-          <div className="profile-header-right">
+        <div className={styles.header}>
+          <ProfileHeaderInfo stock={stock} />
+          <div className={styles.headerRight}>
             {profileMode === 'read' ? (
-              <button className="profile-header-btn" onClick={() => setProfileMode('edit')}>编辑</button>
+              <button className={styles.headerBtn} onClick={() => setProfileMode('edit')}>编辑</button>
             ) : (
               <>
                 <button
-                  className="profile-header-btn secondary"
+                  className={`${styles.headerBtn} ${styles.secondary}`}
                   onClick={() => { setShowJsonImport(true); setJsonImportError(''); }}
                 >JSON 导入</button>
                 <button
-                  className="profile-header-btn"
+                  className={styles.headerBtn}
                   onClick={handleSaveProfile}
                   disabled={savingProfile}
                 >{savingProfile ? '保存中...' : '保存'}</button>
-                <button className="profile-header-btn ghost" onClick={handleCancelEdit}>取消</button>
+                <button className={`${styles.headerBtn} ${styles.ghost}`} onClick={handleCancelEdit}>取消</button>
               </>
             )}
             <button
-              className="profile-header-close"
+              className={shared.profileHeaderClose}
               onClick={onClose}
             >×</button>
           </div>
         </div>
 
         {/* Two-panel body */}
-        <div className="profile-body">
+        <div className={styles.body}>
 
           {/* Section nav */}
-          <nav className="profile-nav">
+          <nav className={styles.nav}>
             {profileSections.map(section => {
               const filled = !!section.value?.trim();
               return (
                 <button
                   key={section.key}
-                  className={`profile-nav-item ${profileActiveSection === section.key ? 'active' : ''}`}
+                  className={`${styles.navItem} ${profileActiveSection === section.key ? 'active' : ''}`}
                   onClick={() => setProfileActiveSection(section.key)}
                 >
-                  <span className={`profile-nav-dot ${filled ? 'filled' : ''}`} />
-                  <span className="profile-nav-label">{section.title}</span>
+                  <span className={`${styles.navDot} ${filled ? 'filled' : ''}`} />
+                  <span className={styles.navLabel}>{section.title}</span>
                 </button>
               );
             })}
           </nav>
 
           {/* Content area */}
-          <div className="profile-content">
+          <div className={styles.content}>
             {profileSections.map(section => {
               if (section.key !== profileActiveSection) return null;
               return (
-                <div key={section.key} className="profile-section-view">
-                  <div className="profile-section-heading">
+                <div key={section.key} className={styles.sectionView}>
+                  <div className={styles.sectionHeading}>
                     <h3>{section.title}</h3>
-                    <div className="profile-section-heading-actions">
+                    <div className={styles.sectionHeadingActions}>
                       {section.key === 'business' && profileMode === 'read' && (
                         <button
-                          className="profile-section-chain-btn"
+                          className={styles.sectionChainBtn}
                           onClick={() => setShowIndustryChainModal(true)}
                         >产业链</button>
                       )}
                       {profileMode === 'read' && (
                         <button
-                          className="profile-section-edit-btn"
+                          className={styles.sectionEditBtn}
                           onClick={() => setProfileMode('edit')}
                         >编辑</button>
                       )}
@@ -233,12 +286,12 @@ export function ProfileModal({ stock, onClose, onSaved }: ProfileModalProps) {
                   </div>
 
                   {profileMode === 'read' ? (
-                    <div className="profile-section-read">
+                    <div className={styles.sectionRead}>
                       {section.value?.trim() ? (
-                        <MarkdownView className="doc-markdown-body" markdown={section.value} />
+                        <MarkdownView className={shared.docMarkdownBody} markdown={section.value} />
                       ) : (
-                        <div className="profile-section-empty">
-                          <span className="profile-empty-icon">○</span>
+                        <div className={shared.profileSectionEmpty}>
+                          <span className={styles.emptyIcon}>○</span>
                           <span>暂无内容，点击「编辑」填写</span>
                         </div>
                       )}
@@ -260,19 +313,19 @@ export function ProfileModal({ stock, onClose, onSaved }: ProfileModalProps) {
 
       {/* JSON Import overlay */}
       {showJsonImport && profileMode === 'edit' && (
-        <div className="modal-overlay json-import-modal-overlay" onClick={() => setShowJsonImport(false)}>
-          <div className="glass-modal json-import-modal" onClick={e => e.stopPropagation()}>
+        <div className={`modal-overlay ${styles.jsonImportModalOverlay}`} onClick={() => setShowJsonImport(false)}>
+          <div className={`glass-modal ${styles.jsonImportModal}`} onClick={e => e.stopPropagation()}>
             <h2>JSON 导入</h2>
-            <div className="json-import-panel">
-              <label className="json-import-label">粘贴 JSON 后导入</label>
+            <div className={styles.jsonImportPanel}>
+              <label className={styles.jsonImportLabel}>粘贴 JSON 后导入</label>
               <textarea
-                className="json-import-textarea"
+                className={styles.jsonImportTextarea}
                 value={jsonImportText}
                 onChange={e => setJsonImportText(e.target.value)}
                 placeholder='例如: {"business":"...","customers":"...","competitors":"...","strengths":"...","structuralWeaknesses":"...","future":"...","founderCeoHolding":"...","notes":"..."}'
               />
-              {jsonImportError && <p className="json-import-error">{jsonImportError}</p>}
-              <div className="json-import-actions">
+              {jsonImportError && <p className={styles.jsonImportError}>{jsonImportError}</p>}
+              <div className={styles.jsonImportActions}>
                 <button className="cancel-btn" onClick={() => setShowJsonImport(false)}>取消</button>
                 <button className="confirm-btn" onClick={applyJsonToProfileDraft}>导入并覆盖对应字段</button>
               </div>

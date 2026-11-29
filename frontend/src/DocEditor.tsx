@@ -18,6 +18,7 @@ import { usePasteOffers } from './editor/usePasteOffers';
 import { buildMoreMenuActions } from './editor/moreMenuActions';
 import { MoreMenu } from './editor/MoreMenu';
 import { EditorToolbar, PasteHintBar, PasteModeSwitch } from './editor/EditorToolbar';
+import styles from './editor/Editor.module.css';
 
 export interface DocEditorHandle {
   insertImage: (src: string) => void;
@@ -224,7 +225,7 @@ export const DocEditor = forwardRef<DocEditorHandle, Props>(
     }, [value, editor]);
 
     return (
-      <div className={`doc-tiptap-wrap${readonly ? ' readonly' : ''}`}>
+      <div className={`${styles.tiptapWrap}${readonly ? ' readonly' : ''}`}>
         {!readonly && editor && (
           <EditorToolbar
             editor={editor}
@@ -234,8 +235,8 @@ export const DocEditor = forwardRef<DocEditorHandle, Props>(
             </>}
           />
         )}
-        <div className="doc-editor-scroll">
-          <EditorContent editor={editor} className="doc-editor-content" />
+        <div className={styles.editorScroll}>
+          <EditorContent editor={editor} className={styles.editorContent} />
         </div>
         {!readonly && editor && pasteMode === 'auto' && offers.pasteHint && (
           <PasteHintBar

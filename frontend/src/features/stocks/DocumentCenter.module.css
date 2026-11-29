@@ -1,0 +1,412 @@
+/* ===== Earnings Result Badge ===== */
+.earningsResultBadge {
+  display: inline-flex;
+  align-items: center;
+  padding: 2px 8px;
+  border-radius: 10px;
+  font-size: 0.7rem;
+  font-weight: 700;
+  letter-spacing: 0.02em;
+  flex-shrink: 0;
+}
+.earningsResultBadge:global(.large) {
+  font-size: 0.82rem;
+  padding: 4px 12px;
+}
+.earningsBeat { background: color-mix(in srgb, #22c55e 18%, transparent); color: #4ade80; border: 1px solid color-mix(in srgb, #22c55e 40%, transparent); }
+.earningsMiss { background: color-mix(in srgb, #ef4444 18%, transparent); color: #f87171; border: 1px solid color-mix(in srgb, #ef4444 40%, transparent); }
+.earningsInline { background: color-mix(in srgb, #f59e0b 18%, transparent); color: #fbbf24; border: 1px solid color-mix(in srgb, #f59e0b 40%, transparent); }
+/* Earnings card title row */
+.docCardTitleRow {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+/* Earnings read header */
+.earningsReadHeader { margin-bottom: 12px; }
+.earningsReadMetaRow {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+  margin-top: 6px;
+}
+.earningsMetaChip {
+  font-size: 0.75rem;
+  padding: 2px 8px;
+  border-radius: 8px;
+  background: var(--bg-raised);
+  border: 1px solid var(--border);
+  color: var(--text-muted);
+}
+/* Earnings compose form meta row */
+.earningsFormMetaRow {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+  margin-top: 8px;
+}
+.earningsMetaInput {
+  background: var(--bg-raised);
+  border: 1px solid var(--border);
+  border-radius: 6px;
+  color: var(--text-primary);
+  font-size: 0.82rem;
+  padding: 5px 10px;
+  outline: none;
+  min-width: 110px;
+}
+.earningsMetaInput:focus { border-color: var(--accent); }
+.earningsMetaSelect {
+  background: var(--bg-raised);
+  border: 1px solid var(--border);
+  border-radius: 6px;
+  color: var(--text-primary);
+  font-size: 0.82rem;
+  padding: 5px 10px;
+  outline: none;
+  cursor: pointer;
+}
+.earningsMetaSelect:focus { border-color: var(--accent); }
+:global(.document-modal) {
+  width: min(980px, 95vw);
+  max-height: min(90vh, 980px);
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+}
+/* ===== Journal / Document Redesign ===== */
+.docModalHeader {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 18px 20px 12px;
+  border-bottom: 1px solid var(--border);
+  gap: 12px;
+  flex-shrink: 0;
+}
+.docModalTitleRow {
+  display: flex;
+  align-items: baseline;
+  gap: 10px;
+}
+.docModalTitleRow h2 {
+  margin: 0;
+  font-size: 1rem;
+  font-weight: 700;
+  color: var(--text-primary);
+  font-family: 'JetBrains Mono', monospace;
+  letter-spacing: 0.04em;
+}
+.docModalSubtitle {
+  font-size: 0.72rem;
+  color: var(--text-muted);
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+}
+.docNewBtn {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  height: 30px;
+  padding: 0 14px;
+  background: var(--accent-dim);
+  color: var(--accent);
+  border: 1px solid color-mix(in srgb, var(--accent) 35%, transparent);
+  border-radius: 4px;
+  font-size: 0.78rem;
+  font-weight: 600;
+  cursor: pointer;
+  transition: background 0.15s, border-color 0.15s;
+  white-space: nowrap;
+  flex-shrink: 0;
+}
+.docNewBtn:hover:not(:disabled) {
+  background: color-mix(in srgb, var(--accent) 22%, transparent);
+  border-color: color-mix(in srgb, var(--accent) 55%, transparent);
+}
+.docNewBtn:disabled { opacity: 0.4; cursor: default; }
+/* ── Doc filter bar ─────────────────────────────────────── */
+.docFilterBar {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 6px 20px 4px;
+  border-bottom: 1px solid var(--border-faint);
+}
+/* Search row */
+.docSearchBar {
+  display: flex;
+  align-items: center;
+  padding: 5px 20px 6px;
+  border-bottom: 1px solid var(--border-faint);
+  gap: 6px;
+}
+.docTitleSearch {
+  flex: 1;
+  height: 28px;
+  padding: 0 10px;
+  border-radius: 4px;
+  border: 1px solid var(--border-mid);
+  background: var(--input-bg, transparent);
+  color: var(--text-primary);
+  font-size: 0.78rem;
+}
+.docTitleSearch::placeholder { color: var(--text-muted); }
+.docSearchClear {
+  width: 22px;
+  height: 22px;
+  border-radius: 50%;
+  border: none;
+  background: var(--border-mid);
+  color: var(--text-muted);
+  font-size: 0.85rem;
+  line-height: 1;
+  cursor: pointer;
+  flex-shrink: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+.docSearchClear:hover { background: var(--border-strong, #666); color: var(--text-primary); }
+/* Doc category badge in card / read */
+.docCategoryBadge {
+  display: inline-flex;
+  align-items: center;
+  padding: 1px 7px;
+  border-radius: 10px;
+  font-size: 0.68rem;
+  font-weight: 600;
+  background: color-mix(in srgb, var(--accent) 12%, transparent);
+  color: var(--accent);
+  border: 1px solid color-mix(in srgb, var(--accent) 30%, transparent);
+  flex-shrink: 0;
+}
+.docCategoryBadge.earningsCat {
+  background: color-mix(in srgb, #34d399 12%, transparent);
+  color: #34d399;
+  border-color: color-mix(in srgb, #34d399 30%, transparent);
+}
+/* Category input in compose form */
+.docComposeCategoryRow {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  margin-top: 6px;
+}
+.docComposeCategoryLabel {
+  font-size: 0.75rem;
+  color: var(--text-muted);
+  white-space: nowrap;
+}
+.docComposeCategoryInput {
+  height: 26px;
+  padding: 0 8px;
+  border-radius: 4px;
+  border: 1px solid var(--border-mid);
+  background: transparent;
+  color: var(--text-primary);
+  font-size: 0.78rem;
+  width: 160px;
+}
+.docComposeCategoryInput::placeholder { color: var(--text-muted); }
+.docListScroll {
+  flex: 1;
+  overflow-y: auto;
+  padding: 12px 20px 8px;
+}
+.docList {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+.docEmptyState {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  padding: 48px 0;
+  gap: 6px;
+}
+.docEmptyIcon { font-size: 2rem; margin-bottom: 6px; }
+.docEmptyState p { margin: 0; color: var(--text-secondary); font-size: 0.9rem; }
+.docEmptySub { color: var(--text-muted) !important; font-size: 0.78rem !important; }
+.docCard {
+  display: grid;
+  grid-template-columns: 52px 1fr 20px;
+  gap: 12px;
+  align-items: center;
+  padding: 12px 14px;
+  border: 1px solid var(--border);
+  border-left: 3px solid color-mix(in srgb, var(--accent) 55%, transparent);
+  border-radius: 6px;
+  background: var(--panel-bg-2);
+  cursor: pointer;
+  transition: border-color 0.15s, background 0.15s;
+}
+.docCard:hover {
+  border-color: color-mix(in srgb, var(--accent) 70%, transparent);
+  border-left-color: var(--accent);
+  background: var(--hover-bg);
+}
+.docCardDate {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  line-height: 1.2;
+}
+.docCardDay {
+  font-size: 1.5rem;
+  font-weight: 700;
+  font-family: 'JetBrains Mono', monospace;
+  color: var(--accent);
+  line-height: 1;
+}
+.docCardMonth {
+  font-size: 0.65rem;
+  color: var(--text-muted);
+  text-align: center;
+  margin-top: 2px;
+}
+.docCardBody {
+  min-width: 0;
+}
+.docCardTitle {
+  margin: 0 0 4px;
+  font-size: 0.88rem;
+  font-weight: 700;
+  color: var(--text-primary);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.docCardPreview {
+  margin: 0 0 5px;
+  font-size: 0.78rem;
+  color: var(--text-secondary);
+  line-height: 1.5;
+  display: -webkit-box;
+  line-clamp: 2;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+}
+.docCardMeta {
+  display: flex;
+  gap: 10px;
+  font-size: 0.68rem;
+  color: var(--text-muted);
+  font-family: 'JetBrains Mono', monospace;
+}
+.docCardArrow {
+  font-size: 1.2rem;
+  color: var(--text-muted);
+  line-height: 1;
+}
+/* Read view */
+.docBackBtn {
+  background: none;
+  border: none;
+  color: var(--accent);
+  font-size: 0.82rem;
+  cursor: pointer;
+  padding: 0;
+  font-weight: 600;
+  letter-spacing: 0.02em;
+}
+.docBackBtn:hover { color: var(--accent-hover); }
+.docReadActions {
+  display: flex;
+  gap: 8px;
+}
+.docActionEdit,
+.docActionDelete {
+  height: 28px;
+  padding: 0 12px;
+  border-radius: 4px;
+  font-size: 0.76rem;
+  font-weight: 600;
+  cursor: pointer;
+  border: 1px solid var(--border-mid);
+  background: var(--panel-bg-2);
+  color: var(--text-secondary);
+  transition: all 0.15s;
+}
+.docActionEdit:hover {
+  border-color: color-mix(in srgb, var(--accent) 55%, transparent);
+  color: var(--accent);
+  background: var(--accent-dim);
+}
+.docActionDelete:hover {
+  border-color: color-mix(in srgb, var(--danger) 55%, transparent);
+  color: var(--danger);
+  background: var(--danger-dim);
+}
+.docReadScroll {
+  flex: 1;
+  overflow-y: auto;
+  padding: 20px 24px 12px;
+}
+.docReadMeta {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  margin-bottom: 12px;
+  font-size: 0.72rem;
+  font-family: 'JetBrains Mono', monospace;
+  color: var(--text-muted);
+}
+.docReadEdited { color: var(--text-muted); }
+.docReadTitle {
+  margin: 0 0 20px;
+  font-size: 1.3rem;
+  font-weight: 700;
+  color: var(--text-primary);
+  line-height: 1.35;
+}
+.docComposeTitleRow {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  flex-shrink: 0;
+  border-bottom: 1px solid var(--border-mid);
+  padding-bottom: 2px;
+}
+.docComposeTitleRow :global(.doc-compose-title-input) {
+  flex: 1;
+  border: none;
+  padding-bottom: 6px;
+}
+/* Make document modal taller & flex */
+:global(.document-modal) {
+  width: min(960px, 95vw);
+  height: min(90vh, 900px);
+  display: flex;
+  flex-direction: column;
+  padding: 0;
+}
+/* Ensure inner sections flex properly */
+:global(.document-modal) :global(.sticky-actions) {
+  flex-shrink: 0;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+/* Compose/edit header layout */
+.docComposeHeaderTop {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+.docComposeEditMeta .docComposeTitleRow {
+  border-bottom: none;
+  padding-bottom: 0;
+}
+.docComposeEditMeta :global(.rp-modal-title-input) {
+  flex: 1;
+}
+:global(.document-modal):global(.is-fullscreen) .docReadScroll {
+  padding-left: max(32px, calc((100% - 1200px) / 2));
+  padding-right: max(32px, calc((100% - 1200px) / 2));
+}

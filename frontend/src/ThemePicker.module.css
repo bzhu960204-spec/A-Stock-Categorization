@@ -1,0 +1,61 @@
+/* ===== Theme Picker ===== */
+.picker { position: relative; display: inline-flex; }
+.pickerTrigger {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+.pickerTrigger .dot {
+  width: 10px;
+  height: 10px;
+  border-radius: 50%;
+  background: var(--tp-swatch, var(--accent));
+  box-shadow: 0 0 0 1px rgba(128, 128, 128, 0.35);
+  flex: none;
+}
+.pickerMenu {
+  position: absolute;
+  top: calc(100% + 6px);
+  right: 0;
+  z-index: 1000;
+  min-width: 220px;
+  padding: 6px;
+  background: var(--panel-bg-2);
+  border: 1px solid var(--border-bright);
+  border-radius: 6px;
+  box-shadow: 0 8px 28px rgba(0, 0, 0, 0.35);
+}
+.pickerGroupLabel {
+  padding: 6px 8px 4px;
+  font-family: 'JetBrains Mono', monospace;
+  font-size: 0.6rem;
+  font-weight: 700;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  color: var(--text-muted);
+}
+.pickerOption {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  width: 100%;
+  padding: 7px 8px;
+  border: none;
+  border-radius: 4px;
+  background: transparent;
+  color: var(--text-primary);
+  font-size: 0.8rem;
+  text-align: left;
+  cursor: pointer;
+  transition: background 0.12s;
+}
+.pickerOption:hover { background: var(--hover-bg); }
+.pickerOption:global(.active) { background: var(--accent-dim); color: var(--accent); }
+.pickerOption .dot {
+  width: 14px;
+  height: 14px;
+  border-radius: 50%;
+  box-shadow: 0 0 0 1px rgba(128, 128, 128, 0.35);
+  flex: none;
+}
+.pickerOption .check { margin-left: auto; color: var(--accent); font-size: 0.85rem; }

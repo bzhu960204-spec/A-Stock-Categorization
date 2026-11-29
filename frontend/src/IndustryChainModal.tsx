@@ -5,12 +5,13 @@ import { buildChainsPrintHtml } from './printExport';
 import { useEscapeKey } from './useEscapeKey';
 import {
   getIndustryChains, createIndustryChain, updateIndustryChain, deleteIndustryChain,
-  type Stock, type IndustryChain,
+  type StockSummary, type IndustryChain,
 } from './api';
 import { useToast } from './shared/ui/feedback/useFeedback';
+import styles from './features/stocks/IndustryChain.module.css';
 
 interface IndustryChainModalProps {
-  stock: Stock;
+  stock: StockSummary;
   open: boolean;
   onClose: () => void;
 }
@@ -153,28 +154,28 @@ export function IndustryChainModal({ stock, open, onClose }: IndustryChainModalP
   if (!open) return null;
 
   return (
-    <div className="modal-overlay chain-modal-overlay" onClick={handleBack}>
-      <div className="chain-modal" onClick={e => e.stopPropagation()}>
-        <div className="chain-modal-header">
-          <span className="chain-modal-title">
+    <div className={`modal-overlay ${styles.modalOverlay}`} onClick={handleBack}>
+      <div className={styles.modal} onClick={e => e.stopPropagation()}>
+        <div className={styles.modalHeader}>
+          <span className={styles.modalTitle}>
             {chainFormMode === 'add' ? '新建业务线'
               : chainFormMode === 'edit' ? '编辑业务线'
               : chainFormMode === 'json-import' ? 'JSON 批量导入'
               : viewingChain ? viewingChain.title
               : '产业链管理'}
           </span>
-          <div className="chain-modal-header-actions">
+          <div className={styles.modalHeaderActions}>
             {chainFormMode === 'none' && !viewingChain && (
               <>
                 {industryChains.length > 0 && (
-                  <button className="chain-add-btn chain-export-btn" onClick={handleExportChainsPdf} title="导出 PDF">↓ 导出 PDF</button>
+                  <button className={`${styles.addBtn} ${styles.exportBtn}`} onClick={handleExportChainsPdf} title="导出 PDF">↓ 导出 PDF</button>
                 )}
-                <button className="chain-add-btn" onClick={() => { setChainFormMode('json-import'); setChainJsonText(''); setChainJsonError(''); }}>JSON 导入</button>
-                <button className="chain-add-btn" onClick={openAddChainForm}>+ 添加业务线</button>
+                <button className={styles.addBtn} onClick={() => { setChainFormMode('json-import'); setChainJsonText(''); setChainJsonError(''); }}>JSON 导入</button>
+                <button className={styles.addBtn} onClick={openAddChainForm}>+ 添加业务线</button>
               </>
             )}
             {viewingChain && chainFormMode === 'none' && (
-              <button className="chain-item-btn" onClick={() => openEditChainForm(viewingChain)}>编辑</button>
+              <button className={styles.itemBtn} onClick={() => openEditChainForm(viewingChain)}>编辑</button>
             )}
             {(chainFormMode === 'add' || chainFormMode === 'edit') && (
               <button
@@ -191,7 +192,7 @@ export function IndustryChainModal({ stock, open, onClose }: IndustryChainModalP
               >{importingChains ? '导入中…' : '确认导入'}</button>
             )}
             <button
-              className="chain-modal-close"
+              className={styles.modalClose}
               onClick={chainFormMode !== 'none'
                 ? () => { setChainFormMode('none'); setEditingChain(null); }
                 : viewingChain
@@ -202,13 +203,13 @@ export function IndustryChainModal({ stock, open, onClose }: IndustryChainModalP
           </div>
         </div>
 
-        <div className="chain-modal-body">
+        <div className={styles.modalBody}>
           {/* JSON Import form */}
           {chainFormMode === 'json-import' && (
-            <div className="chain-form">
-              <div className="chain-json-hint">
+            <div className={styles.form}>
+              <div className={styles.jsonHint}>
                 <span>粘贴 JSON 数组，每项包含 <code>title</code> 和 <code>content</code> 字段：</span>
-                <pre className="chain-json-example">{`[
+                <pre className={styles.jsonExample}>{`[
   {
     "title": "锂电池业务",
     "content": "上游：..."
@@ -220,7 +221,7 @@ export function IndustryChainModal({ stock, open, onClose }: IndustryChainModalP
 ]`}</pre>
               </div>
               <textarea
-                className="chain-form-content-textarea chain-json-textarea"
+                className={`${styles.formContentTextarea} ${styles.jsonTextarea}`}
                 placeholder="在此粘贴 JSON…"
                 value={chainJsonText}
                 onChange={e => { setChainJsonText(e.target.value); setChainJsonError(''); }}
@@ -229,28 +230,28 @@ export function IndustryChainModal({ stock, open, onClose }: IndustryChainModalP
                 autoFocus
               />
               {chainJsonError && (
-                <div className="chain-json-error">{chainJsonError}</div>
+                <div className={styles.jsonError}>{chainJsonError}</div>
               )}
             </div>
           )}
 
           {/* Read view */}
           {viewingChain && chainFormMode === 'none' && (
-            <MarkdownView className="chain-item-content chain-read-view" markdown={autoFenceBoxArt(viewingChain.content)} />
+            <MarkdownView className={`${styles.itemContent} ${styles.readView}`} markdown={autoFenceBoxArt(viewingChain.content)} />
           )}
 
           {/* Add / Edit form */}
           {(chainFormMode === 'add' || chainFormMode === 'edit') && (
-            <div className="chain-form">
+            <div className={styles.form}>
               <input
-                className="chain-form-title-input"
+                className={styles.formTitleInput}
                 placeholder="业务线名称（如：锂电池业务、光伏业务）"
                 value={chainFormTitle}
                 onChange={e => setChainFormTitle(e.target.value)}
                 autoFocus
               />
               <textarea
-                className="chain-form-content-textarea"
+                className={styles.formContentTextarea}
                 placeholder="产业链示意图（支持 Markdown + 文字图表）"
                 value={chainFormContent}
                 onChange={e => setChainFormContent(e.target.value)}
@@ -262,34 +263,34 @@ export function IndustryChainModal({ stock, open, onClose }: IndustryChainModalP
 
           {/* List */}
           {chainFormMode === 'none' && !viewingChain && (
-            <div className="chain-list">
+            <div className={styles.list}>
               {loadingChains ? (
-                <div className="chain-list-empty">加载中…</div>
+                <div className={styles.listEmpty}>加载中…</div>
               ) : industryChains.length === 0 ? (
-                <div className="chain-list-empty">
-                  <span className="chain-empty-icon">◇</span>
+                <div className={styles.listEmpty}>
+                  <span className={styles.emptyIcon}>◇</span>
                   <span>暂无产业链，点击「+ 添加业务线」开始整理</span>
                 </div>
               ) : (
                 industryChains.map(chain => (
-                  <div key={chain.id} className="chain-item">
-                    <div className="chain-item-header">
+                  <div key={chain.id} className={styles.item}>
+                    <div className={styles.itemHeader}>
                       <button
-                        className="chain-item-toggle"
+                        className={styles.itemToggle}
                         onClick={() => setViewingChain(chain)}
                       >
-                        <span className="chain-item-title">{chain.title}</span>
-                        <span className="chain-item-arrow">▶</span>
+                        <span className={styles.itemTitle}>{chain.title}</span>
+                        <span className={styles.itemArrow}>▶</span>
                       </button>
-                      <div className="chain-item-actions">
+                      <div className={styles.itemActions}>
                         {pendingDeleteChain?.id === chain.id ? (
                           <>
-                            <span className="chain-delete-confirm-text">确认删除？</span>
-                            <button className="chain-item-btn chain-item-btn-danger" onClick={() => handleDeleteChain(chain)}>删除</button>
-                            <button className="chain-item-btn" onClick={() => setPendingDeleteChain(null)}>取消</button>
+                            <span className={styles.deleteConfirmText}>确认删除？</span>
+                            <button className={`${styles.itemBtn} ${styles.itemBtnDanger}`} onClick={() => handleDeleteChain(chain)}>删除</button>
+                            <button className={styles.itemBtn} onClick={() => setPendingDeleteChain(null)}>取消</button>
                           </>
                         ) : (
-                          <button className="chain-item-btn chain-item-btn-danger" onClick={() => setPendingDeleteChain(chain)}>删除</button>
+                          <button className={`${styles.itemBtn} ${styles.itemBtnDanger}`} onClick={() => setPendingDeleteChain(chain)}>删除</button>
                         )}
                       </div>
                     </div>

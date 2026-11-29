@@ -1,5 +1,6 @@
 import { useState } from 'react';
 import { parseImportJson, type ImportMode } from './valuationUtils';
+import styles from './Valuation.module.css';
 
 interface Props {
   onClose: () => void;
@@ -62,39 +63,39 @@ export function ValuationImportModal({ onClose, onImport }: Props) {
   };
 
   return (
-    <div className="val-form-overlay" onClick={onClose}>
-      <div className="val-form-modal val-import-modal" onClick={e => e.stopPropagation()}>
-        <div className="val-form-title">批量导入估值快照（JSON）</div>
+    <div className={styles.formOverlay} onClick={onClose}>
+      <div className={`${styles.formModal} ${styles.importModal}`} onClick={e => e.stopPropagation()}>
+        <div className={styles.formTitle}>批量导入估值快照（JSON）</div>
 
-        <div className="val-import-mode-bar">
+        <div className={styles.importModeBar}>
           <button
-            className={`val-import-mode-btn${mode === 'add' ? ' active' : ''}`}
+            className={`${styles.importModeBtn}${mode === 'add' ? ' active' : ''}`}
             onClick={() => setMode('add')}
           >
             ＋ 新增模式
           </button>
           <button
-            className={`val-import-mode-btn${mode === 'update' ? ' active' : ''}`}
+            className={`${styles.importModeBtn}${mode === 'update' ? ' active' : ''}`}
             onClick={() => setMode('update')}
           >
             ↻ 更新模式
           </button>
         </div>
-        <p className="val-import-hint">
+        <p className={styles.importHint}>
           {mode === 'add'
             ? <>粘贴 JSON 数组，每条记录必须包含 <code>ticker</code>、<code>companyName</code>、<code>snapshotDate</code>，其余字段可选。</>
             : <>更新模式：按 <code>ticker</code> 匹配<strong>最近一条</strong>快照并覆盖，<code>snapshotDate</code> 缺失时自动填今天；JSON 中为 <code>null</code> 的字段保留原值。找不到的 ticker 自动新增。</>
           }
         </p>
-        <pre className="val-import-example">{EXAMPLE}</pre>
+        <pre className={styles.importExample}>{EXAMPLE}</pre>
         <textarea
-          className="val-form-input val-import-textarea"
+          className={`${styles.formInput} ${styles.importTextarea}`}
           placeholder="在此粘贴 JSON…"
           value={json}
           onChange={e => { setJson(e.target.value); setError(null); }}
         />
-        {error && <div className="val-import-error">{error}</div>}
-        <div className="val-form-actions">
+        {error && <div className={styles.importError}>{error}</div>}
+        <div className={styles.formActions}>
           <button className="cancel-btn" onClick={onClose}>取消</button>
           <button className="confirm-btn" disabled={importing || !json.trim()} onClick={submit}>
             {importing ? '处理中…' : mode === 'update' ? '确认更新' : '确认导入'}

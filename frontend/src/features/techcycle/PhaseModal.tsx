@@ -1,6 +1,7 @@
 import { useState, type CSSProperties, type FormEvent } from 'react';
 import { useConfirmDiscard } from '../../shared/ui/feedback/useFeedback';
 import { PHASE_COLORS, PHASE_TYPES, QUARTERS, phaseFormError, type PhaseFormData } from './techCycleUtils';
+import styles from './TechCycle.module.css';
 
 interface PhaseModalProps {
   title: string;
@@ -36,13 +37,13 @@ export function PhaseModal({ title, initial, onSave, onCancel, onDelete }: Reado
   );
 
   return (
-    <div className="tc-modal-overlay" onClick={confirmDiscard}>
-      <div className="tc-modal" onClick={e => e.stopPropagation()}>
-        <div className="tc-modal-header">
+    <div className={styles.modalOverlay} onClick={confirmDiscard}>
+      <div className={styles.modal} onClick={e => e.stopPropagation()}>
+        <div className={styles.modalHeader}>
           <span>{title}</span>
           <button className="cal-modal-close" onClick={onCancel}>✕</button>
         </div>
-        <form className="tc-modal-form" onSubmit={handleSubmit}>
+        <form className={styles.modalForm} onSubmit={handleSubmit}>
           <label>
             <span>阶段名称 *</span>
             <input value={form.title} onChange={e => setField('title', e.target.value)} placeholder="如：爆发增长期" required />
@@ -50,12 +51,12 @@ export function PhaseModal({ title, initial, onSave, onCancel, onDelete }: Reado
 
           <label>
             <span>阶段类型</span>
-            <div className="tc-phase-type-grid">
+            <div className={styles.phaseTypeGrid}>
               {PHASE_TYPES.map(pt => (
                 <button
                   key={pt.value}
                   type="button"
-                  className={`tc-phase-type-btn${form.phaseType === pt.value ? ' active' : ''}`}
+                  className={`${styles.phaseTypeBtn}${form.phaseType === pt.value ? ' active' : ''}`}
                   style={{ '--phase-c': PHASE_COLORS[pt.value] } as CSSProperties}
                   onClick={() => setField('phaseType', pt.value)}
                 >
@@ -65,7 +66,7 @@ export function PhaseModal({ title, initial, onSave, onCancel, onDelete }: Reado
             </div>
           </label>
 
-          <div className="tc-modal-row">
+          <div className={styles.modalRow}>
             <label>
               <span>开始年份 *</span>
               <input type="number" value={form.startYear} onChange={e => setField('startYear', Number(e.target.value))} placeholder="如 1990" required />
@@ -76,7 +77,7 @@ export function PhaseModal({ title, initial, onSave, onCancel, onDelete }: Reado
             </label>
           </div>
 
-          <div className="tc-modal-row">
+          <div className={styles.modalRow}>
             <label>
               <span>结束年份 *</span>
               <input type="number" value={form.endYear} onChange={e => setField('endYear', Number(e.target.value))} placeholder="如 2030" required />
@@ -99,7 +100,7 @@ export function PhaseModal({ title, initial, onSave, onCancel, onDelete }: Reado
 
           {error && <div className="cal-import-modal-err">{error}</div>}
 
-          <div className="tc-modal-actions">
+          <div className={styles.modalActions}>
             {onDelete && (
               <button type="button" className="cal-btn cal-btn-danger" style={{ marginRight: 'auto' }} onClick={onDelete}>删除阶段</button>
             )}

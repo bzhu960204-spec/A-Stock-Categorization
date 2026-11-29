@@ -7,11 +7,13 @@ import {
   getStockDocuments, createStockDocument, updateStockDocument, deleteStockDocument,
   getEarningsReports, createEarningsReport, updateEarningsReport, deleteEarningsReport,
   getErrorMessage,
-  type Stock, type StockDocument, type EarningsReport,
+  type StockSummary, type StockDocument, type EarningsReport,
 } from './api';
 import { useToast } from './shared/ui/feedback/useFeedback';
 import { useFullscreen } from './useFullscreen';
 import { FullscreenToggle } from './FullscreenToggle';
+import styles from './features/stocks/DocumentCenter.module.css';
+import shared from './features/stocks/StocksShared.module.css';
 
 type UnifiedDocItem =
   | { kind: 'doc'; data: StockDocument }
@@ -24,7 +26,7 @@ async function processImagesBeforeSave(html: string): Promise<string> {
 }
 
 interface DocumentCenterModalProps {
-  stock: Stock;
+  stock: StockSummary;
   onClose: () => void;
 }
 
@@ -293,25 +295,25 @@ export function DocumentCenterModal({ stock, onClose }: DocumentCenterModalProps
         {/* ---- List View ---- */}
         {docViewMode === 'list' && (
           <>
-            <div className="doc-modal-header">
-              <div className="doc-modal-title-row">
+            <div className={styles.docModalHeader}>
+              <div className={styles.docModalTitleRow}>
                 <h2>{stock.code} {stock.name}</h2>
-                <span className="doc-modal-subtitle">研究日志</span>
+                <span className={styles.docModalSubtitle}>研究日志</span>
               </div>
               <button
-                className="doc-new-btn"
+                className={styles.docNewBtn}
                 onClick={() => { setEditDocTitle(''); setEditDocContent(''); setEditDocCategory(docCategoryFilter !== '全部' && docCategoryFilter !== '财报' ? docCategoryFilter : ''); setDocViewMode('compose'); }}
                 disabled={savingDocument}
               >+ 新建日志</button>
               <button
-                className="doc-new-btn"
+                className={styles.docNewBtn}
                 onClick={openEarningsCompose}
                 disabled={savingDocument}
               >+ 新建财报</button>
             </div>
 
             {/* 过滤栏 */}
-            <div className="doc-filter-bar">
+            <div className={styles.docFilterBar}>
               <div className="doc-category-pills">
                 {docFilterCategories.map(cat => (
                   <button
@@ -322,30 +324,30 @@ export function DocumentCenterModal({ stock, onClose }: DocumentCenterModalProps
                 ))}
               </div>
             </div>
-            <div className="doc-search-bar">
+            <div className={styles.docSearchBar}>
               <input
-                className="doc-title-search"
+                className={styles.docTitleSearch}
                 type="text"
                 placeholder="搜索标题或内容…"
                 value={docTitleFilter}
                 onChange={e => setDocTitleFilter(e.target.value)}
               />
               {docTitleFilter && (
-                <button className="doc-search-clear" onClick={() => setDocTitleFilter('')}>×</button>
+                <button className={styles.docSearchClear} onClick={() => setDocTitleFilter('')}>×</button>
               )}
             </div>
 
-            <div className="doc-list-scroll">
+            <div className={styles.docListScroll}>
               {documentsLoading ? (
-                <div className="timeline-empty">加载中...</div>
+                <div className={shared.timelineEmpty}>加载中...</div>
               ) : filteredDocItems.length === 0 ? (
-                <div className="doc-empty-state">
-                  <div className="doc-empty-icon">{allDocItems.length === 0 ? '📓' : '🔍'}</div>
+                <div className={styles.docEmptyState}>
+                  <div className={styles.docEmptyIcon}>{allDocItems.length === 0 ? '📓' : '🔍'}</div>
                   <p>{allDocItems.length === 0 ? '还没有日志' : '没有匹配的记录'}</p>
-                  <p className="doc-empty-sub">{allDocItems.length === 0 ? '点击「新建日志」或「新建财报」开始记录' : '请调整搜索或分类过滤条件'}</p>
+                  <p className={styles.docEmptySub}>{allDocItems.length === 0 ? '点击「新建日志」或「新建财报」开始记录' : '请调整搜索或分类过滤条件'}</p>
                 </div>
               ) : (
-                <div className="doc-list">
+                <div className={styles.docList}>
                   {filteredDocItems.map(item => {
                     const isEarnings = item.kind === 'earnings';
                     const title = item.data.title;
@@ -365,13 +367,13 @@ export function DocumentCenterModal({ stock, onClose }: DocumentCenterModalProps
                     if (isEarnings) {
                       const r = (item.data as EarningsReport).result;
                       resultLabel = r === 'BEAT' ? '超预期' : r === 'MISS' ? '低预期' : r === 'IN_LINE' ? '符合预期' : null;
-                      resultClass = r === 'BEAT' ? 'earnings-beat' : r === 'MISS' ? 'earnings-miss' : r === 'IN_LINE' ? 'earnings-inline' : '';
+                      resultClass = r === 'BEAT' ? styles.earningsBeat : r === 'MISS' ? styles.earningsMiss : r === 'IN_LINE' ? styles.earningsInline : '';
                     }
 
                     return (
                       <article
                         key={`${item.kind}-${item.data.id}`}
-                        className="doc-card"
+                        className={styles.docCard}
                         onClick={() => {
                           if (isEarnings) {
                             setSelectedEarnings(item.data as EarningsReport);
@@ -382,18 +384,18 @@ export function DocumentCenterModal({ stock, onClose }: DocumentCenterModalProps
                           }
                         }}
                       >
-                        <div className="doc-card-date">
-                          <span className="doc-card-day">{dt.getDate()}</span>
-                          <span className="doc-card-month">{dt.toLocaleDateString('zh-CN', { year: 'numeric', month: 'short' })}</span>
+                        <div className={styles.docCardDate}>
+                          <span className={styles.docCardDay}>{dt.getDate()}</span>
+                          <span className={styles.docCardMonth}>{dt.toLocaleDateString('zh-CN', { year: 'numeric', month: 'short' })}</span>
                         </div>
-                        <div className="doc-card-body">
-                          <div className="doc-card-title-row">
-                            <h3 className="doc-card-title">{title}</h3>
-                            {category && <span className={`doc-category-badge${isEarnings ? ' earnings-cat' : ''}`}>{category}</span>}
-                            {resultLabel && <span className={`earnings-result-badge ${resultClass}`}>{resultLabel}</span>}
+                        <div className={styles.docCardBody}>
+                          <div className={styles.docCardTitleRow}>
+                            <h3 className={styles.docCardTitle}>{title}</h3>
+                            {category && <span className={`${styles.docCategoryBadge}${isEarnings ? ` ${styles.earningsCat}` : ''}`}>{category}</span>}
+                            {resultLabel && <span className={`${styles.earningsResultBadge} ${resultClass}`}>{resultLabel}</span>}
                           </div>
-                          <p className="doc-card-preview">{preview}{rawContent.length > 120 ? '…' : ''}</p>
-                          <div className="doc-card-meta">
+                          <p className={styles.docCardPreview}>{preview}{rawContent.length > 120 ? '…' : ''}</p>
+                          <div className={styles.docCardMeta}>
                             <span>{timeStr}</span>
                             {isEarnings && (item.data as EarningsReport).fiscalPeriod && <span>{(item.data as EarningsReport).fiscalPeriod}</span>}
                             {isEarnings && (item.data as EarningsReport).reportDate && <span>发布：{(item.data as EarningsReport).reportDate}</span>}
@@ -401,7 +403,7 @@ export function DocumentCenterModal({ stock, onClose }: DocumentCenterModalProps
                             {!isEarnings && (item.data as StockDocument).updatedAt !== createdAt && <span>已编辑</span>}
                           </div>
                         </div>
-                        <span className="doc-card-arrow">›</span>
+                        <span className={styles.docCardArrow}>›</span>
                       </article>
                     );
                   })}
@@ -418,11 +420,11 @@ export function DocumentCenterModal({ stock, onClose }: DocumentCenterModalProps
         {/* ---- Read View ---- */}
         {docViewMode === 'read' && selectedDocument && (
           <>
-            <div className="doc-modal-header">
-              <button className="doc-back-btn" onClick={() => setDocViewMode('list')}>‹ 返回列表</button>
-              <div className="doc-read-actions">
-                <FullscreenToggle className="doc-action-edit" fullscreen={fullscreen} onToggle={toggleFullscreen} />
-                <button className="doc-action-edit" onClick={() => {
+            <div className={styles.docModalHeader}>
+              <button className={styles.docBackBtn} onClick={() => setDocViewMode('list')}>‹ 返回列表</button>
+              <div className={styles.docReadActions}>
+                <FullscreenToggle className={styles.docActionEdit} fullscreen={fullscreen} onToggle={toggleFullscreen} />
+                <button className={styles.docActionEdit} onClick={() => {
                   const html = toEditorHtml(selectedDocument.content);
                   setEditDocTitle(selectedDocument.title);
                   setEditDocCategory(selectedDocument.category || '');
@@ -430,25 +432,25 @@ export function DocumentCenterModal({ stock, onClose }: DocumentCenterModalProps
                   editDocContentRef.current = html;
                   setDocViewMode('edit');
                 }}>编辑</button>
-                <button className="doc-action-delete" onClick={() => setPendingDeleteDoc(selectedDocument)}>删除</button>
+                <button className={styles.docActionDelete} onClick={() => setPendingDeleteDoc(selectedDocument)}>删除</button>
               </div>
             </div>
 
-            <div className="doc-read-scroll">
-              <div className="doc-read-meta">
+            <div className={styles.docReadScroll}>
+              <div className={styles.docReadMeta}>
                 <time>{new Date(selectedDocument.createdAt).toLocaleString('zh-CN', { hour12: false })}</time>
                 {selectedDocument.updatedAt !== selectedDocument.createdAt && (
-                  <span className="doc-read-edited">已编辑 · {new Date(selectedDocument.updatedAt).toLocaleString('zh-CN', { hour12: false })}</span>
+                  <span className={styles.docReadEdited}>已编辑 · {new Date(selectedDocument.updatedAt).toLocaleString('zh-CN', { hour12: false })}</span>
                 )}
                 {selectedDocument.category && (
-                  <span className="doc-category-badge">{selectedDocument.category}</span>
+                  <span className={styles.docCategoryBadge}>{selectedDocument.category}</span>
                 )}
               </div>
-              <h1 className="doc-read-title">{selectedDocument.title}</h1>
+              <h1 className={styles.docReadTitle}>{selectedDocument.title}</h1>
               {isHtmlContent(selectedDocument.content) ? (
                 <DocEditor value={selectedDocument.content} onChange={() => {}} readonly />
               ) : (
-                <MarkdownView className="doc-markdown-body" markdown={selectedDocument.content} />
+                <MarkdownView className={shared.docMarkdownBody} markdown={selectedDocument.content} />
               )}
             </div>
 
@@ -459,12 +461,12 @@ export function DocumentCenterModal({ stock, onClose }: DocumentCenterModalProps
             {/* Delete confirm inline */}
             {pendingDeleteDoc && (
               <div className="modal-overlay" onClick={() => !savingDocument && setPendingDeleteDoc(null)}>
-                <div className="glass-modal delete-confirm-modal" onClick={e => e.stopPropagation()}>
+                <div className={`glass-modal ${shared.deleteConfirmModal}`} onClick={e => e.stopPropagation()}>
                   <h2>确认删除日志</h2>
-                  <div className="delete-confirm-body">
-                    <p className="delete-confirm-text">将要删除：</p>
-                    <p className="delete-confirm-target">《{pendingDeleteDoc.title}》</p>
-                    <p className="delete-confirm-sub">此操作不可撤销。</p>
+                  <div className={shared.deleteConfirmBody}>
+                    <p className={shared.deleteConfirmText}>将要删除：</p>
+                    <p className={shared.deleteConfirmTarget}>《{pendingDeleteDoc.title}》</p>
+                    <p className={shared.deleteConfirmSub}>此操作不可撤销。</p>
                   </div>
                   <div className="modal-actions">
                     <button className="cancel-btn" onClick={() => setPendingDeleteDoc(null)} disabled={savingDocument}>取消</button>
@@ -482,9 +484,9 @@ export function DocumentCenterModal({ stock, onClose }: DocumentCenterModalProps
         {(docViewMode === 'compose' || docViewMode === 'edit') && (
           <>
             <div className="rp-modal-header">
-              <div className="rp-modal-header-left doc-compose-edit-meta">
-                <div className="doc-compose-header-top">
-                  <button className="doc-back-btn" onClick={() => {
+              <div className={`rp-modal-header-left ${styles.docComposeEditMeta}`}>
+                <div className={styles.docComposeHeaderTop}>
+                  <button className={styles.docBackBtn} onClick={() => {
                     if (docViewMode === 'edit') { setDocViewMode('read'); }
                     else { setDocViewMode('list'); }
                   }}>‹ {docViewMode === 'edit' ? '返回阅读' : '返回列表'}</button>
@@ -492,7 +494,7 @@ export function DocumentCenterModal({ stock, onClose }: DocumentCenterModalProps
                     {docViewMode === 'edit' ? '编辑日志' : '新建日志'}
                   </span>
                 </div>
-                <div className="doc-compose-title-row">
+                <div className={styles.docComposeTitleRow}>
                   <input
                     className="rp-modal-title-input"
                     type="text"
@@ -502,10 +504,10 @@ export function DocumentCenterModal({ stock, onClose }: DocumentCenterModalProps
                     autoFocus
                   />
                 </div>
-                <div className="doc-compose-category-row">
-                  <label className="doc-compose-category-label">分类：</label>
+                <div className={styles.docComposeCategoryRow}>
+                  <label className={styles.docComposeCategoryLabel}>分类：</label>
                   <input
-                    className="doc-compose-category-input"
+                    className={styles.docComposeCategoryInput}
                     type="text"
                     list="doc-category-presets"
                     placeholder="留空 / 财报 / 调研 / 观察…"
@@ -556,43 +558,43 @@ export function DocumentCenterModal({ stock, onClose }: DocumentCenterModalProps
         {/* ---- Earnings Read View ---- */}
         {docViewMode === 'earnings-read' && selectedEarnings && (
           <>
-            <div className="doc-modal-header">
-              <button className="doc-back-btn" onClick={() => setDocViewMode('list')}>‹ 返回列表</button>
-              <div className="doc-read-actions">
-                <FullscreenToggle className="doc-action-edit" fullscreen={fullscreen} onToggle={toggleFullscreen} />
-                <button className="doc-action-edit" onClick={() => openEarningsEdit(selectedEarnings)}>编辑</button>
-                <button className="doc-action-delete" onClick={() => setPendingDeleteEarnings(selectedEarnings)}>删除</button>
+            <div className={styles.docModalHeader}>
+              <button className={styles.docBackBtn} onClick={() => setDocViewMode('list')}>‹ 返回列表</button>
+              <div className={styles.docReadActions}>
+                <FullscreenToggle className={styles.docActionEdit} fullscreen={fullscreen} onToggle={toggleFullscreen} />
+                <button className={styles.docActionEdit} onClick={() => openEarningsEdit(selectedEarnings)}>编辑</button>
+                <button className={styles.docActionDelete} onClick={() => setPendingDeleteEarnings(selectedEarnings)}>删除</button>
               </div>
             </div>
 
-            <div className="doc-read-scroll">
-              <div className="doc-read-meta">
+            <div className={styles.docReadScroll}>
+              <div className={styles.docReadMeta}>
                 <time>{new Date(selectedEarnings.createdAt).toLocaleString('zh-CN', { hour12: false })}</time>
                 {selectedEarnings.updatedAt !== selectedEarnings.createdAt && (
-                  <span className="doc-read-edited">已编辑 · {new Date(selectedEarnings.updatedAt).toLocaleString('zh-CN', { hour12: false })}</span>
+                  <span className={styles.docReadEdited}>已编辑 · {new Date(selectedEarnings.updatedAt).toLocaleString('zh-CN', { hour12: false })}</span>
                 )}
-                <span className="doc-category-badge earnings-cat">财报</span>
+                <span className={`${styles.docCategoryBadge} ${styles.earningsCat}`}>财报</span>
               </div>
-              <div className="earnings-read-header">
-                <h1 className="doc-read-title">{selectedEarnings.title}</h1>
-                <div className="earnings-read-meta-row">
+              <div className={styles.earningsReadHeader}>
+                <h1 className={styles.docReadTitle}>{selectedEarnings.title}</h1>
+                <div className={styles.earningsReadMetaRow}>
                   {selectedEarnings.result && (
-                    <span className={`earnings-result-badge large ${selectedEarnings.result === 'BEAT' ? 'earnings-beat' : selectedEarnings.result === 'MISS' ? 'earnings-miss' : 'earnings-inline'}`}>
+                    <span className={`${styles.earningsResultBadge} large ${selectedEarnings.result === 'BEAT' ? styles.earningsBeat : selectedEarnings.result === 'MISS' ? styles.earningsMiss : styles.earningsInline}`}>
                       {selectedEarnings.result === 'BEAT' ? '超预期 Beat' : selectedEarnings.result === 'MISS' ? '低预期 Miss' : '符合预期 In-line'}
                     </span>
                   )}
-                  {selectedEarnings.fiscalPeriod && <span className="earnings-meta-chip">{selectedEarnings.fiscalPeriod}</span>}
-                  {selectedEarnings.reportDate && <span className="earnings-meta-chip">📅 {selectedEarnings.reportDate}</span>}
+                  {selectedEarnings.fiscalPeriod && <span className={styles.earningsMetaChip}>{selectedEarnings.fiscalPeriod}</span>}
+                  {selectedEarnings.reportDate && <span className={styles.earningsMetaChip}>📅 {selectedEarnings.reportDate}</span>}
                 </div>
               </div>
               {selectedEarnings.content?.trim() ? (
                 isHtmlContent(selectedEarnings.content) ? (
                   <DocEditor value={selectedEarnings.content} onChange={() => {}} readonly />
                 ) : (
-                  <MarkdownView className="doc-markdown-body" markdown={selectedEarnings.content} />
+                  <MarkdownView className={shared.docMarkdownBody} markdown={selectedEarnings.content} />
                 )
               ) : (
-                <div className="profile-section-empty" style={{ marginTop: 24 }}>
+                <div className={shared.profileSectionEmpty} style={{ marginTop: 24 }}>
                   <span>暂无详细记录</span>
                 </div>
               )}
@@ -604,12 +606,12 @@ export function DocumentCenterModal({ stock, onClose }: DocumentCenterModalProps
 
             {pendingDeleteEarnings && (
               <div className="modal-overlay" onClick={() => !savingEarnings && setPendingDeleteEarnings(null)}>
-                <div className="glass-modal delete-confirm-modal" onClick={e => e.stopPropagation()}>
+                <div className={`glass-modal ${shared.deleteConfirmModal}`} onClick={e => e.stopPropagation()}>
                   <h2>确认删除财报记录</h2>
-                  <div className="delete-confirm-body">
-                    <p className="delete-confirm-text">将要删除：</p>
-                    <p className="delete-confirm-target">《{pendingDeleteEarnings.title}》</p>
-                    <p className="delete-confirm-sub">此操作不可撤销。</p>
+                  <div className={shared.deleteConfirmBody}>
+                    <p className={shared.deleteConfirmText}>将要删除：</p>
+                    <p className={shared.deleteConfirmTarget}>《{pendingDeleteEarnings.title}》</p>
+                    <p className={shared.deleteConfirmSub}>此操作不可撤销。</p>
                   </div>
                   <div className="modal-actions">
                     <button className="cancel-btn" onClick={() => setPendingDeleteEarnings(null)} disabled={savingEarnings}>取消</button>
@@ -627,9 +629,9 @@ export function DocumentCenterModal({ stock, onClose }: DocumentCenterModalProps
         {(docViewMode === 'earnings-compose' || docViewMode === 'earnings-edit') && (
           <>
             <div className="rp-modal-header">
-              <div className="rp-modal-header-left doc-compose-edit-meta">
-                <div className="doc-compose-header-top">
-                  <button className="doc-back-btn" onClick={() => {
+              <div className={`rp-modal-header-left ${styles.docComposeEditMeta}`}>
+                <div className={styles.docComposeHeaderTop}>
+                  <button className={styles.docBackBtn} onClick={() => {
                     if (docViewMode === 'earnings-edit') setDocViewMode('earnings-read');
                     else setDocViewMode('list');
                   }}>‹ {docViewMode === 'earnings-edit' ? '返回阅读' : '返回列表'}</button>
@@ -637,7 +639,7 @@ export function DocumentCenterModal({ stock, onClose }: DocumentCenterModalProps
                     {docViewMode === 'earnings-edit' ? '编辑财报记录' : '新建财报记录'}
                   </span>
                 </div>
-                <div className="doc-compose-title-row">
+                <div className={styles.docComposeTitleRow}>
                   <input
                     className="rp-modal-title-input"
                     type="text"
@@ -647,16 +649,16 @@ export function DocumentCenterModal({ stock, onClose }: DocumentCenterModalProps
                     autoFocus
                   />
                 </div>
-                <div className="earnings-form-meta-row">
+                <div className={styles.earningsFormMetaRow}>
                   <input
-                    className="earnings-meta-input"
+                    className={styles.earningsMetaInput}
                     type="text"
                     placeholder="财报期，如 2026Q1"
                     value={earningsFormPeriod}
                     onChange={e => setEarningsFormPeriod(e.target.value)}
                   />
                   <select
-                    className="earnings-meta-select"
+                    className={styles.earningsMetaSelect}
                     value={earningsFormResult}
                     onChange={e => setEarningsFormResult(e.target.value as 'BEAT' | 'MISS' | 'IN_LINE' | '')}
                   >
@@ -666,7 +668,7 @@ export function DocumentCenterModal({ stock, onClose }: DocumentCenterModalProps
                     <option value="MISS">低预期 Miss</option>
                   </select>
                   <input
-                    className="earnings-meta-input"
+                    className={styles.earningsMetaInput}
                     type="date"
                     title="财报发布日期"
                     value={earningsFormDate}

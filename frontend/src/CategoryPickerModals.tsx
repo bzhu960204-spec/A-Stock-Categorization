@@ -1,5 +1,6 @@
 import type { CSSProperties, Dispatch, SetStateAction } from 'react';
 import type { Category } from './api';
+import styles from './features/stocks/StockList.module.css';
 
 interface NewStockCategoryPickerModalProps {
   open: boolean;
@@ -19,17 +20,17 @@ export function NewStockCategoryPickerModal({
   if (!open) return null;
   return (
     <div className="modal-overlay" style={{ zIndex: 1100 }} onClick={onOverlayClose}>
-      <div className="glass-modal assign-modal" onClick={e => e.stopPropagation()}>
-        <div className="assign-modal-header">
+      <div className={`glass-modal ${styles.assignModal}`} onClick={e => e.stopPropagation()}>
+        <div className={styles.assignModalHeader}>
           <h2>选择分类</h2>
           {selectedIds.size > 0 && (
-            <span className="assign-modal-stock">已选 {selectedIds.size} 个</span>
+            <span className={styles.assignModalStock}>已选 {selectedIds.size} 个</span>
           )}
         </div>
         {categories.length > 5 && (
-          <div className="assign-search-box">
+          <div className={styles.assignSearchBox}>
             <input
-              className="assign-search-input"
+              className={styles.assignSearchInput}
               type="text"
               placeholder="搜索分类…"
               value={search}
@@ -38,7 +39,7 @@ export function NewStockCategoryPickerModal({
             />
           </div>
         )}
-        <div className="assign-tag-cloud">
+        <div className={styles.assignTagCloud}>
           {categories
             .filter(cat =>
               !search ||
@@ -50,7 +51,7 @@ export function NewStockCategoryPickerModal({
               return (
                 <button
                   key={cat.id}
-                  className={`assign-tag ${selected ? 'selected' : ''}`}
+                  className={`${styles.assignTag} ${selected ? 'selected' : ''}`}
                   style={{ '--cat-color': cat.color || '#6366f1' } as CSSProperties}
                   title={cat.description || ''}
                   onClick={() => setSelectedIds(prev => {
@@ -59,9 +60,9 @@ export function NewStockCategoryPickerModal({
                     return next;
                   })}
                 >
-                  <span className="assign-tag-dot" />
+                  <span className={styles.assignTagDot} />
                   <span>{cat.name}</span>
-                  {selected && <span className="assign-tag-check">✓</span>}
+                  {selected && <span className={styles.assignTagCheck}>✓</span>}
                 </button>
               );
             })}
@@ -102,60 +103,60 @@ export function CategoryFilterModal({
   );
   return (
     <div className="modal-overlay" onClick={onClose}>
-      <div className="glass-modal cat-filter-modal" onClick={e => e.stopPropagation()}>
-        <div className="cat-filter-modal-header">
-          <span className="cat-filter-modal-title">分类筛选</span>
-          <div className="cat-filter-modal-modes">
+      <div className={`glass-modal ${styles.catFilterModal}`} onClick={e => e.stopPropagation()}>
+        <div className={styles.catFilterModalHeader}>
+          <span className={styles.catFilterModalTitle}>分类筛选</span>
+          <div className={styles.catFilterModalModes}>
             <button
-              className={`mode-btn ${filterMode === 'union' ? 'active' : ''}`}
+              className={`${styles.modeBtn} ${filterMode === 'union' ? 'active' : ''}`}
               onClick={() => onFilterModeChange('union')}
               title="包含任意一个选中的分类"
             >任一</button>
             <button
-              className={`mode-btn ${filterMode === 'intersection' ? 'active' : ''}`}
+              className={`${styles.modeBtn} ${filterMode === 'intersection' ? 'active' : ''}`}
               onClick={() => onFilterModeChange('intersection')}
               title="同时包含所有选中的分类"
             >全部</button>
           </div>
-          <button className="cat-filter-modal-close" onClick={onClose}>✕</button>
+          <button className={styles.catFilterModalClose} onClick={onClose}>✕</button>
         </div>
-        <div className="cat-filter-modal-search">
+        <div className={styles.catFilterModalSearch}>
           <input
             type="text"
-            className="cat-filter-search-input"
+            className={styles.catFilterSearchInput}
             placeholder="搜索分类…"
             value={searchQuery}
             onChange={e => onSearchChange(e.target.value)}
             autoFocus
           />
           {searchQuery && (
-            <button className="cat-filter-search-clear" onClick={() => onSearchChange('')}>✕</button>
+            <button className={styles.catFilterSearchClear} onClick={() => onSearchChange('')}>✕</button>
           )}
         </div>
-        <div className="cat-filter-modal-list">
+        <div className={styles.catFilterModalList}>
           {matches.map(cat => {
             const count = categoryCounts.get(cat.id) || 0;
             const isSelected = selectedCategoryIds.has(cat.id);
             return (
-              <div key={cat.id} className="cat-filter-modal-row">
+              <div key={cat.id} className={styles.catFilterModalRow}>
                 <button
-                  className={`category-chip ${isSelected ? 'selected' : ''}`}
+                  className={`${styles.categoryChip} ${isSelected ? 'selected' : ''}`}
                   style={{ '--chip-color': cat.color || '#6366f1' } as CSSProperties}
                   onClick={() => onToggleCategory(cat.id)}
                   title={cat.description || cat.name}
                 >
-                  <span className="chip-dot" />
-                  <span className="chip-name">{cat.name}</span>
-                  {count > 0 && <span className="chip-count">{count}</span>}
+                  <span className={styles.chipDot} />
+                  <span className={styles.chipName}>{cat.name}</span>
+                  {count > 0 && <span className={styles.chipCount}>{count}</span>}
                 </button>
-                <div className="cat-filter-row-actions">
+                <div className={styles.catFilterRowActions}>
                   <button
-                    className="cat-row-action-btn edit"
+                    className={`${styles.catRowActionBtn} edit`}
                     onClick={() => onEditCategory(cat)}
                     title="编辑分类"
                   >✎</button>
                   <button
-                    className="cat-row-action-btn delete"
+                    className={`${styles.catRowActionBtn} delete`}
                     onClick={() => onDeleteCategory(cat)}
                     title="删除分类"
                   >🗑</button>
@@ -164,17 +165,17 @@ export function CategoryFilterModal({
             );
           })}
           {matches.length === 0 && (
-            <p className="empty-hint" style={{ padding: '16px' }}>无匹配分类</p>
+            <p className={styles.emptyHint} style={{ padding: '16px' }}>无匹配分类</p>
           )}
         </div>
-        <div className="cat-filter-modal-footer">
+        <div className={styles.catFilterModalFooter}>
           {selectedCategoryIds.size > 0
-            ? <span className="filter-active-label">已选 {selectedCategoryIds.size} 个</span>
-            : <span className="filter-active-label">共 {categories.length} 个分类</span>
+            ? <span className={styles.filterActiveLabel}>已选 {selectedCategoryIds.size} 个</span>
+            : <span className={styles.filterActiveLabel}>共 {categories.length} 个分类</span>
           }
           <div style={{ display: 'flex', gap: 8 }}>
             {selectedCategoryIds.size > 0 && (
-              <button className="clear-filter-btn" onClick={onClearSelected}>清除</button>
+              <button className={styles.clearFilterBtn} onClick={onClearSelected}>清除</button>
             )}
             <button className="confirm-btn" onClick={onClose}>完成</button>
           </div>

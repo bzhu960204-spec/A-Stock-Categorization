@@ -1,0 +1,364 @@
+/* ===== Company Profile — Two-Panel Redesign ===== */
+
+.modal {
+  width: min(960px, 96vw);
+  max-height: min(88vh, 860px);
+  display: flex;
+  flex-direction: column;
+  padding: 0;
+}
+
+/* Header */
+
+.header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 14px 20px;
+  border-bottom: 1px solid var(--border);
+  flex-shrink: 0;
+  gap: 12px;
+}
+
+.headerLeft {
+  display: flex;
+  align-items: baseline;
+  gap: 8px;
+  min-width: 0;
+}
+
+.headerCode {
+  font-family: 'JetBrains Mono', monospace;
+  font-size: 1rem;
+  font-weight: 700;
+  color: var(--accent);
+  letter-spacing: 0.06em;
+  flex-shrink: 0;
+}
+
+.headerName {
+  font-size: 0.95rem;
+  font-weight: 700;
+  color: var(--text-primary);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.headerTag {
+  font-size: 0.65rem;
+  color: var(--text-muted);
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  flex-shrink: 0;
+}
+
+.headerRight {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-shrink: 0;
+}
+
+.headerBtn {
+  height: 28px;
+  padding: 0 14px;
+  border-radius: 3px;
+  font-size: 0.76rem;
+  font-weight: 600;
+  font-family: 'JetBrains Mono', monospace;
+  letter-spacing: 0.04em;
+  cursor: pointer;
+  border: 1px solid color-mix(in srgb, var(--accent) 45%, transparent);
+  background: var(--accent-dim);
+  color: var(--accent);
+  transition: background 0.15s, border-color 0.15s;
+}
+
+.headerBtn:hover:not(:disabled) {
+  background: color-mix(in srgb, var(--accent) 22%, transparent);
+  border-color: color-mix(in srgb, var(--accent) 65%, transparent);
+}
+
+.headerBtn:disabled { opacity: 0.45; cursor: default; }
+
+.headerBtn.secondary {
+  background: transparent;
+  border-color: var(--border-mid);
+  color: var(--text-secondary);
+}
+
+.headerBtn.secondary:hover {
+  border-color: var(--border-bright);
+  color: var(--text-primary);
+  background: var(--hover-bg);
+}
+
+.headerBtn.ghost {
+  background: transparent;
+  border-color: var(--border-mid);
+  color: var(--text-muted);
+}
+
+.headerBtn.ghost:hover {
+  color: var(--text-secondary);
+  background: var(--hover-bg);
+}
+
+/* Basic Info Edit Modal */
+
+.basicInfoModal {
+  width: 380px;
+}
+
+.basicInfoSelect {
+  width: 100%;
+  padding: 8px 10px;
+  border: 1px solid var(--border-mid);
+  border-radius: 2px;
+  background: var(--input-bg);
+  color: var(--text-primary);
+  font-size: 0.83rem;
+  font-family: 'JetBrains Mono', monospace;
+  outline: none;
+  transition: border-color 0.12s;
+  cursor: pointer;
+}
+
+.basicInfoSelect:focus { border-color: var(--accent); }
+
+.basicInfoOptional {
+  font-size: 0.55rem;
+  color: var(--text-muted);
+  font-weight: 400;
+  letter-spacing: 0.06em;
+  text-transform: lowercase;
+  margin-left: 4px;
+}
+
+/* Two-panel body */
+
+.body {
+  display: flex;
+  flex: 1;
+  overflow: hidden;
+}
+
+/* Section nav */
+
+.nav {
+  width: 178px;
+  flex-shrink: 0;
+  border-right: 1px solid var(--border);
+  padding: 12px 0;
+  overflow-y: auto;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.navItem {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  padding: 9px 16px;
+  background: none;
+  border: none;
+  cursor: pointer;
+  text-align: left;
+  width: 100%;
+  border-left: 2px solid transparent;
+  transition: background 0.12s, border-color 0.12s;
+}
+
+.navItem:hover {
+  background: var(--hover-bg);
+  border-left-color: var(--border-bright);
+}
+
+.navItem:global(.active) {
+  background: var(--accent-dim);
+  border-left-color: var(--accent);
+}
+
+.navDot {
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  flex-shrink: 0;
+  border: 1px solid var(--border-bright);
+  background: transparent;
+  transition: background 0.15s, border-color 0.15s;
+}
+
+.navDot:global(.filled) {
+  background: var(--accent-3);
+  border-color: var(--accent-3);
+}
+
+.navItem:global(.active) .navDot:global(.filled) {
+  background: var(--accent);
+  border-color: var(--accent);
+}
+
+.navLabel {
+  font-size: 0.78rem;
+  color: var(--text-secondary);
+  letter-spacing: 0.01em;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.navItem:global(.active) .navLabel {
+  color: var(--accent);
+  font-weight: 600;
+}
+
+/* Content pane */
+
+.content {
+  flex: 1;
+  overflow-y: auto;
+  min-width: 0;
+}
+
+.sectionView {
+  padding: 22px 28px 24px;
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  min-height: 100%;
+}
+
+.sectionHeading {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  border-bottom: 1px solid var(--border);
+  padding-bottom: 10px;
+}
+
+.sectionHeading h3 {
+  margin: 0;
+  font-family: 'JetBrains Mono', monospace;
+  font-size: 0.72rem;
+  font-weight: 700;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  color: var(--accent);
+}
+
+.sectionEditBtn {
+  height: 24px;
+  padding: 0 11px;
+  border-radius: 3px;
+  font-size: 0.7rem;
+  font-weight: 600;
+  cursor: pointer;
+  border: 1px solid var(--border-mid);
+  background: transparent;
+  color: var(--text-muted);
+  transition: all 0.12s;
+  flex-shrink: 0;
+}
+
+.sectionEditBtn:hover {
+  border-color: color-mix(in srgb, var(--accent) 55%, transparent);
+  color: var(--accent);
+  background: var(--accent-dim);
+}
+
+/* Read state */
+
+.sectionRead {
+  flex: 1;
+}
+
+.emptyIcon {
+  font-size: 0.7rem;
+  color: var(--border-bright);
+}
+
+/* JSON Import (unchanged) */
+
+.jsonImportModalOverlay { z-index: 260; }
+
+/* ──────────────────────────────────────────────────────────────────── */
+
+.jsonImportModal { width: 760px; max-width: 92vw; }
+
+.jsonImportModal .jsonImportPanel { margin: 12px 18px 0; }
+
+.jsonImportPanel {
+  margin: 10px 18px 0;
+  padding: 10px;
+  border: 1px solid var(--border-mid);
+  border-left: 2px solid var(--accent);
+  background: color-mix(in srgb, var(--panel-bg-2) 82%, transparent);
+}
+
+.jsonImportLabel {
+  display: block;
+  margin-bottom: 6px;
+  color: var(--accent);
+  font-family: 'JetBrains Mono', monospace;
+  font-size: 0.62rem;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+}
+
+.jsonImportTextarea {
+  width: 100%;
+  min-height: 140px;
+  border: 1px solid var(--border-mid);
+  background: var(--input-bg);
+  color: var(--text-primary);
+  padding: 8px 10px;
+  font-family: 'JetBrains Mono', monospace;
+  font-size: 0.76rem;
+  line-height: 1.6;
+  resize: vertical;
+}
+
+.jsonImportTextarea:focus { outline: none; border-color: var(--accent); }
+
+.jsonImportError { margin: 8px 0 0; color: var(--danger); font-size: 0.75rem; }
+
+.jsonImportActions { display: flex; justify-content: flex-end; gap: 8px; margin-top: 10px; }
+
+/* ── Industry Chain (产业链) ─────────────────────────────────────────── */
+
+.sectionHeadingActions {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  flex-shrink: 0;
+}
+
+.sectionChainBtn {
+  height: 24px;
+  padding: 0 11px;
+  border-radius: 3px;
+  font-size: 0.7rem;
+  font-weight: 600;
+  cursor: pointer;
+  border: 1px solid color-mix(in srgb, var(--accent) 45%, transparent);
+  background: var(--accent-dim);
+  color: var(--accent);
+  transition: all 0.12s;
+  flex-shrink: 0;
+}
+
+.sectionChainBtn:hover {
+  background: color-mix(in srgb, var(--accent) 18%, transparent);
+  border-color: var(--accent);
+}
+
+@media (max-width: 768px) {
+  .body { flex-direction: column; }
+  .nav { width: 100%; flex-direction: row; overflow-x: auto; border-right: none; border-bottom: 1px solid var(--border); padding: 6px; }
+  .navItem { border-left: none; border-bottom: 2px solid transparent; flex-shrink: 0; }
+  .navItem:global(.active) { border-bottom-color: var(--accent); border-left-color: transparent; }
+}

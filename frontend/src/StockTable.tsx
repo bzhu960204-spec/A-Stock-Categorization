@@ -1,16 +1,18 @@
 import { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
-import type { Stock } from './api';
+import type { StockSummary } from './api';
+import styles from './features/stocks/StockList.module.css';
+import shared from './features/stocks/StocksShared.module.css';
 
 interface RowActionsProps {
-  stock: Stock;
+  stock: StockSummary;
   archivedView: boolean;
-  onAssign: (stock: Stock) => void;
-  onTimeline: (stock: Stock) => void;
-  onDocument: (stock: Stock) => void;
-  onDelete: (stock: Stock) => void;
-  onArchive?: (stock: Stock) => void;
-  onUnarchive?: (stock: Stock) => void;
+  onAssign: (stock: StockSummary) => void;
+  onTimeline: (stock: StockSummary) => void;
+  onDocument: (stock: StockSummary) => void;
+  onDelete: (stock: StockSummary) => void;
+  onArchive?: (stock: StockSummary) => void;
+  onUnarchive?: (stock: StockSummary) => void;
 }
 
 function RowActions({
@@ -54,20 +56,20 @@ function RowActions({
     <>
       <button
         type="button"
-        className="action-btn document"
+        className={`${styles.actionBtn} document`}
         title="研究日志"
         onClick={() => onDocument(stock)}
       >📄</button>
       <button
         type="button"
-        className="action-btn"
+        className={styles.actionBtn}
         title="设置分类"
         onClick={() => onAssign(stock)}
       >🏷️</button>
       <button
         ref={btnRef}
         type="button"
-        className={`action-btn${open ? ' active' : ''}`}
+        className={`${styles.actionBtn}${open ? ' active' : ''}`}
         title="更多操作"
         aria-haspopup="menu"
         aria-expanded={open}
@@ -76,24 +78,24 @@ function RowActions({
       {open && createPortal(
         <div
           ref={menuRef}
-          className="row-actions-menu"
+          className={styles.rowActionsMenu}
           role="menu"
           style={{ top: pos.top, right: pos.right }}
         >
-          <button type="button" className="row-menu-item" role="menuitem" onClick={() => run(() => onTimeline(stock))}>
-            <span className="row-menu-icon">⏱️</span>查看时间线
+          <button type="button" className={styles.rowMenuItem} role="menuitem" onClick={() => run(() => onTimeline(stock))}>
+            <span className={styles.rowMenuIcon}>⏱️</span>查看时间线
           </button>
           {archivedView ? (
-            <button type="button" className="row-menu-item" role="menuitem" onClick={() => run(() => onUnarchive?.(stock))}>
-              <span className="row-menu-icon">♻️</span>恢复（取消归档）
+            <button type="button" className={styles.rowMenuItem} role="menuitem" onClick={() => run(() => onUnarchive?.(stock))}>
+              <span className={styles.rowMenuIcon}>♻️</span>恢复（取消归档）
             </button>
           ) : (
-            <button type="button" className="row-menu-item" role="menuitem" onClick={() => run(() => onArchive?.(stock))}>
-              <span className="row-menu-icon">📥</span>归档
+            <button type="button" className={styles.rowMenuItem} role="menuitem" onClick={() => run(() => onArchive?.(stock))}>
+              <span className={styles.rowMenuIcon}>📥</span>归档
             </button>
           )}
-          <button type="button" className="row-menu-item danger" role="menuitem" onClick={() => run(() => onDelete(stock))}>
-            <span className="row-menu-icon">🗑️</span>删除
+          <button type="button" className={`${styles.rowMenuItem} danger`} role="menuitem" onClick={() => run(() => onDelete(stock))}>
+            <span className={styles.rowMenuIcon}>🗑️</span>删除
           </button>
         </div>,
         document.body,
@@ -103,16 +105,16 @@ function RowActions({
 }
 
 interface StockTableProps {
-  stocks: Stock[];
-  onOpenProfile: (stock: Stock) => void;
-  onEditBasicInfo: (stock: Stock) => void;
-  onSetResearchValue: (stock: Stock, newVal: number) => void;
-  onAssign: (stock: Stock) => void;
-  onTimeline: (stock: Stock) => void;
-  onDocument: (stock: Stock) => void;
-  onDelete: (stock: Stock) => void;
-  onArchive?: (stock: Stock) => void;
-  onUnarchive?: (stock: Stock) => void;
+  stocks: StockSummary[];
+  onOpenProfile: (stock: StockSummary) => void;
+  onEditBasicInfo: (stock: StockSummary) => void;
+  onSetResearchValue: (stock: StockSummary, newVal: number) => void;
+  onAssign: (stock: StockSummary) => void;
+  onTimeline: (stock: StockSummary) => void;
+  onDocument: (stock: StockSummary) => void;
+  onDelete: (stock: StockSummary) => void;
+  onArchive?: (stock: StockSummary) => void;
+  onUnarchive?: (stock: StockSummary) => void;
   archivedView?: boolean;
 }
 
@@ -123,15 +125,15 @@ export function StockTable({
 }: Readonly<StockTableProps>) {
   if (stocks.length === 0) {
     return (
-      <div className="empty-state">
+      <div className={styles.emptyState}>
         <p>{archivedView ? '归档区暂无股票' : '暂无股票数据'}</p>
-        {!archivedView && <p className="empty-sub">点击"添加股票"开始</p>}
+        {!archivedView && <p className={styles.emptySub}>点击"添加股票"开始</p>}
       </div>
     );
   }
 
   return (
-    <table className="glass-table">
+    <table className={styles.glassTable}>
       <thead>
         <tr>
           <th>代码</th>
@@ -145,21 +147,21 @@ export function StockTable({
         {stocks.map(stock => (
           <tr key={stock.id} className="stock-row" onClick={() => onOpenProfile(stock)}>
             <td
-              className="stock-code clickable-code"
+              className={`${styles.stockCode} ${styles.clickableCode}`}
               title="点击编辑基本信息"
               onClick={e => { e.stopPropagation(); onEditBasicInfo(stock); }}
             >
-              <span className={`market-badge market-badge-${(stock.market || 'CN').toLowerCase()}`}>{stock.market || 'CN'}</span>
+              <span className={`${shared.marketBadge} market-badge-${(stock.market || 'CN').toLowerCase()}`}>{stock.market || 'CN'}</span>
               {stock.code}
             </td>
-            <td className="stock-name">
-              <div className="stock-name-main">{stock.name}</div>
+            <td className={styles.stockName}>
+              <div className={styles.stockNameMain}>{stock.name}</div>
               {stock.categories && stock.categories.length > 0 && (
-                <div className="stock-cat-dots">
+                <div className={styles.stockCatDots}>
                   {stock.categories.map(cat => (
                     <span
                       key={cat.id}
-                      className="cat-dot"
+                      className={styles.catDot}
                       title={cat.name}
                       style={{ background: cat.color || '#6366f1' } as React.CSSProperties}
                     />
@@ -167,8 +169,8 @@ export function StockTable({
                 </div>
               )}
             </td>
-            <td className="stock-notes">{stock.notes || '-'}</td>
-            <td className="stock-research" onClick={e => e.stopPropagation()}>
+            <td className={styles.stockNotes}>{stock.notes || '-'}</td>
+            <td className={styles.stockResearch} onClick={e => e.stopPropagation()}>
               <div className="star-rating-inline">
                 {[1, 2, 3, 4, 5].map(n => (
                   <span
@@ -182,7 +184,7 @@ export function StockTable({
                 ))}
               </div>
             </td>
-            <td className="stock-actions" onClick={e => e.stopPropagation()}>
+            <td className={styles.stockActions} onClick={e => e.stopPropagation()}>
               <RowActions
                 stock={stock}
                 archivedView={archivedView}

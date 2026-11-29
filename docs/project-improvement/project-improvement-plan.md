@@ -44,8 +44,8 @@
 
 | 共享点 | 依赖方式 |
 |--------|----------|
-| `App.css` 全局类 | 直接使用 `app-container`、`glass-header`、`header-right`、`icon-btn`、`cancel-btn`、`confirm-btn` |
-| 主题 CSS 变量 | `shared/charts/chartPalette.ts` 读取 `--accent`、`--accent-2`、`--accent-3`、`--danger`、`--text-primary`、`--text-muted`、`--border`、`--border-mid`、`--panel-bg`、`--panel-bg-2` 给图表配色；变量缺失时**静默**退回默认色 |
+| 全局类（`src/styles/shared.css`，原 `App.css`） | 直接使用 `app-container`、`glass-header`、`header-left`、`app-title`、`header-right`、`icon-btn`、`modal-overlay`、`glass-modal`、`modal-actions`、`cancel-btn`、`confirm-btn`（2026-11-29 拆分 `App.css` 时逐个核对源码得出，比原先记录的 6 个多 5 个） |
+| 主题 CSS 变量（`src/styles/theme.css`） | `shared/charts/chartPalette.ts` 读取 `--accent`、`--accent-2`、`--accent-3`、`--danger`、`--text-primary`、`--text-muted`、`--border`、`--border-mid`、`--panel-bg`、`--panel-bg-2` 给图表配色；变量缺失时**静默**退回默认色 |
 | `app/queryClient.ts` 全局默认值 | 两个模块各自设置 `staleTime`，但继承 `refetchOnWindowFocus: false`、`retry: 1` |
 | `api.ts` | Liquidity / Mv 的全部类型与请求函数 |
 | `shared/ui/feedback`、`shared/hooks/useQueryParams`、`useSyncWatcher`、`shared/utils/*` | 直接调用 |
@@ -57,7 +57,7 @@
 | 本计划事项 | 对宏观模块 | 风险 / 防护 |
 |------------|------------|-------------|
 | F4 / F2 其他模块收尾、B2 收尾、B3、B10、D3、F10、E1、E7 | 无影响 | — |
-| F2 拆分 `App.css` | ⚠ 可能改坏界面（测试发现不了） | 上述 6 个全局类与主题变量视为公共 API，保留原名或两边同步迁移；拆分前后对两个模块各 Tab 截图对比 |
+| F2 拆分 `App.css` | ⚠ 可能改坏界面（测试发现不了） | 上述全局类与主题变量视为公共 API，保留原名或两边同步迁移；拆分前后对两个模块各 Tab 截图对比（2026-11-29：✅ 已完成，公共类原名保留在 `styles/shared.css`，两个模块各 Tab 与设置面板截图逐像素一致） |
 | 修改全局 `queryClient` 默认值 | ⚠ 行为变化（如切回窗口即重拉大量数据） | 不改全局默认值，差异化需求在单个 query 上设置 |
 | B9 升级 Spring Boot / Flyway | ⚠ 影响最大：HTTP 客户端默认实现、超时 API、代理、Flyway V4–V9 | 独立分支；全量 `mvn test` + `LiquidityLiveCanaryTest`；在数据库副本上两个模块各跑一次同步；手动打开两个页面检查 |
 | F7 / E4 OpenAPI | ⚠ 生成类型与手写类型在可空 / 枚举 / Map 上可能不一致，修编译错误时可能改到逻辑 | 先只引入 Swagger 文档；类型生成先在其他模块试点，不替换 Liquidity / Mv 类型 |
@@ -178,6 +178,7 @@
   - 目录按功能组织：`src/features/stocks/`、`src/features/ideas/`、`src/shared/components/`……；
   - 样式逐步迁移到 CSS Modules（每个组件一个 `.module.css`），新代码先行。
 - ⚠ 宏观模块防护：拆 `App.css` 时保留 `app-container`、`glass-header`、`header-right`、`icon-btn`、`cancel-btn`、`confirm-btn` 与主题变量（或两边同步迁移），拆分前后截图对比两个宏观模块。
+- 2026-11-29：`App.css` 已拆完并删除，见第 11 节「阶段 4-6」。
 
 ### F3 🟠 无路由、无代码分割，首屏包 1.34 MB
 - 位置：[Root.tsx](../../frontend/src/Root.tsx#L16-L49)
@@ -331,8 +332,8 @@
 | 2 | B2 | 研报 / 产业链 / 日历 / 技术周期写接口改用 DTO + 校验（2026-11-29：✅ 完成） | 无影响 |
 | 3 | D4 | 删除级联（外键或测试兜底）（2026-11-29：✅ 完成，V10） | 无影响（注意迁移版本号） |
 | 4 | E1 / E7 | README 补简介、长篇说明迁到 `docs/`；脚本说明（2026-11-29：✅ 完成） | 无影响 |
-| 5 | B10 | 股票列表摘要 DTO | 无影响 |
-| 6 | F2 | `App.css` 拆分为 CSS Modules | ⚠ |
+| 5 | B10 | 股票列表摘要 DTO（2026-11-29：✅ 完成） | 无影响 |
+| 6 | F2 | `App.css` 拆分为 CSS Modules（2026-11-29：✅ 完成，`App.css` 已删除） | ⚠ |
 | 7 | B9 | 升级 Spring Boot | ⚠ |
 | 8 | E5 | 代码风格工具 | ⚠ |
 | 9 | F7 / E4 | OpenAPI 文档与类型生成 | ⚠ |
@@ -360,9 +361,9 @@
 | B6 | 日志与异常统一 | 🟡 | 2 | ✅ |
 | B7 | 搜索修正 | 🟡 | 2 | ✅（全文索引留待数据量增大时） |
 | B9 | 升级 Spring Boot | 🟡 | 4 | ⬜ |
-| B10 | 列表摘要 DTO | ⚪ | 4 | ⬜ |
+| B10 | 列表摘要 DTO | ⚪ | 4 | ✅ 列表 / 筛选 / 搜索 / 归档返回 `StockSummary`（投影查询，不读 CLOB）；`GET /api/stocks/{id}` 取全量；`/valuations/companies` 为数据库去重（阶段 2 已完成） |
 | F1 | 修复 ESLint | 🟠 | 1 | ✅ 0 问题，未使用 eslint-disable |
-| F2 | 拆分大组件 / 样式模块化 | 🟠 | 3 | 🔄 组件拆分完成（全部业务模块 + `DocEditor`）；剩 App.css 拆为 CSS Modules（阶段 4 第 6 项） |
+| F2 | 拆分大组件 / 样式模块化 | 🟠 | 3 | ✅ 组件拆分完成（全部业务模块 + `DocEditor`）；`App.css`（7597 行）拆为 15 个新的 CSS Modules（约 6230 行，其中 `Earnings.module.css` 来自财报日历原有的全局样式表）+ 3 个全局文件（`styles/theme.css` / `base.css` / `shared.css`，共约 670 行） |
 | F3 | 路由 + 懒加载 + 分包 | 🟠 | 3 | ✅ 首屏 JS gzip 400KB → 约 93KB |
 | F4 | TanStack Query | 🟡 | 3 | ✅ 股票列表、分类、时间线、估值、Idea（含附件 / 评论 / 归档）、交易、研报、市场日历、技术周期、财报日历（含笔记；SSE 拉取结果直接写入缓存）——全部模块完成 |
 | F5 | 清理冗余依赖 | 🟡 | 3 | ✅ |
@@ -370,8 +371,8 @@
 | F7 | OpenAPI 类型生成 | 🟡 | 4 | ⬜ |
 | F8 | 图片统一上传 + 收紧请求体上限 | 🟡 | 3 | ✅ 含存量迁移 V3；JSON 10MB / 上传 20MB |
 | F10 | 编辑器升级（计划外） | 🟡 | 3 | ✅ 表格 / 公式 / 可调图片 / 粘贴模式与修复菜单 |
-| T1 | 后端测试 | 🔴 | 1 | ✅ 441 个测试（含宏观模块；持续补充） |
-| T2 | 前端测试 | 🟠 | 1 | ✅ 252 个测试（含 hook / 组件测试，jsdom） |
+| T1 | 后端测试 | 🔴 | 1 | ✅ 446 个测试（含宏观模块；持续补充） |
+| T2 | 前端测试 | 🟠 | 1 | ✅ 253 个测试（含 hook / 组件测试，jsdom） |
 | T3 | CI | 🟠 | 1 | ✅ GitHub Actions + Dependabot |
 | E1 | README 重写 | 🟡 | 4 | ✅ 简介 + 模块总览 + 快速开始；长篇说明迁到 `docs/`（428 → 约 140 行） |
 | E2 | `.env.example` 补全，Key 移出代码 | 🟡 | 0 | ✅ |
@@ -622,3 +623,59 @@ README 只保留「是什么 + 怎么跑 + 开发约定」，长篇参考资料�
 **未做**：README 截图（需要有代表性的真实数据，留待按需补充）。
 
 **下一步**：阶段 4 第 5 项——B10：股票列表接口改为摘要 DTO（列表不再返回全部 CLOB 档案字段，详情再取全量）；`ValuationController.getCompanies` 改为 `SELECT DISTINCT`。
+
+### 2026-11-29 · 阶段 4-5：股票列表摘要 DTO（B10）
+
+先梳理了前端对列表数据的依赖：股票表格（代码 / 市场徽章 / 名称 / 分类标签 / 备注 / 星级）、市场与星级筛选、分类计数、分类分配弹窗的预选、归档视图的前端关键字过滤、时间线 / 日志中心 / 产业链 / 删除确认的标题都只用 `id、code、name、notes、market、researchValue、recommender、archived、archivedAt、categories`；**只有公司档案弹窗读取 9 个 CLOB 档案字段**。另发现「编辑基本信息」把列表里的整条记录作为 `PUT` 请求体发回（`PUT` 是全量替换），列表改为摘要后若不处理会**清空全部档案**——一并改掉。
+
+| 编号 | 改动 | 涉及文件 |
+|------|------|----------|
+| B10 | 新增 `StockSummary`（上述 10 个字段，`notes` 为 1000 字符的普通列，保留在列表中显示）。`GET /api/stocks`、`/archived`、`/filter`、`/search` 改为返回摘要：JPQL 构造器投影**在数据库层面就不读取 CLOB 列**，分类用一次 `IN` 批量查询挂上；筛选（并集 / 交集）与搜索（原生 SQL）改为先查出 id 再取摘要。列表统一按 id 排序（原先依赖数据库默认顺序） | `dto/StockSummary.java`、`StockRepository.java`、`StockService.java`、`StockController.java` |
+| B10 | 新增 `GET /api/stocks/{id}`：完整档案 + 分类（`@EntityGraph`），不存在返回 404。写接口（更新、评分、分类、归档）仍返回完整记录 | `StockController.java`、`StockRepository.java` |
+| B10（前端） | `api.ts` 拆出 `StockSummary`，`Stock extends StockSummary` 只多出档案字段；列表、筛选、表格与各弹窗改用 `StockSummary`。写操作返回的完整记录写回列表缓存前先裁剪为摘要（`toStockSummary`） | `api.ts`、`StockTable.tsx`、`stockFilters.ts`、`features/stocks/*`、各弹窗 |
+| B10（前端） | 公司档案弹窗拆为两层：外层用 `useStockDetail` 按需取全量（`['stock-detail', id]`，每次打开都取最新、关闭即丢弃），加载中 / 失败时显示同样的弹窗头部与提示（Esc 可关闭）；内层编辑器逻辑不变，保存后把返回结果写入详情缓存 | `ProfileModal.tsx`、`features/stocks/useStockData.ts`、`stockQueries.ts` |
+| 修复（随改动） | 「编辑基本信息」保存前先取该股票全量，再把编辑的 4 个字段覆盖上去发送，档案字段原样保留 | `features/stocks/useBasicInfoEditor.ts` |
+| B10（`getCompanies`） | 无需再改：阶段 2（B1）已改为数据库内去重——每个 ticker 取最早一条快照的公司名，由 `ValuationAndNoteServiceTest.companiesListsEachTickerOnceWithItsEarliestName` 覆盖。未改为字面的 `SELECT DISTINCT ticker, companyName`：同一 ticker 的公司名在不同快照里不一致时，那样会返回重复的 ticker | — |
+
+**行为变化**：
+1. 列表接口不再包含 `business`、`customers`、`competitors`、`strengths`、`structuralWeaknesses`、`future`、`strengthsWeaknessesLegacy`、`founderCeoHolding`、`industryPosition`。冒烟数据中 2 只股票的列表响应 524 字节，而其中一只的详情就有 17 KB——响应体积随档案长度不再增长。
+2. 打开公司档案多一次请求，弹窗先显示「加载中…」再出内容（本机毫秒级）。
+3. 列表顺序固定为按 id（即添加顺序）；分类标签按分类 id 排列（原先为 `HashSet` 的不确定顺序）。
+4. 搜索仍在服务端匹配全部档案字段，结果不变。
+
+**验证**：
+- `mvn test` **446/446**：`StockServiceTest` 新增「列表 / 筛选 / 搜索返回摘要且带上各自全部分类、备注 / 推荐人 / 市场」「`findById` 返回完整档案与分类、未知 id 为空」；`StockControllerTest` 新增列表 JSON 不含 `business`、详情含档案、未知 id 404；原有列表 / 筛选 / 搜索断言改为摘要类型。
+- 前端：`npm run lint` 0 问题、`tsc -b`、`npm test` **253/253**（新增 `useBasicInfoEditor.test.tsx`：保存基本信息时先取全量，请求体带上档案字段且不含 `categories`——旧实现下该测试失败）、`npm run build` 通过。
+- 隔离环境冒烟（`mvn spring-boot:run` 于 18085 + 临时 H2，关闭宏观同步与自动备份；Vite 于 15173，`BACKEND_PORT=18085`；未触碰 dev 进程、`backend/data`、`target/` 下的 jar；结束后已停止服务并删除临时库）：`curl` 确认四个列表接口均为摘要（交集筛选、并集筛选、命中档案正文的搜索都带上完整分类）、详情含全部字段、404；浏览器走通——表格（市场徽章 / 分类标签 / 备注 / 星级）、打开档案（导航圆点与已填字段一致，长文正常渲染）→ 编辑「竞争对手」→ 保存、**编辑基本信息改推荐人后服务端档案全部保留、时间线只记录「推荐人」**、评分、全文搜索与清空、分类筛选与计数、分配分类（预选正确）、日志中心、添加股票、归档视图与前端过滤、归档股票打开档案、恢复归档、`/archive/stocks`；拦截详情请求返回 500 时弹窗显示后端错误信息且 Esc 可关闭。宏观模块：本项未改共享代码（`api.ts` 只改股票类型），打开 `/liquidity`、`/market-valuation` 各 Tab 正常、无控制台错误；未改全局 `queryClient`。
+
+**阶段 4 第 5 项完成。下一步**：第 6 项——F2：`App.css` 拆分为 CSS Modules（⚠ 宏观模块共享全局类与主题变量，按 [1.1 节](#11-对宏观监测模块的影响与防护) 要求在拆分前后截图对比两个模块各 Tab）。
+
+### 2026-11-29 · 阶段 4-6：`App.css` 拆分为 CSS Modules（F2）
+
+`App.css`（7597 行）已删除。只被一个模块使用的样式移入该模块的 `*.module.css`；跨模块共用的、主题变量和元素默认样式留在 `src/styles/` 下三个全局文件。
+
+| 编号 | 改动 | 涉及文件 |
+|------|------|----------|
+| F2 | 新增 15 个 CSS Modules：技术周期、市场日历、估值比较、Idea、首页 / 归档（`Home.module.css`）、主题选择器、研报 / Idea / 交易共用的列表与弹窗（`features/docs/DocList.module.css`）、编辑器（`editor/Editor.module.css`）、股票模块按组件拆成 6 个（`StockList` / `Profile` / `Timeline` / `IndustryChain` / `DocumentCenter` / `StocksShared`）、财报日历（原全局样式表 `EarningsCalendarModule.css` 改为 `Earnings.module.css`）。类名改为 camelCase（`styles.sidebar`）；`active`、`filled` 等状态类在模块中写成 `:global(.active)`，组件里的条件表达式不用改 | `features/**/*.module.css`、`editor/Editor.module.css`、`Home.module.css`、`ThemePicker.module.css` 及使用它们的约 60 个组件 |
+| F2 | 全局样式只剩三个文件（共约 670 行），由 `main.tsx` 引入：`theme.css`（5 套主题变量 + 日历重要程度颜色；注释写明 `chartPalette.ts` 依赖的变量）、`base.css`（重置、滚动条、共享弹窗用的 `fadeIn` / `slideUp` 动画）、`shared.css`（跨模块共用的类，保持原有先后顺序；文件头列出宏观模块直接使用的 11 个公共类） | `styles/*`、`main.tsx` |
+| 清理 | 删除死样式：90 条完全重复的规则（估值模块整段重复了两遍）、1 条被后面同名规则完全覆盖的规则、69 条引用了源码中不存在的类的规则（旧版文档列表 / 旧首页卡片 / 旧颜色选择器等；同一规则里仍在用的选择器保留）。没有删除 Tiptap、KaTeX 动态添加的类，也保留了 `market-badge-${market}` 动态拼出的 `market-badge-cn` / `-us` | — |
+| 保持原样（3 处） | 拆分后加载顺序变了，3 条模块规则原本被后面的全局规则覆盖、从未生效，搬进模块后会突然生效：分类筛选弹窗宽度 420px（实际一直是 `.glass-modal` 的 440px）、新建 / 编辑分类弹窗宽度 400px（同上，类已从标记中移除）、日志编辑头部 `gap: 10px`（实际一直是 8px）。均已删除这些从未生效的声明，界面与拆分前一致 | `StockList.module.css`、`DocumentCenter.module.css`、`CategoryModals.tsx` |
+| 保持原样 | 研报弹窗编辑器的内边距覆盖规则（原本靠写在编辑器规则之后取胜）移到 `Editor.module.css` 末尾，保持“在后者胜” | `Editor.module.css` |
+
+**宏观模块（1.1 节）**：公共类全部原名保留在 `styles/shared.css`（核对源码后，宏观模块实际使用 11 个全局类，比 1.1 节原记录的 6 个多 `header-left`、`app-title`、`modal-overlay`、`glass-modal`、`modal-actions`，已更新 1.1 节）；主题变量原样保留在 `styles/theme.css`；未改动 `features/liquidity`、`features/market-valuation`、`shared/ui/macro`、`shared/charts` 及全局 `queryClient`。
+
+**行为变化**：无（目标就是界面逐像素不变）。附带效果：每个页面首屏都要加载的全局 CSS 由 127.5 KB（gzip 20 KB）降为 13.4 KB（gzip 3.6 KB），其余样式随模块按需加载；CSS 总量基本不变（约 172 KB）。
+
+**验证**：
+- 截图对比（核心手段，测试发现不了样式问题）：用 Playwright 驱动本机 Edge，1440×900、固定时间、关闭动画，拦截宏观模块的同步请求以免外网访问和数据变化。数据用 2026-11-28 备份解压到临时目录（后端 `mvn spring-boot:run` 于 18085，关闭宏观同步与自动备份），另补了几条日历事件。覆盖 94 个界面状态 × 深色（nord）/ 浅色（pure）两套主题 = 188 张：首页与设置、归档、股票（列表、滚动、悬停、筛选、搜索、主题菜单、档案阅读 / 编辑 / JSON 导入、基本信息、⋯ 菜单、时间线、日志中心阅读 / 新建日志 / 新建财报、产业链列表与详情、分配分类、分类筛选 / 编辑、新增股票 / 分类、删除确认）、研报 / Idea / 交易（列表、阅读、滚到底部的评论区、编辑、新建）、日历（月视图、选中日期的事件面板、编辑 / 删除确认、导入）、财报日历（选中日期、板块筛选、笔记弹窗及全屏）、技术周期、估值（列表、排序、搜索、筛选、指标浮层、详情、表单、导入、对比表）、流动性与美股估值的各 Tab 和设置面板。
+- 对比基准来自一份单独的参考副本（HEAD 加本轮之前未提交的改动，用临时 git worktree 跑在 15174 端口，与改后代码连同一个后端），之后补的场景也能随时生成“改前”截图。
+- 结果：dev 模式和生产构建（`vite preview`）各 188 张，均只有 3 张与改前不同，都是已知噪声：新建分类弹窗每次随机选默认颜色；交易记录里一张手机截图有 30 个像素的缩放差异（该图片及 7 层父元素的计算样式和位置逐项比对完全相同，属于栅格化差异）。
+- 辅助检查：①不变量检查——任何模块不得以 `:global(...)` 引用已被别的模块改名的类，全局 CSS 也不得引用已改名的类；②层叠顺序审计——从原始组件提取“同一元素上同时出现的类”，找出特异度相同、属性重叠且拆分后先后顺序可能变化的规则对（上表 3 处即由此发现，与截图差异一一对应）。
+- `npm run lint` 0 问题、`npx tsc -b`、`npm test` 253/253、`npm run build` 通过；`mvn test` 446/446（后端无改动）。
+- 测试完已停止所有临时服务（18085 / 15173 / 15174 / 15175）、删除临时数据库与参考副本，未触碰 dev 进程、`backend/data` 与 `target/` 下的 jar。
+
+**注意**：
+1. 今后新样式写进对应模块的 `*.module.css`；只有确实跨模块共用的才放 `styles/shared.css`，并放在它要覆盖的规则之后。README「前端开发约定」已更新。
+2. 拆分时看到但未改的既有问题（改前截图中同样存在）：市场日历的星期标题行高度异常偏高；估值对比表中“最优”单元格在深色主题下文字对比度很低。
+
+**阶段 4 第 6 项完成。下一步**：第 7 项——B9：升级 Spring Boot（⚠ 影响最大，按 1.1 节在独立分支进行，全量 `mvn test` + `LiquidityLiveCanaryTest`，并在数据库副本上让两个宏观模块各同步一次）。

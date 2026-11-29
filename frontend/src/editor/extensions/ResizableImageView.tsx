@@ -1,5 +1,6 @@
 import { useCallback, useRef } from 'react';
 import { NodeViewWrapper, type NodeViewProps } from '@tiptap/react';
+import styles from '../Editor.module.css';
 
 export function ResizableImageView({ node, updateAttributes, editor }: NodeViewProps) {
   const imgRef = useRef<HTMLImageElement>(null);
@@ -27,7 +28,7 @@ export function ResizableImageView({ node, updateAttributes, editor }: NodeViewP
   const w: number | null = node.attrs.width ?? null;
 
   return (
-    <NodeViewWrapper as="div" className="doc-img-wrap" contentEditable={false}>
+    <NodeViewWrapper as="div" className={styles.imgWrap} contentEditable={false}>
       <img
         ref={imgRef}
         src={node.attrs.src}
@@ -36,7 +37,7 @@ export function ResizableImageView({ node, updateAttributes, editor }: NodeViewP
         style={w ? { width: `${w}px`, maxWidth: '100%' } : { maxWidth: '100%' }}
       />
       {isEditable && (
-        <div className="doc-img-resize-handle" onMouseDown={onResizeMouseDown} />
+        <div className={styles.imgResizeHandle} onMouseDown={onResizeMouseDown} />
       )}
     </NodeViewWrapper>
   );

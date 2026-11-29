@@ -2,6 +2,7 @@ import type { ValuationSnapshot } from '../../api';
 import { FILTER_KEYS, fmtNum, type FilterRule, type SortKey } from './valuationUtils';
 import type { SnapshotListState } from './useSnapshotListState';
 import { GrossMarginValue, NetMarginAvgValue, RoicValue, type TipHandlers } from './MetricValues';
+import styles from './Valuation.module.css';
 
 interface Props extends TipHandlers {
   snapshots: ValuationSnapshot[];
@@ -28,39 +29,39 @@ export function ValuationListTab({ snapshots, list, onOpen, onEdit, onDelete, ..
   const { searchQuery, setSearchQuery, rules, logic, sort, visible } = list;
 
   const sortIcon = (key: SortKey) => sort.key !== key
-    ? <span className="val-sort-icon">⇅</span>
-    : <span className="val-sort-icon active">{sort.dir === 'asc' ? '↑' : '↓'}</span>;
+    ? <span className={styles.sortIcon}>⇅</span>
+    : <span className={`${styles.sortIcon} active`}>{sort.dir === 'asc' ? '↑' : '↓'}</span>;
 
   return (
     <>
-      <div className="val-search-bar">
-        <span className="val-search-icon">⌕</span>
+      <div className={styles.searchBar}>
+        <span className={styles.searchIcon}>⌕</span>
         <input
-          className="val-search-input"
+          className={styles.searchInput}
           placeholder="搜索股票代码、公司名称或备注…"
           value={searchQuery}
           onChange={e => setSearchQuery(e.target.value)}
         />
         {searchQuery && (
-          <button className="val-search-clear" onClick={() => setSearchQuery('')}>✕</button>
+          <button className={styles.searchClear} onClick={() => setSearchQuery('')}>✕</button>
         )}
-        <span className="val-search-count">
+        <span className={styles.searchCount}>
           {visible.length} / {snapshots.length} 条
         </span>
-        <button className="val-filter-add-btn" onClick={list.addRule}>⧹ 筛选</button>
+        <button className={styles.filterAddBtn} onClick={list.addRule}>⧹ 筛选</button>
       </div>
 
       {rules.length > 0 && (
-        <div className="val-filter-bar">
+        <div className={styles.filterBar}>
           {rules.map((f, i) => (
-            <div key={f.id} className="val-filter-row">
+            <div key={f.id} className={styles.filterRow}>
               {i === 0 ? (
-                <span className="val-filter-where">满足</span>
+                <span className={styles.filterWhere}>满足</span>
               ) : (
-                <button className="val-filter-logic-btn" onClick={list.toggleLogic}>{logic}</button>
+                <button className={styles.filterLogicBtn} onClick={list.toggleLogic}>{logic}</button>
               )}
               <select
-                className="val-filter-select"
+                className={styles.filterSelect}
                 value={f.key}
                 onChange={e => list.updateRule(f.id, { key: e.target.value as FilterRule['key'] })}
               >
@@ -69,7 +70,7 @@ export function ValuationListTab({ snapshots, list, onOpen, onEdit, onDelete, ..
                 ))}
               </select>
               <select
-                className="val-filter-select val-filter-op"
+                className={`${styles.filterSelect} ${styles.filterOp}`}
                 value={f.op}
                 onChange={e => list.updateRule(f.id, { op: e.target.value as FilterRule['op'] })}
               >
@@ -80,36 +81,36 @@ export function ValuationListTab({ snapshots, list, onOpen, onEdit, onDelete, ..
                 <option value=">">&gt;</option>
               </select>
               <input
-                className="val-filter-input"
+                className={styles.filterInput}
                 type="number"
                 step="any"
                 placeholder="数字"
                 value={f.value}
                 onChange={e => list.updateRule(f.id, { value: e.target.value })}
               />
-              <button className="val-filter-remove" onClick={() => list.removeRule(f.id)}>✕</button>
+              <button className={styles.filterRemove} onClick={() => list.removeRule(f.id)}>✕</button>
             </div>
           ))}
-          <button className="val-filter-clear" onClick={list.clearRules}>清除全部</button>
+          <button className={styles.filterClear} onClick={list.clearRules}>清除全部</button>
         </div>
       )}
 
-      <div className="val-table-wrap">
-        <table className="val-table">
+      <div className={styles.tableWrap}>
+        <table className={styles.table}>
           <thead>
             <tr>
-              <th className="val-th-sort" onClick={() => list.toggleSort('snapshotDate')}>快照日期{sortIcon('snapshotDate')}</th>
+              <th className={styles.thSort} onClick={() => list.toggleSort('snapshotDate')}>快照日期{sortIcon('snapshotDate')}</th>
               <th>代码</th>
               {SORT_COLUMNS.map(c => (
-                <th key={c.key} className="val-th-sort" onClick={() => list.toggleSort(c.key)}>{c.label}{sortIcon(c.key)}</th>
+                <th key={c.key} className={styles.thSort} onClick={() => list.toggleSort(c.key)}>{c.label}{sortIcon(c.key)}</th>
               ))}
-              <th className="val-th-actions"></th>
+              <th className={styles.thActions}></th>
             </tr>
           </thead>
           <tbody>
             {visible.length === 0 && (
               <tr>
-                <td colSpan={13} className="val-empty">
+                <td colSpan={13} className={styles.empty}>
                   {snapshots.length === 0
                     ? '暂无数据，点击右上角「+ 添加快照」开始记录'
                     : `没有匹配「${searchQuery}」的记录`}
@@ -117,23 +118,23 @@ export function ValuationListTab({ snapshots, list, onOpen, onEdit, onDelete, ..
               </tr>
             )}
             {visible.map(s => (
-              <tr key={s.id} className="val-row val-row-clickable" onClick={() => onOpen(s)}>
-                <td className="val-date">{s.snapshotDate}</td>
+              <tr key={s.id} className={`${styles.row} ${styles.rowClickable}`} onClick={() => onOpen(s)}>
+                <td className={styles.date}>{s.snapshotDate}</td>
                 <td><strong>{s.ticker}</strong></td>
-                <td className="val-num">{fmtNum(s.pe)}</td>
-                <td className="val-num">{fmtNum(s.ps)}</td>
-                <td className="val-num">{fmtNum(s.ntmPe)}</td>
-                <td className="val-num">{fmtNum(s.ntmPs)}</td>
-                <td className="val-num">{fmtNum(s.fcfMultiple)}</td>
-                <td className="val-num">{fmtNum(s.fwdFcfMultiple)}</td>
-                <td className="val-num"><GrossMarginValue s={s} {...tip} /></td>
-                <td className="val-num">{fmtNum(s.nonGaapNetMargin, true)}</td>
-                <td className="val-num"><NetMarginAvgValue s={s} {...tip} /></td>
-                <td className="val-num"><RoicValue s={s} {...tip} /></td>
-                <td className="val-td-actions" onClick={e => e.stopPropagation()}>
-                  <div className="val-row-actions">
-                    <button className="val-action-icon-btn" title="编辑" onClick={() => onEdit(s)}>✎</button>
-                    <button className="val-action-icon-btn danger" title="删除" onClick={() => onDelete(s)}>✕</button>
+                <td className={styles.num}>{fmtNum(s.pe)}</td>
+                <td className={styles.num}>{fmtNum(s.ps)}</td>
+                <td className={styles.num}>{fmtNum(s.ntmPe)}</td>
+                <td className={styles.num}>{fmtNum(s.ntmPs)}</td>
+                <td className={styles.num}>{fmtNum(s.fcfMultiple)}</td>
+                <td className={styles.num}>{fmtNum(s.fwdFcfMultiple)}</td>
+                <td className={styles.num}><GrossMarginValue s={s} {...tip} /></td>
+                <td className={styles.num}>{fmtNum(s.nonGaapNetMargin, true)}</td>
+                <td className={styles.num}><NetMarginAvgValue s={s} {...tip} /></td>
+                <td className={styles.num}><RoicValue s={s} {...tip} /></td>
+                <td className={styles.tdActions} onClick={e => e.stopPropagation()}>
+                  <div className={styles.rowActions}>
+                    <button className={styles.actionIconBtn} title="编辑" onClick={() => onEdit(s)}>✎</button>
+                    <button className={`${styles.actionIconBtn} danger`} title="删除" onClick={() => onDelete(s)}>✕</button>
                   </div>
                 </td>
               </tr>

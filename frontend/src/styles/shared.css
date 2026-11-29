@@ -1,0 +1,471 @@
+/* Global classes shared across modules. Everything used by a single feature lives in that feature's *.module.css.
+
+   Public API (do not rename or restyle without checking /liquidity and /market-valuation, which use them directly):
+   app-container, glass-header, header-left, app-title, header-right, icon-btn,
+   modal-overlay, glass-modal, modal-actions, cancel-btn, confirm-btn.
+
+   Rule order matters here (several selectors are redefined further down, e.g. .confirm-btn); keep new rules
+   after the ones they override. */
+
+/* ===== App shell ===== */
+
+.app-container {
+  height: 100vh;
+  overflow: hidden;
+  display: flex;
+  flex-direction: column;
+  background: var(--bg);
+  color: var(--text-primary);
+  position: relative;
+}
+
+/* ===== Header ===== */
+
+.glass-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  height: 44px;
+  flex-shrink: 0;
+  padding: 0 16px;
+  background: var(--panel-bg);
+  border-bottom: 2px solid var(--accent);
+  position: sticky;
+  top: 0;
+  z-index: 100;
+  backdrop-filter: none !important;
+  -webkit-backdrop-filter: none !important;
+  box-shadow: none;
+}
+
+.header-left { display: flex; align-items: center; gap: 12px; }
+
+.app-title {
+  font-family: 'JetBrains Mono', 'Courier New', monospace;
+  font-size: 0.92rem;
+  font-weight: 700;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  color: var(--accent);
+  background: none !important;
+  -webkit-text-fill-color: var(--accent) !important;
+  -webkit-background-clip: unset !important;
+  background-clip: unset !important;
+}
+
+.header-right { display: flex; gap: 6px; align-items: center; }
+
+.icon-btn {
+  padding: 3px 12px;
+  height: 26px;
+  border: 1px solid var(--border-bright);
+  border-radius: 2px;
+  background: transparent;
+  color: var(--text-secondary);
+  font-family: 'JetBrains Mono', monospace;
+  font-size: 0.67rem;
+  font-weight: 700;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  cursor: pointer;
+  transition: all 0.12s;
+}
+
+.icon-btn:hover { background: var(--accent-dim); border-color: var(--accent); color: var(--accent); }
+
+/* ===== Layout ===== */
+
+.main-layout {
+  display: flex;
+  height: calc(100vh - 44px);
+  overflow: hidden;
+  margin: 0;
+  padding: 0;
+  gap: 0;
+}
+
+.small-btn {
+  width: 20px; height: 20px;
+  border: 1px solid var(--border-bright);
+  border-radius: 2px;
+  background: transparent;
+  color: var(--accent);
+  font-size: 1rem;
+  cursor: pointer;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  transition: all 0.12s;
+  font-family: monospace;
+  line-height: 1;
+}
+
+.small-btn:hover { background: var(--accent-dim); border-color: var(--accent); }
+
+.chip-edit-btn {
+  width: 24px;
+  height: 28px;
+  border: none;
+  border-radius: 0;
+  background: transparent;
+  color: var(--text-muted);
+  font-size: 0.8rem;
+  cursor: pointer;
+  opacity: 0;
+  transition: opacity 0.1s, color 0.1s, background 0.1s;
+  flex-shrink: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 0;
+}
+
+.chip-edit-btn:hover {
+  color: var(--accent);
+  background: var(--accent-dim);
+}
+
+.confirm-btn {
+  height: 28px;
+  padding: 0 14px;
+  border: 1px solid var(--accent);
+  border-radius: 2px;
+  background: var(--accent-dim);
+  color: var(--accent);
+  font-family: 'JetBrains Mono', monospace;
+  font-size: 0.62rem;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.08em;
+  cursor: pointer;
+  transition: all 0.12s;
+  white-space: nowrap;
+}
+
+.confirm-btn:hover { background: var(--accent); color: #fff; }
+
+.star-rating-inline {
+  display: inline-flex;
+  gap: 2px;
+}
+
+.star-btn {
+  cursor: pointer;
+  font-size: 1rem;
+  line-height: 1;
+  color: var(--star-empty);
+  transition: color 0.15s, transform 0.1s;
+  user-select: none;
+}
+
+.star-btn.filled {
+  color: #f59e0b;
+}
+
+.star-btn:hover {
+  transform: scale(1.25);
+  color: #f59e0b;
+}
+
+/* Market badge colours: applied as market-badge-${market} next to the .marketBadge base class
+   (features/stocks/StocksShared.module.css) */
+
+.market-badge-cn {
+  background: color-mix(in srgb, #e63946 12%, transparent);
+  color: #e63946;
+  border: 1px solid color-mix(in srgb, #e63946 35%, transparent);
+}
+
+.market-badge-us {
+  background: color-mix(in srgb, #3a86ff 12%, transparent);
+  color: #3a86ff;
+  border: 1px solid color-mix(in srgb, #3a86ff 35%, transparent);
+}
+
+/* ===== Modal ===== */
+
+.modal-overlay {
+  position: fixed;
+  inset: 0;
+  background: var(--modal-overlay);
+  backdrop-filter: blur(2px);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  z-index: 200;
+  animation: fadeIn 0.15s;
+}
+
+.glass-modal {
+  width: 440px;
+  max-width: 90vw;
+  background: var(--panel-bg);
+  border: 1px solid var(--border-bright);
+  border-top: 2px solid var(--accent);
+  border-radius: 2px;
+  padding: 0;
+  overflow: hidden;
+  animation: slideUp 0.18s ease;
+  backdrop-filter: none !important;
+  -webkit-backdrop-filter: none !important;
+  box-shadow: 0 24px 64px rgba(0,0,0,0.6);
+}
+
+.glass-modal h2 {
+  font-family: 'JetBrains Mono', monospace;
+  font-size: 0.78rem;
+  font-weight: 700;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  color: var(--accent);
+  padding: 12px 18px;
+  border-bottom: 1px solid var(--border-mid);
+  margin: 0;
+  background: var(--panel-bg-2);
+}
+
+/* ===== Doc / report modals (docs components + stock document center) ===== */
+
+.doc-category-pills {
+  display: flex;
+  gap: 4px;
+  flex-wrap: wrap;
+}
+
+.doc-category-pill {
+  padding: 2px 10px;
+  border-radius: 12px;
+  border: 1px solid var(--border-mid);
+  background: transparent;
+  color: var(--text-muted);
+  font-size: 0.72rem;
+  font-weight: 600;
+  cursor: pointer;
+  transition: background 0.12s, color 0.12s, border-color 0.12s;
+}
+
+.doc-category-pill.active,
+.doc-category-pill:hover {
+  background: var(--accent-dim);
+  color: var(--accent);
+  border-color: color-mix(in srgb, var(--accent) 45%, transparent);
+}
+
+/* KaTeX math nodes: these classes are added by Tiptap / editor/extensions/math.ts, so they must stay global */
+
+.tiptap-mathematics-render {
+  display: inline;
+  vertical-align: middle;
+  cursor: default;
+}
+
+.tiptap-mathematics-render--editable {
+  cursor: pointer;
+}
+
+.doc-save-error {
+  flex: 1 1 100%;
+  color: var(--danger, #ef4444);
+  font-size: 0.82rem;
+  padding: 2px 0;
+}
+
+.confirm-btn.danger {
+  background: var(--danger-dim);
+  color: var(--danger);
+  border-color: color-mix(in srgb, var(--danger) 40%, transparent);
+}
+
+.confirm-btn.danger:hover:not(:disabled) {
+  background: color-mix(in srgb, var(--danger) 22%, transparent);
+}
+
+.modal-actions {
+  display: flex;
+  justify-content: flex-end;
+  gap: 8px;
+  padding: 10px 18px;
+  border-top: 1px solid var(--border-mid);
+  background: var(--panel-bg-2);
+  margin-top: 16px;
+}
+
+.cancel-btn, .confirm-btn {
+  padding: 6px 18px;
+  border-radius: 2px;
+  font-family: 'JetBrains Mono', monospace;
+  font-size: 0.66rem;
+  font-weight: 700;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  cursor: pointer;
+  transition: all 0.12s;
+}
+
+.cancel-btn {
+  border: 1px solid var(--border-bright);
+  background: transparent;
+  color: var(--text-secondary);
+}
+
+.cancel-btn:hover { color: var(--text-primary); background: var(--hover-bg); }
+
+.confirm-btn {
+  border: 1px solid var(--accent);
+  background: var(--accent-dim);
+  color: var(--accent);
+}
+
+.confirm-btn:hover { background: var(--accent); color: #000; }
+
+/* Responsive */
+
+@media (max-width: 768px) {
+  .main-layout { flex-direction: column; }
+}
+
+/* Doc / report modal header and body (docs components + stock document center) */
+
+.rp-modal-header {
+  display: flex;
+  align-items: flex-start;
+  gap: 16px;
+  padding: 16px 20px;
+  border-bottom: 1px solid var(--border-mid);
+  flex-shrink: 0;
+  background: var(--panel-bg-2);
+}
+
+.rp-modal-header-left {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.rp-modal-header-right {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-shrink: 0;
+}
+
+.rp-modal-title-display {
+  font-size: 1.25rem;
+  font-weight: 700;
+  color: var(--text-primary);
+  line-height: 1.3;
+}
+
+.rp-modal-title-input {
+  width: 100%;
+  background: transparent;
+  border: none;
+  border-bottom: 1px solid var(--border-bright);
+  color: var(--text-primary);
+  font-size: 1.25rem;
+  font-weight: 700;
+  font-family: inherit;
+  padding: 2px 0 6px;
+  outline: none;
+  transition: border-color 0.12s;
+}
+
+.rp-modal-title-input:focus {
+  border-bottom-color: var(--accent);
+}
+
+.rp-modal-title-input::placeholder {
+  color: var(--text-muted);
+  font-weight: 400;
+}
+
+/* Modal body */
+
+.rp-modal-body {
+  flex: 1;
+  overflow: hidden;
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+}
+
+.rp-modal-editor-wrap {
+  flex: 1;
+  overflow: hidden;
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+}
+
+.rp-modal-editor-wrap > div {
+  display: flex;
+  flex-direction: column;
+  flex: 1;
+  min-height: 0;
+  overflow: hidden;
+}
+
+/* ===== Buttons shared by the calendar, earnings calendar and tech cycle modules ===== */
+
+.cal-btn {
+  padding: 5px 14px;
+  border-radius: 2px;
+  border: 1px solid var(--border-mid);
+  font-size: 0.8rem;
+  cursor: pointer;
+  font-family: inherit;
+  transition: background 0.12s, border-color 0.12s, color 0.12s;
+  white-space: nowrap;
+}
+
+.cal-btn-primary {
+  background: var(--accent);
+  border-color: var(--accent);
+  color: #fff;
+}
+
+.cal-btn-primary:hover { background: var(--accent-hover); border-color: var(--accent-hover); }
+
+.cal-btn-ghost {
+  background: transparent;
+  border-color: var(--border-mid);
+  color: var(--text-secondary);
+}
+
+.cal-btn-ghost:hover { border-color: var(--border-bright); background: var(--hover-bg); color: var(--text-primary); }
+
+.cal-btn-danger {
+  background: var(--danger);
+  border-color: var(--danger);
+  color: #fff;
+}
+
+.cal-btn-danger:hover { opacity: 0.88; }
+
+.cal-btn-sm { padding: 3px 10px; font-size: 0.74rem; }
+
+.cal-modal-close {
+  background: transparent;
+  border: none;
+  color: var(--text-muted);
+  cursor: pointer;
+  font-size: 1rem;
+  padding: 2px 6px;
+  border-radius: 2px;
+  transition: color 0.12s;
+}
+
+.cal-modal-close:hover { color: var(--text-primary); }
+
+/* Error banner in forms (calendar JSON import, tech cycle phase form) */
+
+.cal-import-modal-err {
+  font-size: 0.76rem;
+  color: var(--danger);
+  padding: 6px 10px;
+  background: var(--danger-dim);
+  border: 1px solid color-mix(in srgb, var(--danger) 30%, transparent);
+  border-radius: 2px;
+}

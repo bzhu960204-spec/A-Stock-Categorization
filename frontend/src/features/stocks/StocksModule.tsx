@@ -17,7 +17,7 @@ import { computeCategoryCounts, filterStocksByMarketAndStar } from '../../stockF
 import {
   deleteStock, setStockCategories, updateStockResearchValue,
   archiveStock, unarchiveStock, getErrorMessage,
-  type Stock, type Category,
+  type Stock, type StockSummary, type Category,
 } from '../../api';
 import { useDebouncedValue } from '../../shared/hooks/useDebouncedValue';
 import { useToast } from '../../shared/ui/feedback/useFeedback';
@@ -25,6 +25,7 @@ import { matchesKeyword, type CategoryFilterMode } from './stockQueries';
 import { useCategories, useStockCache, useStockList, useStockTimeline } from './useStockData';
 import { useCategoryManager } from './useCategoryManager';
 import { useBasicInfoEditor } from './useBasicInfoEditor';
+import styles from './StockList.module.css';
 
 const SEARCH_DEBOUNCE_MS = 300;
 
@@ -70,14 +71,14 @@ export default function StocksModule({ onGoHome, forceArchived }: StocksModulePr
   const [showCategoryFilterModal, setShowCategoryFilterModal] = useState(false);
   const [categorySearchQuery, setCategorySearchQuery] = useState('');
   const [showAddStock, setShowAddStock] = useState(false);
-  const [assignStock, setAssignStock] = useState<Stock | null>(null);
+  const [assignStock, setAssignStock] = useState<StockSummary | null>(null);
   const [assignedIds, setAssignedIds] = useState<Set<number>>(new Set());
   const [assignSearch, setAssignSearch] = useState('');
-  const [pendingDeleteStock, setPendingDeleteStock] = useState<Stock | null>(null);
+  const [pendingDeleteStock, setPendingDeleteStock] = useState<StockSummary | null>(null);
   const [deletingStock, setDeletingStock] = useState(false);
-  const [profileStock, setProfileStock] = useState<Stock | null>(null);
-  const [documentStock, setDocumentStock] = useState<Stock | null>(null);
-  const [timelineStock, setTimelineStock] = useState<Stock | null>(null);
+  const [profileStock, setProfileStock] = useState<StockSummary | null>(null);
+  const [documentStock, setDocumentStock] = useState<StockSummary | null>(null);
+  const [timelineStock, setTimelineStock] = useState<StockSummary | null>(null);
   const [selectedTimelineDayKey, setSelectedTimelineDayKey] = useState<string | null>(null);
 
   const timeline = useStockTimeline(timelineStock?.id ?? null);
@@ -128,7 +129,7 @@ export default function StocksModule({ onGoHome, forceArchived }: StocksModulePr
     }
   };
 
-  const handleArchiveToggle = async (stock: Stock, archive: boolean) => {
+  const handleArchiveToggle = async (stock: StockSummary, archive: boolean) => {
     try {
       await (archive ? archiveStock(stock.id) : unarchiveStock(stock.id));
       removeStock(stock.id);
@@ -137,7 +138,7 @@ export default function StocksModule({ onGoHome, forceArchived }: StocksModulePr
     }
   };
 
-  const handleSetResearchValue = async (stock: Stock, value: number) => {
+  const handleSetResearchValue = async (stock: StockSummary, value: number) => {
     try {
       const res = await updateStockResearchValue(stock.id, value);
       patchStock(res.data);
@@ -146,7 +147,7 @@ export default function StocksModule({ onGoHome, forceArchived }: StocksModulePr
     }
   };
 
-  const openTimeline = (stock: Stock) => {
+  const openTimeline = (stock: StockSummary) => {
     setTimelineStock(stock);
     setSelectedTimelineDayKey(null);
   };
@@ -189,10 +190,10 @@ export default function StocksModule({ onGoHome, forceArchived }: StocksModulePr
           onStarFilterChange={setStarFilter}
         />
 
-        <section className="content-area">
-          <div className="glass-toolbar">
-            <div className="search-box">
-              <span className="search-icon">🔍</span>
+        <section className={styles.contentArea}>
+          <div className={styles.glassToolbar}>
+            <div className={styles.searchBox}>
+              <span className={styles.searchIcon}>🔍</span>
               <input
                 type="text"
                 placeholder="搜索股票代码或名称..."
@@ -200,25 +201,25 @@ export default function StocksModule({ onGoHome, forceArchived }: StocksModulePr
                 onChange={e => setSearchKeyword(e.target.value)}
               />
               {searchKeyword && (
-                <button type="button" className="clear-btn" onClick={() => setSearchKeyword('')}>×</button>
+                <button type="button" className={styles.clearBtn} onClick={() => setSearchKeyword('')}>×</button>
               )}
             </div>
             <button
               type="button"
-              className={`add-btn ${showArchived ? 'archive-active' : 'archive-toggle'}`}
+              className={`${styles.addBtn} ${showArchived ? 'archive-active' : 'archive-toggle'}`}
               onClick={() => setShowArchived(v => !v)}
               title={showArchived ? '返回正常列表' : '查看归档'}
             >
               {showArchived ? '← 返回列表' : '📥 已归档'}
             </button>
             {!showArchived && (
-              <button type="button" className="add-btn" onClick={() => setShowAddStock(true)}>
+              <button type="button" className={styles.addBtn} onClick={() => setShowAddStock(true)}>
                 + 添加股票
               </button>
             )}
           </div>
 
-          <div className="stock-list">
+          <div className={styles.stockList}>
             <StockTable
               stocks={displayedStocks}
               onOpenProfile={setProfileStock}
@@ -238,10 +239,10 @@ export default function StocksModule({ onGoHome, forceArchived }: StocksModulePr
             />
           </div>
 
-          <div className="stock-count">
-            {showArchived && <span className="stock-count-market">归档区 · </span>}
+          <div className={styles.stockCount}>
+            {showArchived && <span className={styles.stockCountMarket}>归档区 · </span>}
             共 {displayedStocks.length} 只
-            {marketFilters.size > 0 && <span className="stock-count-market">（{Array.from(marketFilters).map(m => MARKET_LABEL[m] || m).join('+')}）</span>}
+            {marketFilters.size > 0 && <span className={styles.stockCountMarket}>（{Array.from(marketFilters).map(m => MARKET_LABEL[m] || m).join('+')}）</span>}
           </div>
         </section>
       </main>

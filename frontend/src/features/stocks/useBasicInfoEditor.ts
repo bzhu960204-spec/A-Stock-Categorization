@@ -1,9 +1,9 @@
 import { useState } from 'react';
-import { getErrorMessage, updateStock, type Stock } from '../../api';
+import { getErrorMessage, getStock, updateStock, type Stock, type StockSummary } from '../../api';
 import type { BasicInfoDraft } from '../../BasicInfoModal';
 import { useToast } from '../../shared/ui/feedback/useFeedback';
 
-export function draftFromStock(stock: Stock): BasicInfoDraft {
+export function draftFromStock(stock: StockSummary): BasicInfoDraft {
   return {
     name: stock.name,
     code: stock.code,
@@ -16,11 +16,11 @@ export function draftFromStock(stock: Stock): BasicInfoDraft {
 export function useBasicInfoEditor(onSaved: (stock: Stock) => void) {
   const toast = useToast();
   const [open, setOpen] = useState(false);
-  const [stock, setStock] = useState<Stock | null>(null);
+  const [stock, setStock] = useState<StockSummary | null>(null);
   const [draft, setDraft] = useState<BasicInfoDraft>({ name: '', code: '', market: 'CN', recommender: '' });
   const [saving, setSaving] = useState(false);
 
-  const start = (target: Stock) => {
+  const start = (target: StockSummary) => {
     setStock(target);
     setDraft(draftFromStock(target));
     setOpen(true);
@@ -35,10 +35,11 @@ export function useBasicInfoEditor(onSaved: (stock: Stock) => void) {
     if (!stock) return;
     setSaving(true);
     try {
-      // The update endpoint replaces every editable field, so send the full stock minus its categories.
-      const rest: Partial<Stock> = { ...stock };
-      delete rest.categories;
-      const res = await updateStock(stock.id, { ...rest, ...draft });
+      // The update endpoint replaces every editable field, but list rows are summaries without the
+      // profile text, so load the full record first and send it back with the edited fields.
+      const full: Partial<Stock> = (await getStock(stock.id)).data;
+      delete full.categories;
+      const res = await updateStock(stock.id, { ...full, ...draft });
       onSaved(res.data);
       setOpen(false);
       setStock(null);

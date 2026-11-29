@@ -16,6 +16,7 @@ import { DocItemRow, DocListState, DocMetaFields } from '../docs/DocListParts';
 import { IdeaReadModal } from './IdeaReadModal';
 import { IdeaAttachmentsSection } from './IdeaAttachmentsSection';
 import { ideaSource, useArchivedIdeas, useIdeaArchive, useIdeaAttachments, useIdeaComments } from './ideaQueries';
+import docList from '../docs/DocList.module.css';
 
 interface IdeaModuleProps {
   onGoHome: () => void;
@@ -169,11 +170,11 @@ export default function IdeaModule({ onGoHome, forceArchived = false }: IdeaModu
           onDropItem={!forceArchived ? dropOnFolder : undefined}
         />
 
-        <div className="main-content">
-          <div className="rp-list-wrap">
+        <div className={docList.mainContent}>
+          <div className={docList.listWrap}>
             <DocListToolbar title={title} count={count}>
               {!forceArchived && (
-                <button className="rp-new-btn" onClick={openNew}>+ 新增 Idea</button>
+                <button className={docList.newBtn} onClick={openNew}>+ 新增 Idea</button>
               )}
             </DocListToolbar>
 

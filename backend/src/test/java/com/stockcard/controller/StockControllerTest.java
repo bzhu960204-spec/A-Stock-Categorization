@@ -1,5 +1,6 @@
 package com.stockcard.controller;
 
+import com.stockcard.dto.StockSummary;
 import com.stockcard.entity.Stock;
 import com.stockcard.service.StockService;
 import org.junit.jupiter.api.Test;
@@ -9,6 +10,7 @@ import org.springframework.boot.test.mock.mockito.MockBean;
 import org.springframework.http.MediaType;
 import org.springframework.test.web.servlet.MockMvc;
 
+import java.util.List;
 import java.util.Optional;
 
 import org.mockito.ArgumentCaptor;
@@ -126,6 +128,29 @@ class StockControllerTest {
         mvc.perform(post("/api/stocks").contentType(MediaType.APPLICATION_JSON).content("{not json"))
                 .andExpect(status().isBadRequest())
                 .andExpect(jsonPath("$.message").value("请求体格式错误"));
+    }
+
+    @Test
+    void listReturnsSummariesAndDetailReturnsFullProfile() throws Exception {
+        when(stockService.findAll()).thenReturn(List.of(
+                new StockSummary(1L, "600519", "茅台", "备注", "CN", 3, null, false, null)));
+        Stock full = new Stock();
+        full.setId(1L);
+        full.setCode("600519");
+        full.setName("茅台");
+        full.setBusiness("白酒");
+        when(stockService.findById(1L)).thenReturn(Optional.of(full));
+        when(stockService.findById(2L)).thenReturn(Optional.empty());
+
+        mvc.perform(get("/api/stocks"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$[0].notes").value("备注"))
+                .andExpect(jsonPath("$[0].categories").isArray())
+                .andExpect(jsonPath("$[0].business").doesNotExist());
+        mvc.perform(get("/api/stocks/1"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.business").value("白酒"));
+        mvc.perform(get("/api/stocks/2")).andExpect(status().isNotFound());
     }
 
     @Test

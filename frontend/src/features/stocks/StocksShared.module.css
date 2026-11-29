@@ -1,0 +1,196 @@
+/* Market badge in table */
+.marketBadge {
+  display: inline-block;
+  font-size: 0.56rem;
+  font-family: 'JetBrains Mono', monospace;
+  font-weight: 700;
+  letter-spacing: 0.05em;
+  padding: 1px 4px;
+  border-radius: 2px;
+  margin-right: 5px;
+  vertical-align: middle;
+  line-height: 1.5;
+}
+.formGroup { margin-bottom: 14px; padding: 0 18px; }
+:global(.glass-modal) h2 + .formGroup { margin-top: 16px; }
+.formGroup label {
+  display: block;
+  font-family: 'JetBrains Mono', monospace;
+  font-size: 0.6rem;
+  font-weight: 700;
+  color: var(--text-secondary);
+  margin-bottom: 6px;
+  text-transform: uppercase;
+  letter-spacing: 0.14em;
+}
+.formGroup input,
+.formGroup textarea {
+  width: 100%;
+  padding: 8px 10px;
+  border: 1px solid var(--border-mid);
+  border-radius: 2px;
+  background: var(--input-bg);
+  color: var(--text-primary);
+  font-size: 0.83rem;
+  font-family: 'JetBrains Mono', monospace;
+  outline: none;
+  transition: border-color 0.12s;
+  resize: vertical;
+}
+.formGroup input:focus,
+.formGroup textarea:focus { border-color: var(--accent); }
+/* Markdown body */
+.docMarkdownBody {
+  font-size: 0.9rem;
+  line-height: 1.8;
+  color: var(--text-secondary);
+}
+.docMarkdownBody h1,
+.docMarkdownBody h2,
+.docMarkdownBody h3,
+.docMarkdownBody h4 {
+  color: var(--text-primary);
+  margin: 1.4em 0 0.5em;
+  font-weight: 700;
+  line-height: 1.3;
+}
+.docMarkdownBody h1 { font-size: 1.25rem; }
+.docMarkdownBody h2 { font-size: 1.1rem; border-bottom: 1px solid var(--border); padding-bottom: 6px; }
+.docMarkdownBody h3 { font-size: 0.98rem; }
+.docMarkdownBody p { margin: 0.7em 0; }
+.docMarkdownBody a { color: var(--accent); text-decoration: underline; word-break: break-all; }
+.docMarkdownBody strong { color: var(--text-primary); font-weight: 700; }
+.docMarkdownBody em { color: var(--accent-2); }
+.docMarkdownBody code {
+  background: color-mix(in srgb, var(--code-color) 12%, var(--panel-bg-2));
+  color: var(--code-color);
+  padding: 1px 5px;
+  border-radius: 3px;
+  font-family: 'JetBrains Mono', monospace;
+  font-size: 0.85em;
+}
+.docMarkdownBody pre {
+  background: var(--panel-bg-2);
+  border: 1px solid var(--border);
+  border-radius: 6px;
+  padding: 12px 14px;
+  overflow-x: auto;
+  margin: 1em 0;
+}
+.docMarkdownBody pre code {
+  background: none;
+  padding: 0;
+  color: var(--code-color);
+  font-size: 0.85rem;
+}
+.docMarkdownBody blockquote {
+  border-left: 3px solid color-mix(in srgb, var(--accent) 55%, transparent);
+  margin: 0.8em 0;
+  padding: 4px 14px;
+  background: var(--accent-dim);
+  border-radius: 0 4px 4px 0;
+}
+.docMarkdownBody ul,
+.docMarkdownBody ol {
+  padding-left: 1.6em;
+  margin: 0.6em 0;
+}
+.docMarkdownBody li { margin: 0.3em 0; }
+.docMarkdownBody hr {
+  border: none;
+  border-top: 1px solid var(--border-mid);
+  margin: 1.4em 0;
+}
+.docMarkdownBody table {
+  border-collapse: collapse;
+  width: 100%;
+  margin: 0.8em 0;
+  font-size: 0.84rem;
+}
+.docMarkdownBody th,
+.docMarkdownBody td {
+  border: 1px solid var(--border-mid);
+  padding: 6px 10px;
+  text-align: left;
+}
+.docMarkdownBody th {
+  background: var(--panel-bg-2);
+  color: var(--text-primary);
+  font-weight: 700;
+}
+.docMarkdownBody tr:nth-child(even) td { background: var(--table-stripe); }
+.docMarkdownBody img {
+  max-width: 100%;
+  border-radius: 4px;
+  margin: 8px 0;
+  display: block;
+}
+.timelineEmpty {
+  padding: 28px 20px;
+  text-align: center;
+  color: var(--text-secondary);
+  font-family: 'JetBrains Mono', monospace;
+  font-size: 0.75rem;
+}
+.deleteConfirmModal {
+  width: 460px;
+}
+.deleteConfirmBody {
+  padding: 16px 18px 4px;
+}
+.deleteConfirmText {
+  margin: 0 0 8px;
+  color: var(--text-primary);
+  line-height: 1.5;
+  font-size: 0.82rem;
+  letter-spacing: 0.02em;
+}
+.deleteConfirmTarget {
+  margin: 0 0 10px;
+  padding: 7px 10px;
+  border: 1px solid var(--border-mid);
+  border-left: 2px solid var(--danger);
+  background: var(--input-bg);
+  color: var(--code-color);
+  font-family: 'JetBrains Mono', monospace;
+  font-size: 0.86rem;
+  line-height: 1.45;
+}
+.deleteConfirmSub {
+  margin: 0;
+  color: var(--text-secondary);
+  font-size: 0.75rem;
+  line-height: 1.6;
+}
+.profileHeaderClose {
+  width: 28px;
+  height: 28px;
+  border-radius: 3px;
+  border: 1px solid var(--border-mid);
+  background: transparent;
+  color: var(--text-muted);
+  font-size: 1.1rem;
+  line-height: 1;
+  cursor: pointer;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  transition: all 0.15s;
+}
+.profileHeaderClose:hover {
+  border-color: var(--danger);
+  color: var(--danger);
+  background: var(--danger-dim);
+}
+.profileSectionEmpty {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 32px 0 12px;
+  color: var(--text-muted);
+  font-size: 0.83rem;
+}
+:global(.sticky-actions) {
+  position: sticky;
+  bottom: 0;
+}

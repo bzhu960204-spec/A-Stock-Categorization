@@ -1,6 +1,7 @@
 import { useState, type ChangeEvent, type FormEvent } from 'react';
 import { useConfirmDiscard } from '../../shared/ui/feedback/useFeedback';
 import type { EventFormData, Importance } from './calendarUtils';
+import styles from './Calendar.module.css';
 
 interface EventModalProps {
   title: string;
@@ -25,13 +26,13 @@ export function EventModal({ title, initial, onSave, onCancel }: Readonly<EventM
   };
 
   return (
-    <div className="cal-modal-overlay" onClick={confirmDiscard}>
-      <div className="cal-modal" onClick={e => e.stopPropagation()}>
-        <div className="cal-modal-header">
+    <div className={styles.modalOverlay} onClick={confirmDiscard}>
+      <div className={styles.modal} onClick={e => e.stopPropagation()}>
+        <div className={styles.modalHeader}>
           <span>{title}</span>
           <button className="cal-modal-close" onClick={onCancel}>✕</button>
         </div>
-        <form className="cal-modal-form" onSubmit={handleSubmit}>
+        <form className={styles.modalForm} onSubmit={handleSubmit}>
           <label>
             <span>事件标题 *</span>
             <input value={form.title} onChange={set('title')} placeholder="输入事件标题" required />
@@ -40,7 +41,7 @@ export function EventModal({ title, initial, onSave, onCancel }: Readonly<EventM
             <span>日期 *</span>
             <input type="date" value={form.eventDate} onChange={set('eventDate')} required />
           </label>
-          <div className="cal-modal-row">
+          <div className={styles.modalRow}>
             <label>
               <span>分类</span>
               <input value={form.category} onChange={set('category')} placeholder="如：政策、财报、央行…" />
@@ -58,7 +59,7 @@ export function EventModal({ title, initial, onSave, onCancel }: Readonly<EventM
             <span>描述</span>
             <textarea value={form.description} onChange={set('description')} placeholder="可选：详细说明" rows={4} />
           </label>
-          <div className="cal-modal-actions">
+          <div className={styles.modalActions}>
             <button type="button" className="cal-btn cal-btn-ghost" onClick={onCancel}>取消</button>
             <button type="submit" className="cal-btn cal-btn-primary">保存</button>
           </div>

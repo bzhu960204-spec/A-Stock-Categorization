@@ -3,6 +3,7 @@ import { getErrorMessage, getIdeaAttachmentDownloadUrl, type IdeaAttachment } fr
 import { useConfirm, useToast } from '../../shared/ui/feedback/useFeedback';
 import { formatFileSize } from './formatFileSize';
 import { useIdeaAttachments } from './ideaQueries';
+import styles from './Ideas.module.css';
 
 /** Attachment list of a saved idea in the edit modal: upload via button or drag & drop, download, delete. */
 export function IdeaAttachmentsSection({ ideaId }: Readonly<{ ideaId: number }>) {
@@ -39,15 +40,15 @@ export function IdeaAttachmentsSection({ ideaId }: Readonly<{ ideaId: number }>)
 
   return (
     <div
-      className={`idea-attachments-section${dragOver ? ' drag-over' : ''}`}
+      className={`${styles.attachmentsSection}${dragOver ? ' drag-over' : ''}`}
       onDrop={e => { stop(e); setDragOver(false); void uploadFile(e.dataTransfer.files?.[0]); }}
       onDragOver={e => { stop(e); setDragOver(true); }}
       onDragLeave={e => { stop(e); setDragOver(false); }}
     >
-      <div className="idea-attachments-header">
-        <span className="idea-attachments-title">📎 附件{attachments.length > 0 ? ` (${attachments.length})` : ''}</span>
+      <div className={styles.attachmentsHeader}>
+        <span className={styles.attachmentsTitle}>📎 附件{attachments.length > 0 ? ` (${attachments.length})` : ''}</span>
         <button
-          className="idea-attach-upload-btn"
+          className={styles.attachUploadBtn}
           onClick={() => inputRef.current?.click()}
           disabled={uploading}
         >
@@ -61,18 +62,18 @@ export function IdeaAttachmentsSection({ ideaId }: Readonly<{ ideaId: number }>)
         />
       </div>
       {attachments.length > 0 ? (
-        <div className="idea-attachments-list">
+        <div className={styles.attachmentsList}>
           {attachments.map(att => (
-            <div key={att.id} className="idea-attachment-item">
+            <div key={att.id} className={styles.attachmentItem}>
               <a
                 href={getIdeaAttachmentDownloadUrl(att.ideaId, att.id)}
-                className="idea-attachment-link"
+                className={styles.attachmentLink}
                 download={att.fileName}
                 title={`下载 ${att.fileName}`}
               >
-                <span className="idea-attachment-icon">📄</span>
-                <span className="idea-attachment-name">{att.fileName}</span>
-                <span className="idea-attachment-size">{formatFileSize(att.fileSize)}</span>
+                <span className={styles.attachmentIcon}>📄</span>
+                <span className={styles.attachmentName}>{att.fileName}</span>
+                <span className={styles.attachmentSize}>{formatFileSize(att.fileSize)}</span>
               </a>
               <button
                 className="chip-edit-btn"
@@ -84,7 +85,7 @@ export function IdeaAttachmentsSection({ ideaId }: Readonly<{ ideaId: number }>)
           ))}
         </div>
       ) : (
-        <div className="idea-attachments-empty">将文件拖拽到此处，或点击上方按钮上传</div>
+        <div className={styles.attachmentsEmpty}>将文件拖拽到此处，或点击上方按钮上传</div>
       )}
     </div>
   );

@@ -10,6 +10,7 @@ import { EventModal } from './EventModal';
 import { ImportModal, type ImportMode } from './ImportModal';
 import { MonthGrid } from './MonthGrid';
 import { DayEventsPanel } from './DayEventsPanel';
+import styles from './Calendar.module.css';
 
 interface CalendarModuleProps {
   onGoHome: () => void;
@@ -83,7 +84,7 @@ export default function CalendarModule({ onGoHome }: CalendarModuleProps) {
   };
 
   return (
-    <div className="cal-root">
+    <div className={styles.root}>
       <header className="glass-header">
         <div className="header-left">
           <button className="icon-btn" onClick={onGoHome}>← 返回</button>
@@ -91,10 +92,10 @@ export default function CalendarModule({ onGoHome }: CalendarModuleProps) {
         </div>
         <div className="header-right">
           {importResult && (
-            <span className="cal-import-feedback cal-import-ok">
+            <span className={`${styles.importFeedback} ${styles.importOk}`}>
               ✓ 导入 {importResult.ok} 条
               {importResult.skipped > 0 && `，跳过 ${importResult.skipped} 条`}
-              <button className="cal-import-dismiss" onClick={() => setImportResult(null)}>✕</button>
+              <button className={styles.importDismiss} onClick={() => setImportResult(null)}>✕</button>
             </span>
           )}
           <button className="cal-btn cal-btn-ghost" onClick={() => { setShowImport(true); setImportError(''); }}>
@@ -106,26 +107,26 @@ export default function CalendarModule({ onGoHome }: CalendarModuleProps) {
         </div>
       </header>
 
-      <div className="cal-content">
-        <div className="cal-main">
-          <div className="cal-nav">
-            <button className="cal-nav-btn" onClick={() => goTo(shiftMonth(year, month, -1))}>‹</button>
-            <div className="cal-nav-title">
-              <select className="cal-nav-select" value={year} onChange={e => goTo({ year: Number(e.target.value), month })}>
+      <div className={styles.content}>
+        <div className={styles.main}>
+          <div className={styles.nav}>
+            <button className={styles.navBtn} onClick={() => goTo(shiftMonth(year, month, -1))}>‹</button>
+            <div className={styles.navTitle}>
+              <select className={styles.navSelect} value={year} onChange={e => goTo({ year: Number(e.target.value), month })}>
                 {Array.from({ length: 21 }, (_, i) => now.getFullYear() - 5 + i).map(y => (
                   <option key={y} value={y}>{y}年</option>
                 ))}
               </select>
-              <select className="cal-nav-select" value={month} onChange={e => goTo({ year, month: Number(e.target.value) })}>
+              <select className={styles.navSelect} value={month} onChange={e => goTo({ year, month: Number(e.target.value) })}>
                 {MONTHS.map((label, i) => <option key={i + 1} value={i + 1}>{label}</option>)}
               </select>
             </div>
-            <button className="cal-nav-btn" onClick={() => goTo(shiftMonth(year, month, 1))}>›</button>
+            <button className={styles.navBtn} onClick={() => goTo(shiftMonth(year, month, 1))}>›</button>
             <button
-              className="cal-btn cal-btn-ghost cal-today-btn"
+              className={`cal-btn cal-btn-ghost ${styles.todayBtn}`}
               onClick={() => goTo({ year: now.getFullYear(), month: now.getMonth() + 1 }, now.getDate())}
             >今天</button>
-            {loading && <span className="cal-loading-inline">加载中…</span>}
+            {loading && <span className={styles.loadingInline}>加载中…</span>}
           </div>
 
           <MonthGrid

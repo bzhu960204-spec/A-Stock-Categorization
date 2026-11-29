@@ -1,5 +1,6 @@
 import { ThemePicker } from './ThemePicker';
 import type { ArchiveKind } from './app/modules';
+import styles from './Home.module.css';
 
 interface ArchiveModuleProps {
   onGoHome: () => void;
@@ -25,26 +26,26 @@ export default function ArchiveModule({ onGoHome, onSelect }: ArchiveModuleProps
         </div>
       </header>
 
-      <main className="home-main">
-        <div className="home-nav">
-          <div className="home-nav-group">
-            <div className="home-nav-group-header">
-              <span className="home-nav-group-label-en">ARCHIVE</span>
-              <span className="home-nav-group-label">📦 归档中心 · 选择要查看的类型</span>
-              <div className="home-nav-group-line" />
+      <main className={styles.main}>
+        <div className={styles.nav}>
+          <div className={styles.navGroup}>
+            <div className={styles.navGroupHeader}>
+              <span className={styles.navGroupLabelEn}>ARCHIVE</span>
+              <span className={styles.navGroupLabel}>📦 归档中心 · 选择要查看的类型</span>
+              <div className={styles.navGroupLine} />
             </div>
-            <div className="home-nav-rows">
+            <div className={styles.navRows}>
               {KINDS.map(k => (
                 <button
                   key={k.id}
-                  className="home-nav-row"
+                  className={styles.navRow}
                   onClick={() => onSelect(k.id)}
                 >
-                  <span className="home-nav-icon">{k.icon}</span>
-                  <span className="home-nav-label">{k.label}</span>
-                  <span className="home-nav-label-en">{k.labelEn}</span>
-                  <span className="home-nav-desc">{k.description}</span>
-                  <span className="home-nav-arrow">→</span>
+                  <span className={styles.navIcon}>{k.icon}</span>
+                  <span className={styles.navLabel}>{k.label}</span>
+                  <span className={styles.navLabelEn}>{k.labelEn}</span>
+                  <span className={styles.navDesc}>{k.description}</span>
+                  <span className={styles.navArrow}>→</span>
                 </button>
               ))}
             </div>

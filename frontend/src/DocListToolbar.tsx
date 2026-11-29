@@ -1,4 +1,5 @@
 import type { ReactNode } from 'react';
+import docList from './features/docs/DocList.module.css';
 
 interface DocListToolbarProps {
   title: ReactNode;
@@ -10,9 +11,9 @@ interface DocListToolbarProps {
 /** Shared list toolbar (title + count + right-aligned actions) for the document modules. */
 export default function DocListToolbar({ title, count, children }: Readonly<DocListToolbarProps>) {
   return (
-    <div className="rp-toolbar">
-      <span className="rp-toolbar-title">{title}</span>
-      <span className="rp-toolbar-count">{count}</span>
+    <div className={docList.toolbar}>
+      <span className={docList.toolbarTitle}>{title}</span>
+      <span className={docList.toolbarCount}>{count}</span>
       <div style={{ flex: 1 }} />
       {children}
     </div>

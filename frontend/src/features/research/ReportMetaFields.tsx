@@ -1,5 +1,6 @@
 import type { Sector } from '../../api';
 import { ALL_REPORT_CATEGORIES, type ReportForm } from './researchQueries';
+import docList from '../docs/DocList.module.css';
 
 interface ReportMetaFieldsProps {
   form: ReportForm;
@@ -15,19 +16,19 @@ export function ReportMetaFields({ form, setField, categories, sectors, showSect
   return (
     <>
       <input
-        className="rp-modal-meta-input"
+        className={docList.modalMetaInput}
         placeholder="来源（如：中信证券）"
         value={form.source}
         onChange={e => setField('source', e.target.value)}
       />
       <input
-        className="rp-modal-meta-input"
+        className={docList.modalMetaInput}
         placeholder="报告日期（如：2026-04-01）"
         value={form.reportDate}
         onChange={e => setField('reportDate', e.target.value)}
       />
       <input
-        className="rp-modal-meta-input"
+        className={docList.modalMetaInput}
         placeholder="分类（如：宏观 / 科技 / 消费…）"
         list="rp-category-presets"
         value={form.category}
@@ -38,7 +39,7 @@ export function ReportMetaFields({ form, setField, categories, sectors, showSect
       </datalist>
       {showSectorPicker && (
         <select
-          className="rp-modal-meta-input"
+          className={docList.modalMetaInput}
           value={form.sectorId ?? ''}
           onChange={e => setField('sectorId', Number(e.target.value))}
           title="所属行业"

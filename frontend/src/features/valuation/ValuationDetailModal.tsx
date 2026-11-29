@@ -1,5 +1,6 @@
 import type { ValuationSnapshot } from '../../api';
 import { avgGrossMargin, avgNetIncome, fmtNum } from './valuationUtils';
+import styles from './Valuation.module.css';
 
 interface Props {
   snapshot: ValuationSnapshot;
@@ -13,19 +14,19 @@ type PeriodValue = { label: string; val: number | null | undefined };
 function PeriodSection({ title, values, average }: { title: string; values: PeriodValue[]; average?: number | null }) {
   if (!values.some(v => v.val != null)) return null;
   return (
-    <div className="val-detail-section">
-      <div className="val-detail-section-title">{title}</div>
-      <div className="val-detail-quarters">
+    <div className={styles.detailSection}>
+      <div className={styles.detailSectionTitle}>{title}</div>
+      <div className={styles.detailQuarters}>
         {values.map(q => (
-          <div key={q.label} className="val-detail-quarter">
-            <div className="val-detail-quarter-label">{q.label}</div>
-            <div className="val-detail-quarter-value">{fmtNum(q.val, true)}</div>
+          <div key={q.label} className={styles.detailQuarter}>
+            <div className={styles.detailQuarterLabel}>{q.label}</div>
+            <div className={styles.detailQuarterValue}>{fmtNum(q.val, true)}</div>
           </div>
         ))}
         {average !== undefined && (
-          <div className="val-detail-quarter val-detail-quarter-avg">
-            <div className="val-detail-quarter-label">季均</div>
-            <div className="val-detail-quarter-value">{fmtNum(average, true)}</div>
+          <div className={`${styles.detailQuarter} ${styles.detailQuarterAvg}`}>
+            <div className={styles.detailQuarterLabel}>季均</div>
+            <div className={styles.detailQuarterValue}>{fmtNum(average, true)}</div>
           </div>
         )}
       </div>
@@ -48,21 +49,21 @@ export function ValuationDetailModal({ snapshot: s, onClose, onEdit, onDelete }:
   ];
 
   return (
-    <div className="val-form-overlay" onClick={onClose}>
-      <div className="val-detail-modal" onClick={e => e.stopPropagation()}>
-        <div className="val-detail-header">
-          <div className="val-detail-id">
-            <span className="val-detail-ticker">{s.ticker}</span>
-            <span className="val-detail-company">{s.companyName}</span>
+    <div className={styles.formOverlay} onClick={onClose}>
+      <div className={styles.detailModal} onClick={e => e.stopPropagation()}>
+        <div className={styles.detailHeader}>
+          <div className={styles.detailId}>
+            <span className={styles.detailTicker}>{s.ticker}</span>
+            <span className={styles.detailCompany}>{s.companyName}</span>
           </div>
-          <span className="val-detail-date">{s.snapshotDate}</span>
+          <span className={styles.detailDate}>{s.snapshotDate}</span>
         </div>
 
-        <div className="val-detail-metrics">
+        <div className={styles.detailMetrics}>
           {metrics.map(m => (
-            <div key={m.label} className="val-detail-metric">
-              <div className="val-detail-metric-label">{m.label}</div>
-              <div className="val-detail-metric-value">{m.value}</div>
+            <div key={m.label} className={styles.detailMetric}>
+              <div className={styles.detailMetricLabel}>{m.label}</div>
+              <div className={styles.detailMetricValue}>{m.value}</div>
             </div>
           ))}
         </div>
@@ -100,14 +101,14 @@ export function ValuationDetailModal({ snapshot: s, onClose, onEdit, onDelete }:
         />
 
         {s.notes && (
-          <div className="val-detail-section">
-            <div className="val-detail-section-title">备注</div>
-            <div className="val-detail-notes">{s.notes}</div>
+          <div className={styles.detailSection}>
+            <div className={styles.detailSectionTitle}>备注</div>
+            <div className={styles.detailNotes}>{s.notes}</div>
           </div>
         )}
 
-        <div className="val-form-actions">
-          <button className="val-action-btn danger" onClick={onDelete}>删除</button>
+        <div className={styles.formActions}>
+          <button className={`${styles.actionBtn} danger`} onClick={onDelete}>删除</button>
           <div style={{ flex: 1 }} />
           <button className="cancel-btn" onClick={onClose}>关闭</button>
           <button className="confirm-btn" onClick={onEdit}>编辑</button>

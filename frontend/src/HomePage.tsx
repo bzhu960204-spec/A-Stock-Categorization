@@ -7,6 +7,7 @@ import { ProxySettingsModal } from './features/proxy/ProxySettingsModal';
 import { proxySummary } from './features/proxy/proxyUtils';
 import { useQeUnreadAlerts, useQeUnreadCount } from './features/liquidity/liquidityQueries';
 import { useMvUnreadAlerts, useMvUnreadCount } from './features/market-valuation/mvQueries';
+import styles from './Home.module.css';
 
 interface Module {
   id: ModuleId;
@@ -235,13 +236,13 @@ export default function HomePage({ onSelectModule }: HomePageProps) {
       </header>
 
       {showSettings && (
-        <div className="home-settings-panel" ref={settingsRef}>
-          <div className="home-settings-title">API 配置</div>
-          <div className="home-settings-row">
-            <label className="home-settings-label">Twelve Data API Key</label>
-            <div className="home-settings-input-row">
+        <div className={styles.settingsPanel} ref={settingsRef}>
+          <div className={styles.settingsTitle}>API 配置</div>
+          <div className={styles.settingsRow}>
+            <label className={styles.settingsLabel}>Twelve Data API Key</label>
+            <div className={styles.settingsInputRow}>
               <input
-                className="home-settings-input"
+                className={styles.settingsInput}
                 type="password"
                 autoComplete="off"
                 value={apiKey}
@@ -250,17 +251,17 @@ export default function HomePage({ onSelectModule }: HomePageProps) {
                 spellCheck={false}
               />
             </div>
-            {apiKeyStatusText && <span className="home-settings-hint">{apiKeyStatusText}</span>}
-            <span className="home-settings-hint">
+            {apiKeyStatusText && <span className={styles.settingsHint}>{apiKeyStatusText}</span>}
+            <span className={styles.settingsHint}>
               用于美股/港股/全球股票搜索。申请地址：
               <a href="https://twelvedata.com" target="_blank" rel="noreferrer">twelvedata.com</a>
             </span>
           </div>
-          <div className="home-settings-row">
-            <label className="home-settings-label">FRED API Key</label>
-            <div className="home-settings-input-row">
+          <div className={styles.settingsRow}>
+            <label className={styles.settingsLabel}>FRED API Key</label>
+            <div className={styles.settingsInputRow}>
               <input
-                className="home-settings-input"
+                className={styles.settingsInput}
                 type="password"
                 autoComplete="off"
                 value={fredKey}
@@ -269,13 +270,13 @@ export default function HomePage({ onSelectModule }: HomePageProps) {
                 spellCheck={false}
               />
             </div>
-            {fredKeyStatusText && <span className="home-settings-hint">{fredKeyStatusText}</span>}
-            <span className="home-settings-hint">
+            {fredKeyStatusText && <span className={styles.settingsHint}>{fredKeyStatusText}</span>}
+            <span className={styles.settingsHint}>
               用于美元流动性监测（IORB、准备金、银行总资产等）与美股估值监测（GDP、实际利率等）。免费申请：
               <a href="https://fredaccount.stlouisfed.org/apikeys" target="_blank" rel="noreferrer">fredaccount.stlouisfed.org</a>
             </span>
           </div>
-          <div className="home-settings-row">
+          <div className={styles.settingsRow}>
             <button
               className="confirm-btn"
               onClick={handleSaveSettings}
@@ -297,13 +298,13 @@ export default function HomePage({ onSelectModule }: HomePageProps) {
                 title="删除界面保存的 Key，改用 .env 中的配置"
               >清除 FRED</button>
             )}
-            {apiKeySaved && <span className="home-settings-ok">✓ 已保存</span>}
-            {apiKeyError && <span className="home-settings-err">{apiKeyError}</span>}
+            {apiKeySaved && <span className={styles.settingsOk}>✓ 已保存</span>}
+            {apiKeyError && <span className={styles.settingsErr}>{apiKeyError}</span>}
           </div>
-          <div className="home-settings-title">网络代理</div>
-          <div className="home-settings-row">
-            {proxyStatus && <span className="home-settings-hint">{proxySummary(proxyStatus)}</span>}
-            <span className="home-settings-hint">按数据源选择哪些经代理访问（如 Yahoo 在国内直连会被拒），保存后立即生效。</span>
+          <div className={styles.settingsTitle}>网络代理</div>
+          <div className={styles.settingsRow}>
+            {proxyStatus && <span className={styles.settingsHint}>{proxySummary(proxyStatus)}</span>}
+            <span className={styles.settingsHint}>按数据源选择哪些经代理访问（如 Yahoo 在国内直连会被拒），保存后立即生效。</span>
             <div>
               <button className="cancel-btn" onClick={() => { setShowSettings(false); setShowProxy(true); }}>代理设置…</button>
             </div>
@@ -313,42 +314,42 @@ export default function HomePage({ onSelectModule }: HomePageProps) {
 
       {showProxy && <ProxySettingsModal onClose={() => setShowProxy(false)} onSaved={setProxyStatus} />}
 
-      <main className="home-main">
-        <div className="home-nav">
+      <main className={styles.main}>
+        <div className={styles.nav}>
           {MODULE_GROUPS.map(group => (
-            <div key={group.groupLabelEn} className="home-nav-group">
-              <div className="home-nav-group-header">
-                <span className="home-nav-group-label-en">{group.groupLabelEn}</span>
-                <span className="home-nav-group-label">{group.groupLabel}</span>
-                <div className="home-nav-group-line" />
+            <div key={group.groupLabelEn} className={styles.navGroup}>
+              <div className={styles.navGroupHeader}>
+                <span className={styles.navGroupLabelEn}>{group.groupLabelEn}</span>
+                <span className={styles.navGroupLabel}>{group.groupLabel}</span>
+                <div className={styles.navGroupLine} />
               </div>
-              <div className="home-nav-rows">
+              <div className={styles.navRows}>
                 {group.modules.map(mod => (
                   <button
                     key={mod.id}
-                    className="home-nav-row"
+                    className={styles.navRow}
                     onClick={() => onSelectModule(mod.id)}
                   >
-                    <span className="home-nav-icon">
+                    <span className={styles.navIcon}>
                       {mod.icon}
                       {mod.id === 'liquidity' && unreadAlerts > 0 && (
                         // The badge is a shortcut straight to the radar's alert list; clicking the row opens the overview.
-                        <span className="home-nav-badge" data-severity={badgeSeverity} title={`${badgeTitle}（点击查看提醒）`}
+                        <span className={styles.navBadge} data-severity={badgeSeverity} title={`${badgeTitle}（点击查看提醒）`}
                               onClick={e => { e.stopPropagation(); navigate(LIQUIDITY_ALERTS_PATH); }}>
                           {unreadAlerts > 99 ? '99+' : unreadAlerts}
                         </span>
                       )}
                       {mod.id === 'market-valuation' && mvUnread > 0 && (
-                        <span className="home-nav-badge" data-severity="stage" title={`${mvBadgeTitle}（点击查看提醒）`}
+                        <span className={styles.navBadge} data-severity="stage" title={`${mvBadgeTitle}（点击查看提醒）`}
                               onClick={e => { e.stopPropagation(); navigate(MV_ALERTS_PATH); }}>
                           {mvUnread > 99 ? '99+' : mvUnread}
                         </span>
                       )}
                     </span>
-                    <span className="home-nav-label">{mod.label}</span>
-                    <span className="home-nav-label-en">{mod.labelEn}</span>
-                    <span className="home-nav-desc">{mod.description}</span>
-                    <span className="home-nav-arrow">→</span>
+                    <span className={styles.navLabel}>{mod.label}</span>
+                    <span className={styles.navLabelEn}>{mod.labelEn}</span>
+                    <span className={styles.navDesc}>{mod.description}</span>
+                    <span className={styles.navArrow}>→</span>
                   </button>
                 ))}
               </div>

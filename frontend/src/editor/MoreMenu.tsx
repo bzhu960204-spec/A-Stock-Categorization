@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 import type { MenuAction } from './moreMenuActions';
+import styles from './Editor.module.css';
 
 /**
  * The editor's ⋯ menu. `getActions` is called each time the menu opens, so
@@ -21,10 +22,10 @@ export function MoreMenu({ getActions }: Readonly<{ getActions: () => MenuAction
   }, [open]);
 
   return (
-    <div className="doc-more" ref={ref}>
+    <div className={styles.more} ref={ref}>
       <button
         type="button"
-        className={`doc-tb-btn${open ? ' active' : ''}`}
+        className={`${styles.tbBtn}${open ? ' active' : ''}`}
         title="更多操作"
         aria-haspopup="menu"
         aria-expanded={open}
@@ -32,14 +33,14 @@ export function MoreMenu({ getActions }: Readonly<{ getActions: () => MenuAction
         onClick={() => setActions(open ? null : getActions())}
       >⋯</button>
       {open && (
-        <div className="doc-more-menu" role="menu">
+        <div className={styles.moreMenu} role="menu">
           {actions.map(a => (
             <button
               key={a.id}
               type="button"
               role="menuitem"
               data-action={a.id}
-              className="doc-more-item"
+              className={styles.moreItem}
               disabled={!a.enabled}
               title={a.title}
               onMouseDown={e => e.preventDefault()}

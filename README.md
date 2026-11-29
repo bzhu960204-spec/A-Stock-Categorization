@@ -40,7 +40,8 @@ copy .env.example .env   # 按需填写 API Key，见下文「配置与启动」
 ## 前端开发约定
 
 - 路由：`/stocks`、`/research`、`/techcycle`、`/ideas`、`/trades`、`/valuation`、`/liquidity`、`/market-valuation`、`/calendar`、`/earnings-calendar`、`/archive`（及 `/archive/stocks|reports|ideas`），浏览器前进/后退、刷新、直接打开链接均可用；prod 模式下后端会把未知路径回退到 `index.html`。
-- 目录按功能逐步迁移：`src/features/<模块>/`（如 `stocks`、`valuation`、`ideas`、`trades`、`research`、`calendar`、`techcycle`、`earnings`）、`src/shared/`（通用组件、hooks、Markdown、图片上传）、`src/app/`（Provider、路由辅助）。新样式使用 CSS Modules（`*.module.css`），`App.css` 逐步拆分。
+- 目录按功能逐步迁移：`src/features/<模块>/`（如 `stocks`、`valuation`、`ideas`、`trades`、`research`、`calendar`、`techcycle`、`earnings`）、`src/shared/`（通用组件、hooks、Markdown、图片上传）、`src/app/`（Provider、路由辅助）。
+- 样式：每个模块用自己的 CSS Modules（`*.module.css`，类名用 camelCase，如 `styles.sidebar`）。全局样式只有 `src/styles/` 下三个文件：`theme.css`（各主题的 CSS 变量）、`base.css`（重置与元素默认样式）、`shared.css`（跨模块共用的类，包括宏观模块直接使用的 `app-container`、`glass-header`、`modal-overlay`、`glass-modal`、`cancel-btn`、`confirm-btn` 等，改动前需检查 `/liquidity`、`/market-valuation`）。只被一个模块使用的样式不要再放进全局文件；`active`、`filled` 这类状态类在模块里写成 `:global(.active)`。
 - 交互反馈：统一使用 `useToast()` / `useConfirm()`（`src/shared/ui/feedback`），不要再用 `window.alert` / `window.confirm`；后端错误用 `api.ts` 的 `getErrorMessage` 显示（后端返回 `{message}`）。
 - 数据请求：新代码优先用 TanStack Query（`useQuery` + `queryKey`），写操作后 `invalidateQueries`；参考 `src/features/stocks/useStockData.ts`。「文件夹 + 文档列表」类模块（Idea、交易）共用 `src/features/docs/`：模块只需提供一个 `DocSource`（API 适配），列表 / 搜索 / 弹窗 / 写操作由共用 hooks 处理。
 

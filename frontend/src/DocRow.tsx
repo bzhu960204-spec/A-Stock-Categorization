@@ -1,4 +1,5 @@
 import type { ReactNode } from 'react';
+import docList from './features/docs/DocList.module.css';
 
 interface DocRowProps {
   /** Tag chips rendered before the title (category / sub-category / sector…). */
@@ -25,23 +26,23 @@ export default function DocRow({
 }: Readonly<DocRowProps>) {
   return (
     <div
-      className={`rp-row${dragging ? ' dragging' : ''}`}
+      className={`${docList.row}${dragging ? ` ${docList.dragging}` : ''}`}
       draggable={draggable}
       onDragStart={onDragStart}
       onDragEnd={onDragEnd}
       onClick={onClick}
     >
-      <div className="rp-row-main">
+      <div className={docList.rowMain}>
         <div style={{ display: 'flex', alignItems: 'center', gap: 8, flexWrap: 'wrap' }}>
           {tags}
-          <span className="rp-row-title">{title}</span>
+          <span className={docList.rowTitle}>{title}</span>
         </div>
         {preview != null && preview !== '' && (
-          <span className="rp-row-preview">{preview}</span>
+          <span className={docList.rowPreview}>{preview}</span>
         )}
       </div>
-      <div className="rp-row-right">
-        <div className="rp-row-stars" onClick={onRate ? e => e.stopPropagation() : undefined}>
+      <div className={docList.rowRight}>
+        <div className={docList.rowStars} onClick={onRate ? e => e.stopPropagation() : undefined}>
           {[1, 2, 3, 4, 5].map(n => (
             <span
               key={n}
@@ -53,7 +54,7 @@ export default function DocRow({
             </span>
           ))}
         </div>
-        {date != null && <span className="rp-row-date">{date}</span>}
+        {date != null && <span className={docList.rowDate}>{date}</span>}
         {actions}
       </div>
     </div>

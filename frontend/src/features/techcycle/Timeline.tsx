@@ -1,6 +1,7 @@
 import type { CSSProperties } from 'react';
 import type { TechCycle, TechCyclePhase } from '../../api';
 import { formatYQ, phaseColor, phaseLabel, timelineLayout } from './techCycleUtils';
+import styles from './TechCycle.module.css';
 
 interface TimelineProps {
   cycle: TechCycle;
@@ -13,7 +14,7 @@ interface TimelineProps {
 export function Timeline({ cycle, phases, onEditPhase, onAddPhase }: Readonly<TimelineProps>) {
   if (phases.length === 0) {
     return (
-      <div className="tc-timeline-empty">
+      <div className={styles.timelineEmpty}>
         <div>暂无阶段</div>
         <button className="cal-btn cal-btn-primary" onClick={onAddPhase}>＋ 添加第一个阶段</button>
       </div>
@@ -24,19 +25,19 @@ export function Timeline({ cycle, phases, onEditPhase, onAddPhase }: Readonly<Ti
   const withNotes = phases.filter(p => p.notes);
 
   return (
-    <div className="tc-timeline-wrap">
-      <div className="tc-year-ruler">
+    <div className={styles.timelineWrap}>
+      <div className={styles.yearRuler}>
         {yearMarks.map(m => (
-          <div key={m.year} className="tc-year-mark" style={{ left: `${m.left}%` }}>{m.year}</div>
+          <div key={m.year} className={styles.yearMark} style={{ left: `${m.left}%` }}>{m.year}</div>
         ))}
-        {todayLeft !== null && <div className="tc-today-line" style={{ left: `${todayLeft}%` }} title="今天" />}
+        {todayLeft !== null && <div className={styles.todayLine} style={{ left: `${todayLeft}%` }} title="今天" />}
       </div>
 
-      <div className="tc-phase-rows">
+      <div className={styles.phaseRows}>
         {bars.map(({ phase, left, width }) => (
-          <div key={phase.id} className="tc-phase-row" style={{ height: 52 }}>
+          <div key={phase.id} className={styles.phaseRow} style={{ height: 52 }}>
             <div
-              className="tc-phase-bar"
+              className={styles.phaseBar}
               title="点击编辑"
               onClick={() => onEditPhase(phase)}
               style={{
@@ -46,27 +47,27 @@ export function Timeline({ cycle, phases, onEditPhase, onAddPhase }: Readonly<Ti
                 cursor: 'pointer',
               } as CSSProperties}
             >
-              <div className="tc-phase-bar-fill" />
-              <div className="tc-phase-bar-label">
-                <span className="tc-phase-bar-title">{phase.title}</span>
-                <span className="tc-phase-bar-range">
+              <div className={styles.phaseBarFill} />
+              <div className={styles.phaseBarLabel}>
+                <span className={styles.phaseBarTitle}>{phase.title}</span>
+                <span className={styles.phaseBarRange}>
                   {formatYQ(phase.startYear, phase.startQuarter)} – {formatYQ(phase.endYear, phase.endQuarter)}
                 </span>
               </div>
-              <div className="tc-phase-bar-type">{phaseLabel(phase.phaseType ?? 'CUSTOM')}</div>
+              <div className={styles.phaseBarType}>{phaseLabel(phase.phaseType ?? 'CUSTOM')}</div>
             </div>
           </div>
         ))}
       </div>
 
       {withNotes.length > 0 && (
-        <div className="tc-notes-section">
+        <div className={styles.notesSection}>
           {withNotes.map(phase => (
-            <div key={phase.id} className="tc-note-card">
-              <div className="tc-note-card-bar" style={{ background: phaseColor(phase.phaseType, cycle.color) }} />
-              <div className="tc-note-card-body">
-                <div className="tc-note-card-title">{phase.title}</div>
-                <div className="tc-note-card-text">{phase.notes}</div>
+            <div key={phase.id} className={styles.noteCard}>
+              <div className={styles.noteCardBar} style={{ background: phaseColor(phase.phaseType, cycle.color) }} />
+              <div className={styles.noteCardBody}>
+                <div className={styles.noteCardTitle}>{phase.title}</div>
+                <div className={styles.noteCardText}>{phase.notes}</div>
               </div>
             </div>
           ))}

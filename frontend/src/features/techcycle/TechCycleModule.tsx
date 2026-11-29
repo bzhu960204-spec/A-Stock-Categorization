@@ -9,6 +9,7 @@ import { usePhases, useTechCycleApi, useTechCycles } from './techCycleQueries';
 import { CycleModal, type CycleFormData } from './CycleModal';
 import { PhaseModal } from './PhaseModal';
 import { Timeline } from './Timeline';
+import styles from './TechCycle.module.css';
 
 interface TechCycleModuleProps {
   onGoHome: () => void;
@@ -70,7 +71,7 @@ export default function TechCycleModule({ onGoHome }: TechCycleModuleProps) {
   };
 
   return (
-    <div className="tc-root">
+    <div className={styles.root}>
       <header className="glass-header">
         <div className="header-left">
           <button className="icon-btn" onClick={onGoHome}>← 返回</button>
@@ -83,37 +84,37 @@ export default function TechCycleModule({ onGoHome }: TechCycleModuleProps) {
         </div>
       </header>
 
-      <div className="tc-content">
-        <div className="tc-sidebar">
-          <div className="tc-sidebar-header">
-            <span className="tc-sidebar-title">技术 / 板块</span>
+      <div className={styles.content}>
+        <div className={styles.sidebar}>
+          <div className={styles.sidebarHeader}>
+            <span className={styles.sidebarTitle}>技术 / 板块</span>
             <button className="cal-btn cal-btn-ghost cal-btn-sm" onClick={() => setCycleEditor({ kind: 'new' })}>＋</button>
           </div>
 
           {cycles.length === 0 ? (
-            <div className="tc-sidebar-empty">点击右上角「＋」添加技术</div>
+            <div className={styles.sidebarEmpty}>点击右上角「＋」添加技术</div>
           ) : (
-            <div className="tc-cycle-list">
+            <div className={styles.cycleList}>
               {cycles.map(c => (
                 <div
                   key={c.id}
-                  className={`tc-cycle-item${selectedId === c.id ? ' active' : ''}`}
+                  className={`${styles.cycleItem}${selectedId === c.id ? ' active' : ''}`}
                   onClick={() => setSelectedId(c.id === selectedId ? null : c.id)}
                 >
-                  <div className="tc-cycle-dot" style={{ background: c.color ?? DEFAULT_CYCLE_COLOR }} />
-                  <div className="tc-cycle-info">
-                    <div className="tc-cycle-name">{c.name}</div>
-                    {c.description && <div className="tc-cycle-desc">{c.description}</div>}
+                  <div className={styles.cycleDot} style={{ background: c.color ?? DEFAULT_CYCLE_COLOR }} />
+                  <div className={styles.cycleInfo}>
+                    <div className={styles.cycleName}>{c.name}</div>
+                    {c.description && <div className={styles.cycleDesc}>{c.description}</div>}
                   </div>
-                  <div className="tc-cycle-actions" onClick={e => e.stopPropagation()}>
-                    <button className="tc-icon-btn" onClick={() => setCycleEditor({ kind: 'edit', item: c })} title="编辑">✎</button>
+                  <div className={styles.cycleActions} onClick={e => e.stopPropagation()}>
+                    <button className={styles.iconBtn} onClick={() => setCycleEditor({ kind: 'edit', item: c })} title="编辑">✎</button>
                     {confirmDeleteId === c.id ? (
                       <>
-                        <button className="tc-icon-btn tc-icon-btn-danger" onClick={() => deleteCycle(c.id)}>✓</button>
-                        <button className="tc-icon-btn" onClick={() => setConfirmDeleteId(null)}>✕</button>
+                        <button className={`${styles.iconBtn} ${styles.iconBtnDanger}`} onClick={() => deleteCycle(c.id)}>✓</button>
+                        <button className={styles.iconBtn} onClick={() => setConfirmDeleteId(null)}>✕</button>
                       </>
                     ) : (
-                      <button className="tc-icon-btn tc-icon-btn-muted" onClick={() => setConfirmDeleteId(c.id)} title="删除">✕</button>
+                      <button className={`${styles.iconBtn} ${styles.iconBtnMuted}`} onClick={() => setConfirmDeleteId(c.id)} title="删除">✕</button>
                     )}
                   </div>
                 </div>
@@ -122,25 +123,25 @@ export default function TechCycleModule({ onGoHome }: TechCycleModuleProps) {
           )}
         </div>
 
-        <div className="tc-main">
+        <div className={styles.main}>
           {!selectedCycle ? (
-            <div className="tc-empty-state">
-              <div className="tc-empty-icon">⏱</div>
+            <div className={styles.emptyState}>
+              <div className={styles.emptyIcon}>⏱</div>
               <div>从左侧选择一个技术 / 板块</div>
-              <div className="tc-empty-sub">查看或编辑其发展周期时间线</div>
+              <div className={styles.emptySub}>查看或编辑其发展周期时间线</div>
             </div>
           ) : (
             <>
-              <div className="tc-main-header">
-                <div className="tc-main-title">
-                  <span className="tc-main-dot" style={{ background: selectedCycle.color ?? DEFAULT_CYCLE_COLOR }} />
+              <div className={styles.mainHeader}>
+                <div className={styles.mainTitle}>
+                  <span className={styles.mainDot} style={{ background: selectedCycle.color ?? DEFAULT_CYCLE_COLOR }} />
                   <span>{selectedCycle.name}</span>
-                  {selectedCycle.description && <span className="tc-main-desc">{selectedCycle.description}</span>}
+                  {selectedCycle.description && <span className={styles.mainDesc}>{selectedCycle.description}</span>}
                 </div>
-                <div className="tc-legend">
+                <div className={styles.legend}>
                   {PHASE_TYPES.map(pt => (
-                    <span key={pt.value} className="tc-legend-item">
-                      <span className="tc-legend-dot" style={{ background: PHASE_COLORS[pt.value] }} />
+                    <span key={pt.value} className={styles.legendItem}>
+                      <span className={styles.legendDot} style={{ background: PHASE_COLORS[pt.value] }} />
                       {pt.label}
                     </span>
                   ))}
@@ -148,7 +149,7 @@ export default function TechCycleModule({ onGoHome }: TechCycleModuleProps) {
               </div>
 
               {loading ? (
-                <div className="tc-loading">加载中…</div>
+                <div className={styles.loading}>加载中…</div>
               ) : (
                 <Timeline
                   cycle={selectedCycle}

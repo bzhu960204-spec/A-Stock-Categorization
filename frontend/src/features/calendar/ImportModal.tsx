@@ -1,5 +1,6 @@
 import { useState, type FormEvent } from 'react';
 import { useConfirmDiscard } from '../../shared/ui/feedback/useFeedback';
+import styles from './Calendar.module.css';
 
 const IMPORT_PLACEHOLDER = `[
   {
@@ -38,17 +39,17 @@ export function ImportModal({ onImport, onCancel, importing, error }: Readonly<I
   };
 
   return (
-    <div className="cal-modal-overlay" onClick={confirmDiscard}>
-      <div className="cal-modal cal-modal-wide" onClick={e => e.stopPropagation()}>
-        <div className="cal-modal-header">
+    <div className={styles.modalOverlay} onClick={confirmDiscard}>
+      <div className={`${styles.modal} ${styles.modalWide}`} onClick={e => e.stopPropagation()}>
+        <div className={styles.modalHeader}>
           <span>导入 JSON 事件</span>
           <button className="cal-modal-close" onClick={onCancel}>✕</button>
         </div>
-        <form className="cal-modal-form" onSubmit={handleSubmit}>
+        <form className={styles.modalForm} onSubmit={handleSubmit}>
           <label>
             <span>将 JSON 粘贴到下方</span>
             <textarea
-              className="cal-import-textarea"
+              className={styles.importTextarea}
               value={text}
               onChange={e => setText(e.target.value)}
               placeholder={IMPORT_PLACEHOLDER}
@@ -58,25 +59,25 @@ export function ImportModal({ onImport, onCancel, importing, error }: Readonly<I
             />
           </label>
           {error && <div className="cal-import-modal-err">{error}</div>}
-          <div className="cal-import-mode-row">
-            <span className="cal-import-mode-label">导入方式</span>
-            <label className={`cal-import-mode-opt${mode === 'append' ? ' active' : ''}`}>
+          <div className={styles.importModeRow}>
+            <span className={styles.importModeLabel}>导入方式</span>
+            <label className={`${styles.importModeOpt}${mode === 'append' ? ' active' : ''}`}>
               <input type="radio" name="importMode" value="append" checked={mode === 'append'} onChange={() => setMode('append')} />
               <strong>新增</strong>
               <span>追加到已有事件之上，不删除任何现有数据</span>
             </label>
-            <label className={`cal-import-mode-opt${mode === 'replace' ? ' active' : ''}`}>
+            <label className={`${styles.importModeOpt}${mode === 'replace' ? ' active' : ''}`}>
               <input type="radio" name="importMode" value="replace" checked={mode === 'replace'} onChange={() => setMode('replace')} />
               <strong>更新</strong>
               <span>先删除 JSON 中涉及日期的现有事件，再导入新数据</span>
             </label>
           </div>
-          <div className="cal-import-hint">
+          <div className={styles.importHint}>
             根节点为数组，每条必填 <code>title</code>、<code>date</code>（YYYY-MM-DD）。
             category：政策 / 财报 / 经济数据 / 央行 / 其他 &nbsp;|
             importance： HIGH / MEDIUM / LOW
           </div>
-          <div className="cal-modal-actions">
+          <div className={styles.modalActions}>
             <button type="button" className="cal-btn cal-btn-ghost" onClick={onCancel}>取消</button>
             <button type="submit" className="cal-btn cal-btn-primary" disabled={importing || !text.trim()}>
               {importing ? '导入中…' : '确认导入'}

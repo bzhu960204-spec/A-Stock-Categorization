@@ -5,6 +5,7 @@ import { useEscapeKey } from '../../useEscapeKey';
 import { useToast } from '../../shared/ui/feedback/useFeedback';
 import { useEarningsNote, useSaveEarningsNote } from './earningsQueries';
 import { openHtmlPreview } from './htmlPreview';
+import styles from './Earnings.module.css';
 
 interface NoteModalProps {
   ticker: string;
@@ -21,12 +22,12 @@ export function NoteModal({ ticker, date, onClose }: Readonly<NoteModalProps>) {
   const title = `${ticker} · ${date} 财报笔记`;
 
   return (
-    <div className={`ec-modal-overlay${full ? ' ec-modal-overlay--full' : ''}`} onClick={() => { if (!full) onClose(); }}>
-      <div className={`ec-modal${full ? ' ec-modal--full' : ''}`} onClick={e => e.stopPropagation()}>
+    <div className={`${styles.modalOverlay}${full ? ` ${styles.modalOverlayFull}` : ''}`} onClick={() => { if (!full) onClose(); }}>
+      <div className={`${styles.modal}${full ? ` ${styles.modalFull}` : ''}`} onClick={e => e.stopPropagation()}>
         {loading || content === undefined ? (
           <>
             <NoteHeader title={title} full={full} onToggleFull={() => setFull(f => !f)} onClose={onClose} />
-            <div className="ec-modal-body"><div className="ec-note-loading">加载中…</div></div>
+            <div className={styles.modalBody}><div className={styles.noteLoading}>加载中…</div></div>
           </>
         ) : (
           <NoteEditor
@@ -54,9 +55,9 @@ interface NoteHeaderProps {
 
 function NoteHeader({ title, full, onToggleFull, onClose, onPreview }: Readonly<NoteHeaderProps>) {
   return (
-    <div className="ec-modal-header">
+    <div className={styles.modalHeader}>
       <span>{title}</span>
-      <div className="ec-modal-header-actions">
+      <div className={styles.modalHeaderActions}>
         {onPreview && (
           <button className="cal-btn cal-btn-ghost cal-btn-sm" onClick={onPreview} title="在新标签页以 HTML 预览">🔗 新页面预览</button>
         )}
@@ -103,13 +104,13 @@ function NoteEditor({ ticker, date, title, initial, full, onToggleFull, onClose 
   return (
     <>
       <NoteHeader title={title} full={full} onToggleFull={onToggleFull} onClose={onClose} onPreview={preview} />
-      <div className="ec-modal-body">
-        <div className="ec-note-editor-wrap">
+      <div className={styles.modalBody}>
+        <div className={styles.noteEditorWrap}>
           <DocEditor value={content} onChange={setContent} />
         </div>
       </div>
-      {error && <div className="ec-modal-err">{error}</div>}
-      <div className="ec-modal-actions">
+      {error && <div className={styles.modalErr}>{error}</div>}
+      <div className={styles.modalActions}>
         <button className="cal-btn cal-btn-ghost" onClick={onClose}>取消</button>
         <button className="cal-btn cal-btn-primary" onClick={handleSave} disabled={saving}>
           {saving ? '保存中…' : '保存'}

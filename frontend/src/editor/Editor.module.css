@@ -1,0 +1,381 @@
+/* ===== Tiptap Editor ===== */
+.tiptapWrap {
+  display: flex;
+  flex-direction: column;
+  flex: 1;
+  min-height: 0;
+  overflow: hidden;
+}
+/* Explicit scroll wrapper — this is what scrolls, not ProseMirror */
+.editorScroll {
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+}
+/* EditorContent wrapper div — just let it fill naturally */
+.tiptapWrap .editorContent {
+  display: block;
+}
+/* Compose / Edit view */
+.tiptapToolbar {
+  display: flex;
+  align-items: center;
+  gap: 2px;
+  padding: 6px 4px;
+  border-bottom: 1px solid var(--border);
+  flex-shrink: 0;
+  flex-wrap: wrap;
+}
+.tbBtn {
+  background: transparent;
+  border: none;
+  border-radius: 4px;
+  color: var(--text-secondary);
+  cursor: pointer;
+  font-size: 0.8rem;
+  font-family: 'JetBrains Mono', monospace;
+  font-weight: 600;
+  padding: 3px 7px;
+  transition: all 0.1s;
+  line-height: 1.4;
+}
+.tbBtn:hover { background: var(--hover-bg); color: var(--text-primary); }
+.tbBtn:global(.active) { background: color-mix(in srgb, var(--accent) 15%, transparent); color: var(--accent); }
+.tbSep {
+  width: 1px;
+  height: 16px;
+  background: var(--border);
+  margin: 0 3px;
+  flex-shrink: 0;
+}
+.tiptapWrap { position: relative; }
+.tbRight {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  margin-left: auto;
+}
+.pasteLabel { font-size: 0.75rem; color: var(--text-muted); }
+.pasteModes {
+  display: inline-flex;
+  border: 1px solid var(--border);
+  border-radius: 6px;
+  overflow: hidden;
+}
+.pasteMode {
+  background: transparent;
+  border: none;
+  color: var(--text-secondary);
+  cursor: pointer;
+  font-size: 0.75rem;
+  padding: 2px 8px;
+  line-height: 1.5;
+}
+.pasteMode + .pasteMode { border-left: 1px solid var(--border); }
+.pasteMode:hover { background: var(--hover-bg); color: var(--text-primary); }
+.pasteMode:global(.active) { background: var(--accent); color: #fff; }
+.more { position: relative; }
+.moreMenu {
+  position: absolute;
+  right: 0;
+  top: calc(100% + 4px);
+  z-index: 30;
+  min-width: 13rem;
+  padding: 4px 0;
+  background: var(--panel-bg);
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  box-shadow: 0 6px 20px rgba(0, 0, 0, 0.18);
+}
+.moreItem {
+  display: block;
+  width: 100%;
+  padding: 6px 12px;
+  background: transparent;
+  border: none;
+  color: var(--text-primary);
+  cursor: pointer;
+  font-size: 0.82rem;
+  text-align: left;
+}
+.moreItem:hover:enabled { background: var(--hover-bg); }
+.moreItem:disabled { cursor: not-allowed; opacity: 0.4; }
+.pasteHint {
+  position: absolute;
+  right: 10px;
+  bottom: 10px;
+  z-index: 10;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 6px 10px;
+  background: var(--panel-bg);
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  box-shadow: 0 6px 20px rgba(0, 0, 0, 0.18);
+  font-size: 0.78rem;
+}
+.pasteHintText { color: var(--text-muted); }
+.pasteHintBtn {
+  background: var(--accent);
+  border: none;
+  border-radius: 4px;
+  color: #fff;
+  cursor: pointer;
+  font-size: 0.78rem;
+  font-weight: 600;
+  padding: 2px 8px;
+}
+.pasteHintBtn:hover { background: var(--accent-hover, var(--accent)); }
+.pasteHintClose {
+  background: transparent;
+  border: none;
+  color: var(--text-muted);
+  cursor: pointer;
+  font-size: 1rem;
+  line-height: 1;
+}
+.pasteHintClose:hover { color: var(--text-primary); }
+/* Tiptap ProseMirror content area */
+.tiptapWrap :global(.ProseMirror) {
+  padding: 16px 20px;
+  outline: none;
+  font-size: 0.92rem;
+  line-height: 1.8;
+  color: var(--text-primary);
+  min-height: 300px;
+}
+.tiptapWrap:global(.readonly) :global(.ProseMirror) {
+  padding: 4px 0;
+  min-height: unset;
+}
+/* In readonly mode, remove nested scroll containers so the parent can scroll freely */
+.tiptapWrap:global(.readonly) {
+  overflow: visible;
+}
+.tiptapWrap:global(.readonly) .editorScroll {
+  overflow: visible;
+  overscroll-behavior: auto;
+}
+.tiptapWrap :global(.ProseMirror) > * + * { margin-top: 0.5em; }
+.tiptapWrap :global(.ProseMirror) p { margin: 0.4em 0; color: var(--text-secondary); }
+.tiptapWrap :global(.ProseMirror) h1 { font-size: 1.5rem; font-weight: 700; color: var(--text-primary); margin: 1.2em 0 0.4em; }
+.tiptapWrap :global(.ProseMirror) h2 { font-size: 1.2rem; font-weight: 700; color: var(--text-primary); margin: 1em 0 0.3em; border-bottom: 1px solid var(--border); padding-bottom: 4px; }
+.tiptapWrap :global(.ProseMirror) h3 { font-size: 1rem; font-weight: 700; color: var(--text-primary); margin: 0.9em 0 0.3em; }
+.tiptapWrap :global(.ProseMirror) strong { color: var(--text-primary); font-weight: 700; }
+.tiptapWrap :global(.ProseMirror) em { color: var(--accent-2, var(--accent)); }
+.tiptapWrap :global(.ProseMirror) s { color: var(--text-muted); }
+.tiptapWrap :global(.ProseMirror) code {
+  background: color-mix(in srgb, var(--accent) 12%, var(--panel-bg-2));
+  color: var(--accent);
+  padding: 1px 5px;
+  border-radius: 3px;
+  font-family: 'JetBrains Mono', monospace;
+  font-size: 0.85em;
+}
+.tiptapWrap :global(.ProseMirror) pre {
+  background: var(--panel-bg-2);
+  border: 1px solid var(--border);
+  border-radius: 6px;
+  padding: 12px 14px;
+  overflow-x: auto;
+  margin: 1em 0;
+}
+.tiptapWrap :global(.ProseMirror) pre code {
+  background: none;
+  padding: 0;
+  color: var(--text-secondary);
+  font-size: 0.85rem;
+}
+/* Force KaTeX to inherit the editor text color so formulas are visible in
+   both light and dark themes, and in both edit and read-only mode.          */
+.tiptapWrap :global(.tiptap-mathematics-render) :global(.katex) {
+  color: inherit;
+  font-size: 1.1em;
+}
+/* ─────────────────────────────────────────────────────────────────────────── */
+.tiptapWrap :global(.ProseMirror) blockquote {
+  border-left: 3px solid color-mix(in srgb, var(--accent) 55%, transparent);
+  margin: 0.8em 0;
+  padding: 4px 14px;
+  background: var(--accent-dim, color-mix(in srgb, var(--accent) 8%, transparent));
+  border-radius: 0 4px 4px 0;
+  color: var(--text-secondary);
+}
+.tiptapWrap :global(.ProseMirror) ul { padding-left: 1.6em; margin: 0.6em 0; list-style: disc; }
+.tiptapWrap :global(.ProseMirror) ol { padding-left: 1.6em; margin: 0.6em 0; }
+.tiptapWrap :global(.ProseMirror) li { margin: 0.3em 0; color: var(--text-secondary); }
+.tiptapWrap :global(.ProseMirror) hr { border: none; border-top: 1px solid var(--border); margin: 1.4em 0; }
+.tiptapWrap :global(.ProseMirror) table {
+  border-collapse: collapse;
+  width: 100%;
+  margin: 1em 0;
+  font-size: 0.86rem;
+  table-layout: fixed;
+}
+.tiptapWrap :global(.ProseMirror) th,
+.tiptapWrap :global(.ProseMirror) td {
+  border: 1px solid var(--table-border);
+  padding: 6px 10px;
+  text-align: left;
+  vertical-align: top;
+  word-break: break-word;
+}
+.tiptapWrap :global(.ProseMirror) th {
+  background: var(--table-header-bg);
+  color: var(--text-primary);
+  font-weight: 700;
+  border-bottom: 2px solid var(--table-border);
+}
+.tiptapWrap :global(.ProseMirror) td { color: var(--text-secondary); }
+.tiptapWrap :global(.ProseMirror) tr:nth-child(even) td {
+  background: color-mix(in srgb, var(--table-border) 10%, transparent);
+}
+.tiptapWrap :global(.ProseMirror) img {
+  max-width: 100%;
+  border-radius: 6px;
+  margin: 10px 0;
+  display: block;
+  cursor: default;
+}
+.tiptapWrap :global(.ProseMirror) :global(.is-empty)::before {
+  content: attr(data-placeholder);
+  color: var(--text-muted);
+  pointer-events: none;
+  float: left;
+  height: 0;
+}
+.imgWrap {
+  position: relative;
+  display: inline-block;
+  max-width: 100%;
+  vertical-align: top;
+  margin: 8px 0;
+}
+.imgWrap img {
+  display: block;
+  max-width: 100%;
+  border-radius: 4px;
+  margin: 0;
+  cursor: default;
+  user-select: none;
+}
+.imgResizeHandle {
+  position: absolute;
+  bottom: 4px;
+  right: 4px;
+  width: 16px;
+  height: 16px;
+  background: rgba(255,255,255,0.9);
+  border: 1.5px solid rgba(0,0,0,0.25);
+  border-radius: 3px;
+  cursor: se-resize;
+  opacity: 0;
+  transition: opacity 0.15s;
+  box-shadow: 0 1px 3px rgba(0,0,0,0.2);
+}
+.imgResizeHandle::after {
+  content: '';
+  position: absolute;
+  bottom: 3px;
+  right: 3px;
+  width: 5px;
+  height: 5px;
+  border-right: 2px solid rgba(0,0,0,0.4);
+  border-bottom: 2px solid rgba(0,0,0,0.4);
+}
+.imgWrap:hover .imgResizeHandle {
+  opacity: 1;
+}
+/* Keep legacy classes that may still be referenced */
+.profileTextarea {
+  min-height: 110px;
+  max-height: none;
+  overflow: hidden;
+  resize: none;
+  line-height: 1.7;
+  letter-spacing: 0.01em;
+}
+/* ── Markdown Editor (toolbar + textarea) ──────────────────────────── */
+.mdEditorWrap {
+  display: flex;
+  flex-direction: column;
+  border: 1px solid var(--border-mid);
+  border-radius: 4px;
+  overflow: hidden;
+  transition: border-color 0.15s;
+}
+/* Edit textarea */
+.mdEditorWrap:focus-within {
+  border-color: color-mix(in srgb, var(--accent) 60%, transparent);
+}
+.mdToolbar {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 2px;
+  padding: 5px 8px;
+  background: var(--panel-bg-2);
+  border-bottom: 1px solid var(--border-mid);
+}
+.mdTbBtn {
+  padding: 3px 7px;
+  border: none;
+  border-radius: 3px;
+  background: transparent;
+  color: var(--text-secondary);
+  font-size: 0.78rem;
+  font-weight: 600;
+  font-family: inherit;
+  cursor: pointer;
+  line-height: 1.4;
+  transition: background 0.12s, color 0.12s;
+}
+.mdTbBtn:hover {
+  background: color-mix(in srgb, var(--accent) 15%, transparent);
+  color: var(--accent);
+}
+.mdTbSep {
+  width: 1px;
+  height: 14px;
+  background: var(--border-mid);
+  margin: 0 4px;
+  flex-shrink: 0;
+}
+.mdTextarea {
+  width: 100%;
+  min-height: 200px;
+  background: var(--input-bg);
+  border: none;
+  color: var(--text-primary);
+  font-size: 0.88rem;
+  line-height: 1.78;
+  padding: 11px 13px;
+  resize: vertical;
+  font-family: 'JetBrains Mono', 'Courier New', monospace;
+  box-sizing: border-box;
+}
+.mdTextarea:focus { outline: none; }
+.mdTextarea::placeholder { color: var(--text-muted); }
+/* Make the DocEditor fill the research modal body */
+:global(.rp-modal-editor-wrap) .editorScroll {
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
+}
+/* Fix intermediate tiptap div in research modal */
+:global(.rp-modal-editor-wrap) .editorContent > div {
+  flex: 1;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+}
+
+/* Research / doc modal editor: roomier padding. Must stay after the .tiptapWrap .ProseMirror rules above. */
+:global(.rp-modal-editor-wrap) :global(.ProseMirror) {
+  padding: 24px 48px;
+  font-size: 0.95rem;
+  line-height: 1.75;
+}

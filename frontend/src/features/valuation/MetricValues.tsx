@@ -1,6 +1,7 @@
 import type { ValuationSnapshot } from '../../api';
 import { avgGrossMargin, avgNetIncome, fmtNum } from './valuationUtils';
 import type { HoverTipState, OpenTip, TipLine } from './useHoverTip';
+import styles from './Valuation.module.css';
 
 export interface TipHandlers {
   openTip: OpenTip;
@@ -9,7 +10,7 @@ export interface TipHandlers {
 
 function TipValue({ lines, text, openTip, closeTip }: TipHandlers & { lines: TipLine[]; text: string }) {
   return (
-    <span className="val-ni-avg" onMouseEnter={e => openTip(e, lines)} onMouseLeave={closeTip}>{text}</span>
+    <span className={styles.niAvg} onMouseEnter={e => openTip(e, lines)} onMouseLeave={closeTip}>{text}</span>
   );
 }
 
@@ -53,7 +54,7 @@ export function HoverTip({ tip }: { tip: HoverTipState | null }) {
   if (!tip) return null;
   return (
     <div
-      className="val-ni-tip-fixed"
+      className={styles.niTipFixed}
       style={{
         left: tip.x,
         ...(tip.above ? { top: tip.y, transform: 'translateY(-100%)' } : { top: tip.y }),

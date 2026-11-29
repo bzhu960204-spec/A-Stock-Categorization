@@ -3,6 +3,7 @@ import { DocEditor } from './DocEditor';
 import { useEscapeKey } from './useEscapeKey';
 import { useFullscreen } from './useFullscreen';
 import { FullscreenToggle } from './FullscreenToggle';
+import docList from './features/docs/DocList.module.css';
 
 interface DocReadModalProps {
   title: ReactNode;
@@ -37,21 +38,21 @@ export default function DocReadModal({
   const [fullscreen, toggleFullscreen] = useFullscreen();
 
   const readContent = (
-    <div className="rp-modal-read-content doc-read-view">
+    <div className={`${docList.modalReadContent} doc-read-view`}>
       <DocEditor value={content || ''} onChange={() => {}} readonly />
     </div>
   );
 
   return (
-    <div className="rp-modal-overlay" onClick={onClose}>
-      <div className={`rp-modal${fullscreen ? ' is-fullscreen' : ''}`} onClick={e => e.stopPropagation()}>
+    <div className={docList.modalOverlay} onClick={onClose}>
+      <div className={`${docList.modal}${fullscreen ? ' is-fullscreen' : ''}`} onClick={e => e.stopPropagation()}>
         <div className="rp-modal-header">
           <div className="rp-modal-header-left">
             <div style={{ display: 'flex', alignItems: 'center', gap: 8, flexWrap: 'wrap' }}>
               {categoryTag}
               <span className="rp-modal-title-display">{title}</span>
             </div>
-            <div className="rp-modal-meta">
+            <div className={docList.modalMeta}>
               <div className="star-rating-inline" onClick={e => e.stopPropagation()}>
                 {[1, 2, 3, 4, 5].map(n => (
                   <span
@@ -79,7 +80,7 @@ export default function DocReadModal({
 
         <div className="rp-modal-body">
           {scrollBody ? (
-            <div className="rp-modal-read-scroll">
+            <div className={docList.modalReadScroll}>
               {readContent}
               {bodyExtra}
             </div>

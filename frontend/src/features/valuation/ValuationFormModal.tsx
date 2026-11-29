@@ -1,6 +1,7 @@
 import type { Dispatch, SetStateAction } from 'react';
 import type { ValuationCompany } from '../../api';
 import type { NumericField, SnapshotInput } from './valuationUtils';
+import styles from './Valuation.module.css';
 
 type FieldRow =
   | { section: string }
@@ -56,17 +57,17 @@ export function ValuationFormModal({ editing, form, setForm, companies, saving, 
     setForm(prev => ({ ...prev, [key]: raw === '' ? undefined : parseFloat(raw) }));
 
   return (
-    <div className="val-form-overlay" onClick={onCancel}>
-      <div className="val-form-modal" onClick={e => e.stopPropagation()}>
-        <div className="val-form-title">
+    <div className={styles.formOverlay} onClick={onCancel}>
+      <div className={styles.formModal} onClick={e => e.stopPropagation()}>
+        <div className={styles.formTitle}>
           {editing ? '编辑估值快照' : '添加估值快照'}
         </div>
 
-        <div className="val-form-grid">
-          <div className="val-form-group">
-            <label className="val-form-label">股票代码 *</label>
+        <div className={styles.formGrid}>
+          <div className={styles.formGroup}>
+            <label className={styles.formLabel}>股票代码 *</label>
             <input
-              className="val-form-input"
+              className={styles.formInput}
               placeholder="如 AAPL / 600519"
               value={form.ticker}
               onChange={e => {
@@ -80,20 +81,20 @@ export function ValuationFormModal({ editing, form, setForm, companies, saving, 
               }}
             />
           </div>
-          <div className="val-form-group">
-            <label className="val-form-label">公司名称 *</label>
+          <div className={styles.formGroup}>
+            <label className={styles.formLabel}>公司名称 *</label>
             <input
-              className="val-form-input"
+              className={styles.formInput}
               placeholder="如 Apple Inc."
               value={form.companyName}
               onChange={e => setForm(prev => ({ ...prev, companyName: e.target.value }))}
             />
           </div>
 
-          <div className="val-form-group full">
-            <label className="val-form-label">快照日期 *</label>
+          <div className={`${styles.formGroup} full`}>
+            <label className={styles.formLabel}>快照日期 *</label>
             <input
-              className="val-form-input"
+              className={styles.formInput}
               type="date"
               value={form.snapshotDate}
               onChange={e => setForm(prev => ({ ...prev, snapshotDate: e.target.value }))}
@@ -101,12 +102,12 @@ export function ValuationFormModal({ editing, form, setForm, companies, saving, 
           </div>
 
           {FIELD_ROWS.map(row => 'section' in row ? (
-            <div key={row.section} className="val-form-group full val-form-section-label">{row.section}</div>
+            <div key={row.section} className={`${styles.formGroup} full ${styles.formSectionLabel}`}>{row.section}</div>
           ) : (
-            <div key={row.key} className="val-form-group">
-              <label className="val-form-label">{row.label}</label>
+            <div key={row.key} className={styles.formGroup}>
+              <label className={styles.formLabel}>{row.label}</label>
               <input
-                className="val-form-input"
+                className={styles.formInput}
                 type="number"
                 step={row.step}
                 placeholder={row.placeholder}
@@ -116,10 +117,10 @@ export function ValuationFormModal({ editing, form, setForm, companies, saving, 
             </div>
           ))}
 
-          <div className="val-form-group full">
-            <label className="val-form-label">备注</label>
+          <div className={`${styles.formGroup} full`}>
+            <label className={styles.formLabel}>备注</label>
             <textarea
-              className="val-form-input"
+              className={styles.formInput}
               rows={3}
               placeholder="可选，如来源、市场环境等"
               value={form.notes ?? ''}
@@ -128,7 +129,7 @@ export function ValuationFormModal({ editing, form, setForm, companies, saving, 
           </div>
         </div>
 
-        <div className="val-form-actions">
+        <div className={styles.formActions}>
           <button className="cancel-btn" onClick={onCancel}>取消</button>
           <button className="confirm-btn" disabled={saving} onClick={onSave}>
             {saving ? '保存中…' : '保存'}

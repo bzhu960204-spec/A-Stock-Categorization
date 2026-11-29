@@ -1,10 +1,12 @@
 import { useCallback, useMemo } from 'react';
 import { keepPreviousData, useQuery, useQueryClient } from '@tanstack/react-query';
-import { getCategories, getStockTimeline, type Stock } from '../../api';
-import { CATEGORIES_KEY, STOCKS_KEY, fetchStockList, stockListKey, type StockListParams } from './stockQueries';
+import { getCategories, getStock, getStockTimeline, type StockSummary } from '../../api';
+import {
+  CATEGORIES_KEY, STOCKS_KEY, fetchStockList, stockDetailKey, stockListKey, toStockSummary, type StockListParams,
+} from './stockQueries';
 
 /**
- * Stock list for the current filters. Each filter combination is its own
+ * Stock list (summaries) for the current filters. Each filter combination is its own
  * query, so a slow response for an older keyword can never overwrite the
  * list for the current one; superseded requests are aborted.
  */
@@ -22,19 +24,21 @@ export function useStockList(params: StockListParams) {
   };
 }
 
-const EMPTY: Stock[] = [];
+const EMPTY: StockSummary[] = [];
 
 /** Cache helpers that keep every cached stock list consistent after a write. */
 export function useStockCache() {
   const queryClient = useQueryClient();
 
-  const patchStock = useCallback((updated: Stock) => {
-    queryClient.setQueriesData<Stock[]>({ queryKey: STOCKS_KEY }, list =>
-      list?.map(s => (s.id === updated.id ? updated : s)));
+  const patchStock = useCallback((updated: StockSummary) => {
+    // Write endpoints return the full record; list caches keep summaries only.
+    const summary = toStockSummary(updated);
+    queryClient.setQueriesData<StockSummary[]>({ queryKey: STOCKS_KEY }, list =>
+      list?.map(s => (s.id === summary.id ? summary : s)));
   }, [queryClient]);
 
   const removeStock = useCallback((id: number) => {
-    queryClient.setQueriesData<Stock[]>({ queryKey: STOCKS_KEY }, list => list?.filter(s => s.id !== id));
+    queryClient.setQueriesData<StockSummary[]>({ queryKey: STOCKS_KEY }, list => list?.filter(s => s.id !== id));
     // Other views (e.g. archive vs. active) need the stock to show up, so refetch them in the background.
     void queryClient.invalidateQueries({ queryKey: STOCKS_KEY });
   }, [queryClient]);
@@ -64,6 +68,17 @@ export function useCategories() {
 }
 
 const EMPTY_CATEGORIES: never[] = [];
+
+export function useStockDetail(stockId: number) {
+  const query = useQuery({
+    queryKey: stockDetailKey(stockId),
+    queryFn: async ({ signal }) => (await getStock(stockId, signal)).data,
+    // The profile can be edited elsewhere (e.g. basic info); always load it fresh when opened.
+    staleTime: 0,
+    gcTime: 0,
+  });
+  return { stock: query.data, error: query.error };
+}
 
 export function useStockTimeline(stockId: number | null) {
   const query = useQuery({

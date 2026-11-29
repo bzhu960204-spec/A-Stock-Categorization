@@ -27,14 +27,22 @@ export interface Category {
   description?: string;
 }
 
-export interface Stock {
+/** List row returned by the stock list / filter / search / archive endpoints (no long profile fields). */
+export interface StockSummary {
   id: number;
   code: string;
   name: string;
-  notes: string;
+  notes?: string;
   market?: 'CN' | 'US' | string;
   researchValue?: number;
   recommender?: string;
+  archived?: boolean;
+  archivedAt?: string;
+  categories: Category[];
+}
+
+/** Full stock record (`GET /stocks/{id}` and write responses), including the company profile. */
+export interface Stock extends StockSummary {
   business?: string;
   customers?: string;
   competitors?: string;
@@ -44,9 +52,6 @@ export interface Stock {
   strengthsWeaknessesLegacy?: string;
   founderCeoHolding?: string;
   industryPosition?: string;
-  archived?: boolean;
-  archivedAt?: string;
-  categories: Category[];
 }
 
 export interface LookupResult {
@@ -84,7 +89,8 @@ export interface StockDocument {
 }
 
 // Stock APIs
-export const getStocks = (signal?: AbortSignal) => API.get<Stock[]>('/stocks', { signal });
+export const getStocks = (signal?: AbortSignal) => API.get<StockSummary[]>('/stocks', { signal });
+export const getStock = (id: number, signal?: AbortSignal) => API.get<Stock>(`/stocks/${id}`, { signal });
 export const createStock = (stock: Partial<Stock>) => API.post<Stock>('/stocks', stock);
 export const updateStock = (id: number, stock: Partial<Stock>) => API.put<Stock>(`/stocks/${id}`, stock);
 export const updateStockResearchValue = (id: number, researchValue: number) =>
@@ -111,10 +117,10 @@ export const uploadDocImage = async (file: File): Promise<string> => {
   return res.data.url;
 };
 export const filterStocks = (categoryIds: number[], mode: 'union' | 'intersection', signal?: AbortSignal) =>
-  API.get<Stock[]>('/stocks/filter', { params: { categoryIds: categoryIds.join(','), mode }, signal });
+  API.get<StockSummary[]>('/stocks/filter', { params: { categoryIds: categoryIds.join(','), mode }, signal });
 export const searchStocks = (keyword: string, signal?: AbortSignal) =>
-  API.get<Stock[]>('/stocks/search', { params: { keyword }, signal });
-export const getArchivedStocks = (signal?: AbortSignal) => API.get<Stock[]>('/stocks/archived', { signal });
+  API.get<StockSummary[]>('/stocks/search', { params: { keyword }, signal });
+export const getArchivedStocks = (signal?: AbortSignal) => API.get<StockSummary[]>('/stocks/archived', { signal });
 export const archiveStock = (id: number) => API.patch<Stock>(`/stocks/${id}/archive`);
 export const unarchiveStock = (id: number) => API.patch<Stock>(`/stocks/${id}/unarchive`);
 

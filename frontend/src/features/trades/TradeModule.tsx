@@ -15,6 +15,7 @@ import { useDocModal } from '../docs/useDocModal';
 import { useDocActions, type DocMessages } from '../docs/useDocActions';
 import { DocItemRow, DocListState, DocMetaFields } from '../docs/DocListParts';
 import { tradeSource } from './tradeSource';
+import docList from '../docs/DocList.module.css';
 
 interface TradeModuleProps {
   onGoHome: () => void;
@@ -87,15 +88,15 @@ export default function TradeModule({ onGoHome }: TradeModuleProps) {
           onDropItem={dropOnFolder}
         />
 
-        <div className="main-content">
-          <div className="rp-list-wrap">
+        <div className={docList.mainContent}>
+          <div className={docList.listWrap}>
             <DocListToolbar
               title={folderName ?? '全部记录'}
               count={browser.isSearch
                 ? (browser.searching ? '…' : `${browser.shown.length} 条`)
                 : `${browser.shown.length}/${browser.items.length} 条`}
             >
-              <button className="rp-new-btn" onClick={openNew}>+ 新增记录</button>
+              <button className={docList.newBtn} onClick={openNew}>+ 新增记录</button>
             </DocListToolbar>
 
             <DocFilterBar
@@ -145,13 +146,13 @@ export default function TradeModule({ onGoHome }: TradeModuleProps) {
       {modal.open && modal.mode === 'read' && current && (
         <DocReadModal
           title={current.title}
-          categoryTag={current.categoryName ? <span className="rp-global-sector-tag">{current.categoryName}</span> : undefined}
+          categoryTag={current.categoryName ? <span className={docList.globalSectorTag}>{current.categoryName}</span> : undefined}
           rating={current.rating}
           onRate={n => actions.rate(current, n)}
           metaTags={<>
-            {current.subCategory && <span className="research-meta-tag">{current.subCategory}</span>}
+            {current.subCategory && <span className={docList.researchMetaTag}>{current.subCategory}</span>}
             {current.createdAt && (
-              <span className="research-meta-date">{new Date(current.createdAt).toLocaleDateString('zh-CN')}</span>
+              <span className={docList.researchMetaDate}>{new Date(current.createdAt).toLocaleDateString('zh-CN')}</span>
             )}
           </>}
           content={current.content}

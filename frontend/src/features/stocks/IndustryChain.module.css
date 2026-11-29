@@ -1,0 +1,299 @@
+/* Modal overlay (same z-index layer as JSON import) */
+.modalOverlay { z-index: 260; }
+.modal {
+  width: 780px;
+  max-width: 94vw;
+  max-height: 86vh;
+  background: var(--panel-bg);
+  border: 1px solid var(--border-bright);
+  border-top: 2px solid var(--accent);
+  border-radius: 2px;
+  box-shadow: 0 24px 64px rgba(0,0,0,0.6);
+  animation: slideUp 0.18s ease;
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+}
+.modalHeader {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 11px 16px;
+  background: var(--panel-bg-2);
+  border-bottom: 1px solid var(--border-mid);
+  flex-shrink: 0;
+}
+.modalTitle {
+  font-family: 'JetBrains Mono', monospace;
+  font-size: 0.72rem;
+  font-weight: 700;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  color: var(--accent);
+}
+.modalHeaderActions {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.addBtn {
+  height: 26px;
+  padding: 0 12px;
+  border-radius: 3px;
+  font-size: 0.72rem;
+  font-weight: 600;
+  cursor: pointer;
+  border: 1px solid color-mix(in srgb, var(--accent) 50%, transparent);
+  background: var(--accent-dim);
+  color: var(--accent);
+  transition: all 0.12s;
+}
+.addBtn:hover {
+  background: color-mix(in srgb, var(--accent) 18%, transparent);
+  border-color: var(--accent);
+}
+.modalClose {
+  width: 26px;
+  height: 26px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  border: none;
+  background: transparent;
+  color: var(--text-muted);
+  font-size: 1.1rem;
+  cursor: pointer;
+  border-radius: 3px;
+  transition: all 0.12s;
+}
+.modalClose:hover { background: var(--hover); color: var(--text-primary); }
+.modalBody {
+  flex: 1;
+  overflow-y: auto;
+  padding: 16px;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+/* Form */
+.form {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+.formTitleInput {
+  width: 100%;
+  padding: 8px 10px;
+  border: 1px solid var(--border-mid);
+  border-radius: 2px;
+  background: var(--input-bg);
+  color: var(--text-primary);
+  font-size: 0.88rem;
+  font-family: 'JetBrains Mono', monospace;
+  outline: none;
+  transition: border-color 0.12s;
+  box-sizing: border-box;
+}
+.formTitleInput:focus { border-color: var(--accent); }
+.formContentTextarea {
+  width: 100%;
+  padding: 10px 12px;
+  border: 1px solid var(--border-mid);
+  border-radius: 2px;
+  background: var(--input-bg);
+  color: var(--text-primary);
+  font-size: 0.8rem;
+  font-family: 'JetBrains Mono', monospace;
+  line-height: 1.6;
+  resize: vertical;
+  outline: none;
+  transition: border-color 0.12s;
+  box-sizing: border-box;
+}
+.formContentTextarea:focus { border-color: var(--accent); }
+/* JSON import form */
+.jsonHint {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  font-size: 0.78rem;
+  color: var(--text-muted);
+  margin-bottom: 6px;
+}
+.jsonHint code {
+  font-family: 'JetBrains Mono', monospace;
+  color: var(--accent);
+  background: var(--accent-dim);
+  padding: 1px 4px;
+  border-radius: 2px;
+}
+.jsonExample {
+  background: var(--panel-bg-2);
+  border: 1px solid var(--border);
+  border-radius: 3px;
+  padding: 8px 12px;
+  font-size: 0.72rem;
+  color: var(--text-secondary);
+  line-height: 1.5;
+  white-space: pre;
+  overflow-x: auto;
+}
+.jsonTextarea {
+  font-size: 0.76rem;
+  font-family: 'JetBrains Mono', monospace;
+}
+.jsonError {
+  margin-top: 6px;
+  padding: 6px 10px;
+  border-radius: 3px;
+  background: color-mix(in srgb, var(--danger) 12%, transparent);
+  border: 1px solid color-mix(in srgb, var(--danger) 35%, transparent);
+  color: var(--danger);
+  font-size: 0.78rem;
+  font-family: 'JetBrains Mono', monospace;
+}
+.exportBtn {
+  border-color: var(--border-mid);
+  color: var(--text-muted);
+}
+.exportBtn:hover { border-color: var(--accent); color: var(--accent); }
+/* Header-bar save/cancel buttons — compact to fit next to × */
+.modalHeader :global(.cancel-btn),
+.modalHeader :global(.confirm-btn) {
+  height: 26px;
+  padding: 0 12px;
+  font-size: 0.72rem;
+}
+/* List */
+.list {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+.listEmpty {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 36px 0;
+  justify-content: center;
+  color: var(--text-muted);
+  font-size: 0.84rem;
+}
+.emptyIcon {
+  font-size: 0.75rem;
+  color: var(--border-bright);
+}
+.item {
+  border: 1px solid var(--border-mid);
+  border-radius: 3px;
+  overflow: hidden;
+}
+.itemHeader {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 9px 12px;
+  background: var(--panel-bg-2);
+  gap: 8px;
+}
+.itemToggle {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  background: none;
+  border: none;
+  color: var(--text-primary);
+  cursor: pointer;
+  text-align: left;
+  flex: 1;
+  min-width: 0;
+  padding: 0;
+}
+.itemToggle:hover { color: var(--accent); }
+.itemToggle:hover .itemArrow { color: var(--accent); }
+.itemArrow {
+  font-size: 0.6rem;
+  color: var(--text-muted);
+  flex-shrink: 0;
+}
+.itemTitle {
+  font-size: 0.86rem;
+  font-weight: 600;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+/* Full-height read view inside the modal body */
+.readView {
+  border-top: none;
+  padding: 4px 0 0;
+  flex: 1;
+}
+.itemActions {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  flex-shrink: 0;
+}
+.itemBtn {
+  height: 22px;
+  padding: 0 9px;
+  border-radius: 2px;
+  font-size: 0.68rem;
+  font-weight: 600;
+  cursor: pointer;
+  border: 1px solid var(--border-mid);
+  background: transparent;
+  color: var(--text-muted);
+  transition: all 0.12s;
+}
+.itemBtn:hover { border-color: var(--accent); color: var(--accent); background: var(--accent-dim); }
+.itemBtnDanger { color: var(--danger, #f43f5e); border-color: transparent; }
+.itemBtnDanger:hover { border-color: var(--danger, #f43f5e); background: color-mix(in srgb, var(--danger, #f43f5e) 12%, transparent); color: var(--danger, #f43f5e); }
+.deleteConfirmText {
+  font-size: 0.68rem;
+  color: var(--danger, #f43f5e);
+}
+.itemContent {
+  padding: 14px 16px;
+  border-top: 1px solid var(--border);
+  background: var(--panel-bg);
+  font-size: 0.84rem;
+  line-height: 1.75;
+  overflow-x: auto;
+}
+/* Keep code blocks / pre inside chain content monospaced */
+.itemContent pre {
+  background: var(--panel-bg-2);
+  border: 1px solid var(--border);
+  border-radius: 3px;
+  padding: 10px 14px;
+  overflow-x: auto;        /* scroll only on the block-level pre, never on code */
+  margin: 8px 0;
+  line-height: 1.2;        /* tight so box-drawing rows connect; CJK is still fine */
+}
+.itemContent pre code {
+  font-family: 'JetBrains Mono', monospace;
+  font-size: 0.82rem;
+  background: none;
+  border: none;
+  padding: 0;
+  white-space: pre;
+  word-break: normal;
+  word-wrap: normal;
+  line-height: inherit;    /* inherit 1.2 from <pre> */
+  overflow: visible;       /* never clip inside pre */
+}
+.itemContent :not(pre) > code {
+  font-family: 'JetBrains Mono', monospace;
+  font-size: 0.82rem;
+  background: var(--panel-bg-2);
+  border: 1px solid var(--border);
+  border-radius: 2px;
+  padding: 1px 5px;
+}
+@keyframes slideUp {
+  from { opacity: 0; transform: translateY(10px); }
+  to { opacity: 1; transform: translateY(0); }
+}

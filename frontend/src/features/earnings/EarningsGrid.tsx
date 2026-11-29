@@ -1,5 +1,6 @@
 import type { EarningsCalendarData, EarningsEntry } from '../../api';
 import { WEEKDAYS_CN, filterBySector, toDateStr } from './earningsUtils';
+import styles from './Earnings.module.css';
 
 interface EarningsGridProps {
   year: number;
@@ -18,9 +19,9 @@ export function EarningsGrid({ year, month, calendar, sectors, today, selectedDa
   const days = new Date(year, month + 1, 0).getDate();
 
   return (
-    <div className="ec-grid">
-      {WEEKDAYS_CN.map(w => <div key={w} className="ec-weekday">{w}</div>)}
-      {Array.from({ length: firstDay }, (_, i) => <div key={`e${i}`} className="ec-cell ec-cell-empty" />)}
+    <div className={styles.grid}>
+      {WEEKDAYS_CN.map(w => <div key={w} className={styles.weekday}>{w}</div>)}
+      {Array.from({ length: firstDay }, (_, i) => <div key={`e${i}`} className={`${styles.cell} ${styles.cellEmpty}`} />)}
       {Array.from({ length: days }, (_, i) => {
         const d = i + 1;
         const dateStr = toDateStr(year, month, d);
@@ -28,11 +29,11 @@ export function EarningsGrid({ year, month, calendar, sectors, today, selectedDa
         const entries: EarningsEntry[] = filterBySector(calendar[dateStr] || [], sectors);
         const hasEarnings = entries.length > 0;
 
-        const classes = ['ec-cell'];
-        if ((dow === 0 || dow === 6) && !hasEarnings) classes.push('ec-weekend');
-        if (hasEarnings) classes.push('ec-has-earnings');
-        if (dateStr === today) classes.push('ec-today');
-        if (dateStr === selectedDate) classes.push('ec-selected');
+        const classes = [styles.cell];
+        if ((dow === 0 || dow === 6) && !hasEarnings) classes.push(styles.weekend);
+        if (hasEarnings) classes.push(styles.hasEarnings);
+        if (dateStr === today) classes.push(styles.today);
+        if (dateStr === selectedDate) classes.push(styles.selected);
 
         return (
           <div
@@ -40,14 +41,14 @@ export function EarningsGrid({ year, month, calendar, sectors, today, selectedDa
             className={classes.join(' ')}
             onClick={hasEarnings ? () => onSelect(dateStr === selectedDate ? null : dateStr) : undefined}
           >
-            <div className="ec-day-num">{d}</div>
+            <div className={styles.dayNum}>{d}</div>
             {hasEarnings && (
               <>
-                <span className="ec-cell-count">{entries.length}</span>
-                <div className="ec-cell-tickers">
-                  {entries.slice(0, 3).map(e => <span key={e.id} className="ec-cell-ticker">{e.ticker}</span>)}
+                <span className={styles.cellCount}>{entries.length}</span>
+                <div className={styles.cellTickers}>
+                  {entries.slice(0, 3).map(e => <span key={e.id} className={styles.cellTicker}>{e.ticker}</span>)}
                 </div>
-                {entries.length > 3 && <div className="ec-cell-more">+{entries.length - 3} 更多</div>}
+                {entries.length > 3 && <div className={styles.cellMore}>+{entries.length - 3} 更多</div>}
               </>
             )}
           </div>

@@ -2,6 +2,7 @@ import { useMemo } from 'react';
 import type { ValuationCompany, ValuationSnapshot } from '../../api';
 import { METRICS, bestMetricValue, fmtNum, latestByTicker, metricValue } from './valuationUtils';
 import { GrossMarginValue, RoicValue, type TipHandlers } from './MetricValues';
+import styles from './Valuation.module.css';
 
 interface Props extends TipHandlers {
   snapshots: ValuationSnapshot[];
@@ -26,36 +27,36 @@ export function ValuationCompareTab({ snapshots, companies, selected, onSelected
 
   return (
     <>
-      <div className="val-compare-selector">
-        <div className="val-compare-top">
-          <span className="val-compare-label">选择公司（最新快照对比）：</span>
+      <div className={styles.compareSelector}>
+        <div className={styles.compareTop}>
+          <span className={styles.compareLabel}>选择公司（最新快照对比）：</span>
           {selected.length > 0 && (
-            <button className="val-clear-btn" onClick={() => onSelectedChange([])}>清除选择</button>
+            <button className={styles.clearBtn} onClick={() => onSelectedChange([])}>清除选择</button>
           )}
         </div>
-        <div className="val-compare-search-wrap">
-          <span className="val-search-icon">⌕</span>
+        <div className={styles.compareSearchWrap}>
+          <span className={styles.searchIcon}>⌕</span>
           <input
-            className="val-search-input val-compare-search-input"
+            className={`${styles.searchInput} ${styles.compareSearchInput}`}
             placeholder="输入代码或公司名筛选…"
             value={search}
             onChange={e => setSearch(e.target.value)}
           />
           {search && (
-            <button className="val-search-clear" onClick={() => setSearch('')}>✕</button>
+            <button className={styles.searchClear} onClick={() => setSearch('')}>✕</button>
           )}
         </div>
-        <div className="val-compare-chips">
+        <div className={styles.compareChips}>
           {companies.length === 0 && (
-            <span className="val-compare-empty-hint">请先在「快照记录」中添加数据</span>
+            <span className={styles.compareEmptyHint}>请先在「快照记录」中添加数据</span>
           )}
           {filteredCompanies.length === 0 && companies.length > 0 && (
-            <span className="val-compare-empty-hint">没有匹配的公司</span>
+            <span className={styles.compareEmptyHint}>没有匹配的公司</span>
           )}
           {filteredCompanies.map(c => (
             <button
               key={c.ticker}
-              className={`val-filter-chip${selected.includes(c.ticker) ? ' active' : ''}`}
+              className={`${styles.filterChip}${selected.includes(c.ticker) ? ' active' : ''}`}
               onClick={() => toggle(c.ticker)}
             >
               {c.ticker} · {c.companyName}
@@ -65,22 +66,22 @@ export function ValuationCompareTab({ snapshots, companies, selected, onSelected
       </div>
 
       {compared.length === 0 ? (
-        <div className="val-empty" style={{ marginTop: 40 }}>
+        <div className={styles.empty} style={{ marginTop: 40 }}>
           {companies.length === 0
             ? '暂无数据，请先添加估值快照'
             : '请在上方勾选公司进行对比（支持多选）'}
         </div>
       ) : (
-        <div className="val-table-wrap">
-          <table className="val-cmp-table">
+        <div className={styles.tableWrap}>
+          <table className={styles.cmpTable}>
             <thead>
               <tr>
-                <th className="val-cmp-metric-header">指标</th>
+                <th className={styles.cmpMetricHeader}>指标</th>
                 {compared.map(s => (
-                  <th key={s.ticker} className="val-cmp-company-header">
-                    <div className="val-cmp-ticker">{s.ticker}</div>
-                    <div className="val-cmp-name">{s.companyName}</div>
-                    <div className="val-cmp-date">@ {s.snapshotDate}</div>
+                  <th key={s.ticker} className={styles.cmpCompanyHeader}>
+                    <div className={styles.cmpTicker}>{s.ticker}</div>
+                    <div className={styles.cmpName}>{s.companyName}</div>
+                    <div className={styles.cmpDate}>@ {s.snapshotDate}</div>
                   </th>
                 ))}
               </tr>
@@ -90,12 +91,12 @@ export function ValuationCompareTab({ snapshots, companies, selected, onSelected
                 const best = bestMetricValue(compared, m);
                 return (
                   <tr key={m.key}>
-                    <td className="val-cmp-metric-label">{m.label}</td>
+                    <td className={styles.cmpMetricLabel}>{m.label}</td>
                     {compared.map(s => {
                       const val = metricValue(s, m);
                       const isBest = val != null && val === best;
                       return (
-                        <td key={s.ticker} className={`val-cmp-cell${isBest ? ' best' : ''}`}>
+                        <td key={s.ticker} className={`${styles.cmpCell}${isBest ? ` ${styles.best}` : ''}`}>
                           {m.key === 'grossMargin' ? <GrossMarginValue s={s} {...tip} />
                             : m.key === 'ttmRoicY4' ? <RoicValue s={s} {...tip} />
                             : fmtNum(val, m.isPercent)}

@@ -1,4 +1,5 @@
 import { useEffect, useRef } from 'react';
+import styles from './editor/Editor.module.css';
 
 interface MarkdownEditorProps {
   value: string;
@@ -16,7 +17,7 @@ function ToolbarButton({ label, title, onAction }: ToolbarButtonProps) {
   return (
     <button
       type="button"
-      className="md-tb-btn"
+      className={styles.mdTbBtn}
       onMouseDown={e => { e.preventDefault(); onAction(); }}
       title={title}
     >{label}</button>
@@ -77,22 +78,22 @@ export function MarkdownEditor({ value, onChange, placeholder }: MarkdownEditorP
   };
 
   return (
-    <div className="md-editor-wrap">
-      <div className="md-toolbar">
+    <div className={styles.mdEditorWrap}>
+      <div className={styles.mdToolbar}>
         <ToolbarButton label="B" title="加粗" onAction={() => wrapSelection('**')} />
         <ToolbarButton label="I" title="斜体" onAction={() => wrapSelection('*')} />
         <ToolbarButton label="S" title="删除线" onAction={() => wrapSelection('~~')} />
-        <span className="md-tb-sep" />
+        <span className={styles.mdTbSep} />
         <ToolbarButton label="H1" title="一级标题" onAction={() => insertLinePrefix('# ')} />
         <ToolbarButton label="H2" title="二级标题" onAction={() => insertLinePrefix('## ')} />
         <ToolbarButton label="H3" title="三级标题" onAction={() => insertLinePrefix('### ')} />
-        <span className="md-tb-sep" />
+        <span className={styles.mdTbSep} />
         <ToolbarButton label="•" title="无序列表" onAction={() => insertLinePrefix('- ')} />
         <ToolbarButton label="1." title="有序列表" onAction={() => insertLinePrefix('1. ')} />
         <ToolbarButton label="❝" title="引用" onAction={() => insertLinePrefix('> ')} />
         <ToolbarButton label="`" title="行内代码" onAction={() => wrapSelection('`')} />
         <ToolbarButton label="```" title="代码块" onAction={() => insertBlock('```\n\n```')} />
-        <span className="md-tb-sep" />
+        <span className={styles.mdTbSep} />
         <ToolbarButton label="—" title="分割线" onAction={() => insertBlock('---')} />
       </div>
       <textarea
@@ -100,7 +101,7 @@ export function MarkdownEditor({ value, onChange, placeholder }: MarkdownEditorP
         value={value}
         onChange={e => onChange(e.target.value)}
         placeholder={placeholder}
-        className="profile-textarea md-textarea"
+        className={`${styles.profileTextarea} ${styles.mdTextarea}`}
         spellCheck={false}
       />
     </div>

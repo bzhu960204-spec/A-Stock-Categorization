@@ -1,0 +1,267 @@
+/* ── Idea Attachments ────────────────────────────────────────────── */
+.attachmentsSection {
+  border-top: 1.5px solid var(--border);
+  margin-top: 18px;
+  padding: 16px 18px 12px;
+  background: var(--panel-bg);
+  border-radius: 8px;
+  border: 1px solid var(--border);
+  margin-left: 2px;
+  margin-right: 2px;
+}
+.attachmentsHeader {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  margin-bottom: 12px;
+}
+.attachmentsTitle {
+  font-size: 0.88rem;
+  font-weight: 700;
+  color: var(--text-primary);
+  letter-spacing: 0.01em;
+}
+.attachUploadBtn {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 5px 14px;
+  border-radius: 6px;
+  border: 1px dashed var(--accent);
+  background: transparent;
+  color: var(--accent);
+  font-size: 0.78rem;
+  font-weight: 600;
+  cursor: pointer;
+  transition: all 0.15s;
+  font-family: inherit;
+}
+.attachUploadBtn:hover {
+  background: var(--accent-dim);
+  border-style: solid;
+}
+.attachUploadBtn:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+}
+.attachmentsList {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+.attachmentItem {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 8px 12px;
+  border-radius: 7px;
+  background: var(--hover-bg);
+  border: 1px solid transparent;
+  transition: all 0.15s;
+}
+.attachmentItem:hover {
+  background: var(--border);
+  border-color: var(--border-bright);
+}
+.attachmentLink {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex: 1;
+  text-decoration: none;
+  color: var(--text-primary);
+  min-width: 0;
+}
+.attachmentLink:hover .attachmentName {
+  color: var(--accent);
+}
+.attachmentIcon {
+  font-size: 1.1rem;
+  flex-shrink: 0;
+}
+.attachmentName {
+  font-size: 0.82rem;
+  font-weight: 500;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  transition: color 0.12s;
+}
+.attachmentSize {
+  font-size: 0.72rem;
+  color: var(--text-muted);
+  flex-shrink: 0;
+  margin-left: auto;
+  padding-left: 8px;
+}
+.attachmentsEmpty {
+  font-size: 0.8rem;
+  color: var(--text-muted);
+  padding: 10px 0 4px;
+  text-align: center;
+}
+.attachmentsSection:global(.drag-over) {
+  border-color: var(--accent);
+  background: var(--accent-dim);
+  box-shadow: inset 0 0 0 2px var(--accent);
+}
+.attachmentsSection:global(.drag-over) .attachmentsEmpty {
+  color: var(--accent);
+  font-weight: 600;
+}
+/* ── Idea Comments ─────────────────────────────────────────────────── */
+.commentsSection {
+  border-top: 1.5px solid var(--border);
+  margin-top: 18px;
+  padding: 16px 18px 12px;
+  background: var(--panel-bg);
+  border-radius: 8px;
+  border: 1px solid var(--border);
+  margin-left: 2px;
+  margin-right: 2px;
+}
+.commentsHeader {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  margin-bottom: 12px;
+}
+.commentsTitle {
+  font-size: 0.88rem;
+  font-weight: 700;
+  color: var(--text-primary);
+  letter-spacing: 0.01em;
+}
+.commentsList {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  margin-bottom: 14px;
+}
+.commentItem {
+  padding: 10px 14px;
+  border-radius: 7px;
+  background: var(--hover-bg);
+  border: 1px solid transparent;
+  transition: all 0.15s;
+}
+.commentItem:hover {
+  border-color: var(--border-bright);
+}
+.commentContent {
+  font-size: 0.84rem;
+  line-height: 1.6;
+  color: var(--text-primary);
+  white-space: pre-wrap;
+  word-break: break-word;
+}
+.commentMeta {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-top: 6px;
+}
+.commentTime {
+  font-size: 0.7rem;
+  color: var(--text-muted);
+}
+.commentActions {
+  display: flex;
+  gap: 4px;
+  opacity: 0;
+  transition: opacity 0.15s;
+}
+.commentItem:hover .commentActions {
+  opacity: 1;
+}
+.commentActionBtn {
+  background: none;
+  border: none;
+  cursor: pointer;
+  font-size: 0.78rem;
+  padding: 2px 6px;
+  border-radius: 4px;
+  color: var(--text-muted);
+  transition: all 0.12s;
+  font-family: inherit;
+}
+.commentActionBtn:hover {
+  background: var(--border);
+  color: var(--text-primary);
+}
+.commentActionBtn:global(.danger):hover {
+  color: var(--danger);
+}
+.commentEditWrap {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+.commentEditTextarea {
+  width: 100%;
+  min-height: 60px;
+  padding: 8px 12px;
+  border-radius: 6px;
+  border: 1px solid var(--border);
+  background: var(--bg-primary);
+  color: var(--text-primary);
+  font-size: 0.84rem;
+  font-family: inherit;
+  resize: vertical;
+  outline: none;
+  transition: border-color 0.15s;
+}
+.commentEditTextarea:focus {
+  border-color: var(--accent);
+}
+.commentEditActions {
+  display: flex;
+  gap: 6px;
+  justify-content: flex-end;
+}
+.commentInputWrap {
+  display: flex;
+  gap: 10px;
+  align-items: flex-end;
+}
+.commentTextarea {
+  flex: 1;
+  min-height: 42px;
+  max-height: 120px;
+  padding: 8px 12px;
+  border-radius: 6px;
+  border: 1px solid var(--border);
+  background: var(--bg-primary);
+  color: var(--text-primary);
+  font-size: 0.82rem;
+  font-family: inherit;
+  resize: vertical;
+  outline: none;
+  transition: border-color 0.15s;
+}
+.commentTextarea:focus {
+  border-color: var(--accent);
+}
+.commentTextarea::placeholder {
+  color: var(--text-muted);
+}
+.commentSubmitBtn {
+  padding: 8px 16px;
+  border-radius: 6px;
+  border: none;
+  background: var(--accent);
+  color: #fff;
+  font-size: 0.8rem;
+  font-weight: 600;
+  cursor: pointer;
+  font-family: inherit;
+  transition: all 0.15s;
+  white-space: nowrap;
+}
+.commentSubmitBtn:hover:not(:disabled) {
+  filter: brightness(1.1);
+}
+.commentSubmitBtn:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+}

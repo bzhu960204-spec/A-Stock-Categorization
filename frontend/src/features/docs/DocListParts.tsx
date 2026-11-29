@@ -1,6 +1,7 @@
 import type { DragEvent, ReactNode } from 'react';
 import DocRow from '../../DocRow';
 import { ALL_SUB_CATEGORIES, docPreview, type DocCategory, type DocItem } from './docQueries';
+import docList from './DocList.module.css';
 
 interface DocItemRowProps<T extends DocItem> {
   item: T;
@@ -22,7 +23,7 @@ export function DocItemRow<T extends DocItem>({ item, onOpen, onRate, actions, d
       onDragEnd={drag?.onEnd}
       onClick={() => onOpen(item)}
       tags={<>
-        {item.categoryName && <span className="rp-global-sector-tag">{item.categoryName}</span>}
+        {item.categoryName && <span className={docList.globalSectorTag}>{item.categoryName}</span>}
         {item.subCategory && (
           <span className="doc-category-pill active" style={{ fontSize: '0.68rem', padding: '1px 8px' }}>{item.subCategory}</span>
         )}
@@ -47,10 +48,10 @@ interface DocListStateProps {
 
 /** Loading / searching / empty placeholders around a document list. */
 export function DocListState({ loading, searching, empty, emptyText, children }: Readonly<DocListStateProps>) {
-  if (loading) return <div className="research-empty-state">加载中…</div>;
-  if (searching) return <div className="research-empty-state">搜索中…</div>;
-  if (empty) return <div className="research-empty-state">{emptyText}</div>;
-  return <div className="rp-list">{children}</div>;
+  if (loading) return <div className={docList.researchEmptyState}>加载中…</div>;
+  if (searching) return <div className={docList.researchEmptyState}>搜索中…</div>;
+  if (empty) return <div className={docList.researchEmptyState}>{emptyText}</div>;
+  return <div className={docList.list}>{children}</div>;
 }
 
 interface DocMetaFieldsProps {
@@ -73,7 +74,7 @@ export function DocMetaFields({
   return (
     <>
       <input
-        className="rp-modal-meta-input"
+        className={docList.modalMetaInput}
         placeholder="文件夹分类（可直接输入新分类名）"
         list={`${idPrefix}-category-list`}
         value={categoryName}
@@ -83,7 +84,7 @@ export function DocMetaFields({
         {categories.map(cat => <option key={cat.id} value={cat.name} />)}
       </datalist>
       <input
-        className="rp-modal-meta-input"
+        className={docList.modalMetaInput}
         placeholder={subCategoryPlaceholder}
         list={`${idPrefix}-subcategory-list`}
         value={subCategory}

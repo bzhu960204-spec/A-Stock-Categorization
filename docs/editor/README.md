@@ -86,7 +86,7 @@
 
 ## 样式
 
-编辑器样式在 `App.css` 中，类名前缀为 `doc-tiptap-*`（容器、工具栏、编辑区）和 `doc-tb-*`（工具栏按钮、分隔符）。
+编辑器样式在 `src/editor/Editor.module.css`（容器、工具栏、编辑区、粘贴提示、⋯ 菜单、可调大小图片）。编辑区内容由 Tiptap 生成，对应的 `.ProseMirror` 及 KaTeX 相关类在模块里以 `:global(...)` 引用；`tiptap-mathematics-render*` 两个类由扩展动态添加，放在全局的 `src/styles/shared.css`。
 
 ## 优势
 
@@ -98,4 +98,4 @@
 
 ## 其他项目复用
 
-复制 `DocEditor.tsx`、`src/editor/`、`src/shared/imageUpload.ts` 以及 `App.css` 中的 `doc-tiptap-*` / `doc-tb-*` 样式到新项目，并提供图片上传 API。
+复制 `DocEditor.tsx`、`src/editor/`（含 `Editor.module.css`）、`src/shared/imageUpload.ts`，以及 `src/styles/shared.css` 中的 `tiptap-mathematics-render*` 两条规则到新项目，并提供图片上传 API。编辑器样式依赖主题 CSS 变量（`src/styles/theme.css`）。

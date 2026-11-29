@@ -2,6 +2,7 @@ import type { ReactNode, Ref } from 'react';
 import { DocEditor, type DocEditorHandle } from './DocEditor';
 import { useFullscreen } from './useFullscreen';
 import { FullscreenToggle } from './FullscreenToggle';
+import docList from './features/docs/DocList.module.css';
 
 interface DocEditModalProps {
   titleValue: string;
@@ -40,10 +41,10 @@ export default function DocEditModal({
 }: Readonly<DocEditModalProps>) {
   const [fullscreen, toggleFullscreen] = useFullscreen();
   return (
-    <div className="rp-modal-overlay">
-      <div className={`rp-modal${fullscreen ? ' is-fullscreen' : ''}`} onClick={e => e.stopPropagation()}>
+    <div className={docList.modalOverlay}>
+      <div className={`${docList.modal}${fullscreen ? ' is-fullscreen' : ''}`} onClick={e => e.stopPropagation()}>
         <div className="rp-modal-header">
-          <div className="rp-modal-header-left rp-modal-edit-meta">
+          <div className={`rp-modal-header-left ${docList.modalEditMeta}`}>
             <input
               className="rp-modal-title-input"
               placeholder={titlePlaceholder}
@@ -51,7 +52,7 @@ export default function DocEditModal({
               onChange={e => onTitleChange(e.target.value)}
               autoFocus
             />
-            <div className="rp-modal-meta-inputs">
+            <div className={docList.modalMetaInputs}>
               {metaFields}
               {onRatingChange && (
                 <div className="star-rating-inline">

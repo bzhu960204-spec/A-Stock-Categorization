@@ -1,3 +1,4 @@
+import docList from './features/docs/DocList.module.css';
 interface DocFilterBarProps {
   search: string;
   onSearchChange: (v: string) => void;
@@ -14,23 +15,23 @@ export default function DocFilterBar({
   starFilter, onStarFilterChange, showClear = true,
 }: Readonly<DocFilterBarProps>) {
   return (
-    <div className="rp-filter-bar">
-      <div className="rp-search-wrap">
+    <div className={docList.filterBar}>
+      <div className={docList.searchWrap}>
         <input
-          className="rp-search-input"
+          className={docList.searchInput}
           placeholder={searchPlaceholder}
           value={search}
           onChange={e => onSearchChange(e.target.value)}
         />
         {showClear && search && (
-          <button className="rp-scope-toggle" onClick={() => onSearchChange('')} title="清空搜索">✕</button>
+          <button className={docList.scopeToggle} onClick={() => onSearchChange('')} title="清空搜索">✕</button>
         )}
       </div>
-      <div className="rp-star-filters">
+      <div className={docList.starFilters}>
         {[0, 1, 2, 3, 4, 5].map(n => (
           <button
             key={n}
-            className={`rp-star-filter-btn${starFilter === n ? ' active' : ''}`}
+            className={`${docList.starFilterBtn}${starFilter === n ? ' active' : ''}`}
             onClick={() => onStarFilterChange(n)}
             title={n === 0 ? '全部' : `${n}星及以上`}
           >

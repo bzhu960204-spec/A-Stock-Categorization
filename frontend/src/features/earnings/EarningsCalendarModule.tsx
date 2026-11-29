@@ -7,7 +7,7 @@ import { useEarningsCalendar, useEarningsRefresh } from './earningsQueries';
 import { EarningsGrid } from './EarningsGrid';
 import { EarningsDetailPanel } from './EarningsDetailPanel';
 import { NoteModal } from './NoteModal';
-import './EarningsCalendarModule.css';
+import styles from './Earnings.module.css';
 
 interface EarningsCalendarModuleProps {
   onGoHome: () => void;
@@ -65,7 +65,7 @@ export default function EarningsCalendarModule({ onGoHome }: EarningsCalendarMod
   const { progress } = refresh;
 
   return (
-    <div className="ec-root">
+    <div className={styles.root}>
       <header className="glass-header">
         <div className="header-left">
           <button className="icon-btn" onClick={onGoHome}>← 返回</button>
@@ -79,44 +79,44 @@ export default function EarningsCalendarModule({ onGoHome }: EarningsCalendarMod
         </div>
       </header>
 
-      <div className="ec-content">
+      <div className={styles.content}>
         {calendarQuery.loading ? (
-          <div className="ec-loading">加载中…</div>
+          <div className={styles.loading}>加载中…</div>
         ) : (
           <>
             {progress.active && (
-              <div className="ec-progress-box">
-                <div className="ec-progress-label">
+              <div className={styles.progressBox}>
+                <div className={styles.progressLabel}>
                   <span>{progress.text}</span>
-                  <span className="ec-progress-pct">{progress.pct}%</span>
+                  <span className={styles.progressPct}>{progress.pct}%</span>
                 </div>
-                <div className="ec-progress-track">
-                  <div className="ec-progress-fill" style={{ width: `${progress.pct}%` }} />
+                <div className={styles.progressTrack}>
+                  <div className={styles.progressFill} style={{ width: `${progress.pct}%` }} />
                 </div>
-                <div className="ec-progress-sub">{progress.sub}</div>
+                <div className={styles.progressSub}>{progress.sub}</div>
               </div>
             )}
 
-            {error && <div className="ec-error">{error}<button onClick={reload}>重试</button></div>}
+            {error && <div className={styles.error}>{error}<button onClick={reload}>重试</button></div>}
 
-            <div className="ec-month-nav">
+            <div className={styles.monthNav}>
               <button onClick={() => goTo(shiftMonth(year, month, -1))}>‹ 上月</button>
-              <span className="ec-month-label">{year}年 {MONTHS_CN[month]}</span>
+              <span className={styles.monthLabel}>{year}年 {MONTHS_CN[month]}</span>
               <button onClick={() => goTo(shiftMonth(year, month, 1))}>下月 ›</button>
               <button onClick={() => goTo({ year: now.getFullYear(), month: now.getMonth() })}>今天</button>
             </div>
-            <div className="ec-month-status">
+            <div className={styles.monthStatus}>
               {fetchedAt
-                ? <span className="ec-fetched">✓ 已拉取 · 更新于 {new Date(fetchedAt).toLocaleString('zh-CN')}</span>
-                : <span className="ec-not-fetched">⚠ 本月尚未拉取数据，点击「拉取本月数据」获取</span>}
+                ? <span className={styles.fetched}>✓ 已拉取 · 更新于 {new Date(fetchedAt).toLocaleString('zh-CN')}</span>
+                : <span className={styles.notFetched}>⚠ 本月尚未拉取数据，点击「拉取本月数据」获取</span>}
             </div>
 
             {sectorOptions.length > 0 && (
-              <div className="ec-sector-filter">
-                <span className="ec-sector-label">板块:</span>
-                <span className={`ec-sector-pill${sectors.size === 0 ? ' active' : ''}`} onClick={() => setSectors(new Set())}>全部</span>
+              <div className={styles.sectorFilter}>
+                <span className={styles.sectorLabel}>板块:</span>
+                <span className={`${styles.sectorPill}${sectors.size === 0 ? ' active' : ''}`} onClick={() => setSectors(new Set())}>全部</span>
                 {sectorOptions.map(s => (
-                  <span key={s} className={`ec-sector-pill${sectors.has(s) ? ' active' : ''}`} onClick={() => toggleSector(s)}>{s}</span>
+                  <span key={s} className={`${styles.sectorPill}${sectors.has(s) ? ' active' : ''}`} onClick={() => toggleSector(s)}>{s}</span>
                 ))}
               </div>
             )}

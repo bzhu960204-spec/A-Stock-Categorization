@@ -1,8 +1,8 @@
-import type { Stock } from './api';
+import type { StockSummary } from './api';
 
 const STANDARD_MARKETS = new Set(['CN', 'US', 'JP', 'KR', 'TW', 'HK']);
 
-export function computeCategoryCounts(stocks: Stock[]): Map<number, number> {
+export function computeCategoryCounts(stocks: StockSummary[]): Map<number, number> {
   const map = new Map<number, number>();
   for (const s of stocks) {
     for (const c of s.categories || []) {
@@ -13,10 +13,10 @@ export function computeCategoryCounts(stocks: Stock[]): Map<number, number> {
 }
 
 export function filterStocksByMarketAndStar(
-  stocks: Stock[],
+  stocks: StockSummary[],
   marketFilters: Set<string>,
   starFilter: number | null,
-): Stock[] {
+): StockSummary[] {
   let result = stocks;
   if (marketFilters.size > 0) {
     result = result.filter(s => {
