@@ -151,33 +151,14 @@ export const lookupGlobalStock = (keyword: string, market: string) =>
   API.get<LookupResult & { exchange?: string }>('/lookup/global', { params: { keyword, market } });
 
 // ===== Research (行业研报) APIs =====
-
-export interface Sector {
-  id: number;
-  name: string;
-  archived?: boolean;
-}
-
-export interface SectorReport {
-  id: number;
-  sectorId: number;
-  sectorName: string;
-  title: string;
-  content: string;
-  source?: string;
-  reportDate?: string;
-  category?: string;
-  rating: number;
-  archived?: boolean;
-  archivedAt?: string;
-  createdAt: string;
-  updatedAt: string;
-}
+export type Sector = Schemas['Sector'];
+export type SectorReport = Schemas['ResearchReportDto'];
+export type SectorRequest = Schemas['SectorRequest'];
+export type SectorReportRequest = Schemas['SectorReportRequest'];
 
 export const getSectors = (signal?: AbortSignal) => API.get<Sector[]>('/research/sectors', { signal });
-export const createSector = (payload: { name: string }) => API.post<Sector>('/research/sectors', payload);
-export const updateSector = (id: number, payload: { name: string }) =>
-  API.put<Sector>(`/research/sectors/${id}`, payload);
+export const createSector = (payload: SectorRequest) => API.post<Sector>('/research/sectors', payload);
+export const updateSector = (id: number, payload: SectorRequest) => API.put<Sector>(`/research/sectors/${id}`, payload);
 export const deleteSector = (id: number) => API.delete(`/research/sectors/${id}`);
 export const archiveSector = (id: number) => API.patch<Sector>(`/research/sectors/${id}/archive`);
 export const unarchiveSector = (id: number) => API.patch<Sector>(`/research/sectors/${id}/unarchive`);
@@ -187,21 +168,10 @@ export const getSectorReports = (sectorId: number, signal?: AbortSignal) =>
 export const getAllSectorReports = (signal?: AbortSignal) => API.get<SectorReport[]>('/research/reports', { signal });
 export const searchSectorReports = (keyword: string) =>
   API.get<SectorReport[]>('/research/reports/search', { params: { keyword } });
-export const createSectorReport = (
-  sectorId: number,
-  payload: Pick<SectorReport, 'title' | 'content'> & { source?: string; reportDate?: string; category?: string },
-) => API.post<SectorReport>(`/research/sectors/${sectorId}/reports`, payload);
-export const updateSectorReport = (
-  sectorId: number,
-  reportId: number,
-  payload: Pick<SectorReport, 'title' | 'content'> & {
-    source?: string;
-    reportDate?: string;
-    category?: string;
-    rating?: number;
-    targetSectorId?: number;
-  },
-) => API.put<SectorReport>(`/research/sectors/${sectorId}/reports/${reportId}`, payload);
+export const createSectorReport = (sectorId: number, payload: SectorReportRequest) =>
+  API.post<SectorReport>(`/research/sectors/${sectorId}/reports`, payload);
+export const updateSectorReport = (sectorId: number, reportId: number, payload: SectorReportRequest) =>
+  API.put<SectorReport>(`/research/sectors/${sectorId}/reports/${reportId}`, payload);
 export const moveSectorReport = (sectorId: number, reportId: number, targetSectorId: number) =>
   API.patch<SectorReport>(`/research/sectors/${sectorId}/reports/${reportId}/move`, { targetSectorId });
 export const updateSectorReportRating = (sectorId: number, reportId: number, rating: number) =>

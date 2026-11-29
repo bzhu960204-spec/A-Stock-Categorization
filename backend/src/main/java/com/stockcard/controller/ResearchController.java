@@ -12,6 +12,8 @@ import java.util.List;
 import java.util.stream.Collectors;
 import lombok.Data;
 import lombok.RequiredArgsConstructor;
+import org.jspecify.annotations.NullMarked;
+import org.jspecify.annotations.Nullable;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
@@ -77,18 +79,19 @@ public class ResearchController {
     // ===== SectorReport APIs =====
 
     @Data
+    @NullMarked // API docs: every property present; @Nullable ones may be null (see OpenApiConfig)
     static class ReportDto {
         private Long id;
         private Long sectorId;
         private String sectorName;
         private String title;
-        private String content;
-        private String source;
-        private String reportDate;
-        private String category;
+        private @Nullable String content;
+        private @Nullable String source;
+        private @Nullable String reportDate;
+        private @Nullable String category;
         private int rating;
         private boolean archived;
-        private String archivedAt;
+        private @Nullable String archivedAt;
         private String createdAt;
         private String updatedAt;
 

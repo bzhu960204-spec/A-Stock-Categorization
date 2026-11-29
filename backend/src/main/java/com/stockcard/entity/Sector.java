@@ -3,11 +3,13 @@ package com.stockcard.entity;
 import jakarta.persistence.*;
 import lombok.Data;
 import lombok.NoArgsConstructor;
+import org.jspecify.annotations.NullMarked;
 
 @Entity
 @Table(name = "sectors")
 @Data
 @NoArgsConstructor
+@NullMarked // API docs: every property present (see OpenApiConfig)
 public class Sector {
     @Id
     @GeneratedValue(strategy = GenerationType.IDENTITY)

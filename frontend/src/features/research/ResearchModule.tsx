@@ -34,7 +34,7 @@ interface ResearchModuleProps {
   forceArchived?: boolean;
 }
 
-const preview = (html: string) =>
+const preview = (html: string | null) =>
   html
     ? html
         .replace(/<[^>]*>/g, ' ')
