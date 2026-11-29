@@ -1269,3 +1269,7 @@ PDFBox 3.0.5、POI 5.4.1 为自管版本，未动。前端无改动。
 **合并与回滚**：没有迁移、不改数据、不新增依赖。合并前运行 `backup-db.cmd` 即可（在线备份可靠），不需要停止 dev。合并后，后端由 DevTools 热重启加载新接口，前端由 Vite 热更新。回滚：把 main 重置到合并前的提交（或 revert 这几个提交），不需要恢复备份。
 
 **第 8 节第 1 项完成。** 第 8 节剩余：数据导入、行情联动、统计看板、提醒；另有 F7 其余模块的迁移和图片落盘。
+
+### 2026-11-29 · 合并全局搜索到 main
+
+合并前运行 `backup-db.cmd`（dev 在线备份 `stockdb-20261129-201537.zip`，10.6 MB；本项不涉及迁移或数据改动，在线备份即可作为回滚基准）。`feat/s8-global-search` 以快进方式合并到 main（`b795ac5`），无新增 Maven / npm 依赖；已删除 worktree（`%TEMP%\wt-search`）与分支。dev 后端经 DevTools 热重启（期间约半分钟接口返回 404 / 连接失败，属于重启过程），之后 `/api/search?q=AI`、`/api/stocks`、`/api/liquidity/dashboard`、`/api/admin/backups` 均返回 200。前端由 Vite 热更新，刷新页面后即可使用 Ctrl+K。main 未推送。
