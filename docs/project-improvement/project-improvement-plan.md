@@ -110,6 +110,12 @@
 - 现象：H2 `BACKUP TO`（自动备份与 `backup-db.cmd` 在线模式都用它）在大库上会得到**过时**的快照。在真实库（43 MB）的副本上测试：插入后约 1 秒备份，15 次中 7 次、另一轮 12 次中 11 次缺少最近的提交，最早丢失的提交在备份前 42.6 秒；先执行 `CHECKPOINT` / `CHECKPOINT SYNC` 无改善（6/15、5/15）。小库（几十 KB）不出现。推测原因：新数据写在文件中间的空闲空间里，而文件头只是定期更新，所以拷贝出来的文件只能打开到上次更新文件头时的状态。
 - 影响：备份可能缺少备份前一段时间内的修改；D3 之后，在快照时间点之后删除的附件，其记录仍在备份中，但文件已经不在了（恢复后下载会返回 404 和「附件文件不存在」）。**离线备份（应用正常关闭后打包）不受影响**。
 - 建议：在线备份改用 `SCRIPT TO`（基于 MVCC 的一致逻辑导出），`restore-db` 同时支持两种格式；修复前，重要节点（合并、升级前）先停止应用，再运行离线的 `backup-db.cmd`。
+- 2026-11-29：✅ 已按建议完成（详见第 11 节「D2b」）。冒烟时发现实际情况比上面更严重：在应用实例上，`BACKUP TO` 得到的往往是**这个实例打开数据库时的状态**——6 次在线备份全部缺少刚创建的 Idea，备份停留在启动前的 V10，连启动时 V11 的改动都不在其中。因此 D3 合并前（在线模式）生成的历史备份，可能缺少对应 dev 实例启动之后的全部修改；离线备份不受影响。
+
+### D2c 🟠 停止应用的方式会丢失最近的写入（D2b 时发现，未修）
+- 现象：`stop-dev.ps1` 与 `start-dev.ps1 -StopExisting` 用 `Stop-Process -Force` 结束后端，H2 没有机会正常关闭。在真实库副本上模拟：每秒提交一次，共 20 次，空闲 20 秒后强制结束进程，重新打开后只剩 **13/20** 次提交（最后约 7 秒到 27 秒前的提交丢失）。断电、蓝屏、任务管理器结束进程同理。
+- 另外，`stop-dev.ps1` 默认结束 5173 和 **8080** 端口上的进程，而 dev 后端在 8085；这台机器上的 8080 是另一个项目（AI Knowledge Vault），执行后会误杀它，dev 后端反而不会停止。
+- 建议：后端增加仅本机可用的优雅关闭方式（如 `POST /api/admin/shutdown` 调用 `SpringApplication.exit`，或在启动脚本中改用能触发关闭钩子的方式），停止脚本先请求优雅关闭、超时后才强制结束；端口改为 8085。在此之前，请在 dev 后端的控制台窗口按 Ctrl+C 停止（会执行关闭钩子，正常关闭数据库）。
 
 ### D4 ⚪ 删除级联靠手工维护
 - 位置：[StockService.delete](../../backend/src/main/java/com/stockcard/service/StockService.java)
@@ -357,7 +363,7 @@
 | 7a | B11 | `RestTemplate` → `RestClient`（2026-11-29：✅ 完成，编译不再有 removal 警告） | ⚠ |
 | 8 | E5 | 代码风格工具（2026-11-29：✅ 完成，Spotless + Prettier，CI 检查格式） | ⚠ |
 | 9 | F7 / E4 | OpenAPI 文档与类型生成（2026-11-29：✅ Swagger 文档；🔄 类型生成：技术周期、Idea、交易已改用生成类型） | ⚠ |
-| 按需 | B3 / D3 / D2b / 第 8 节 | 重复模块抽象（2026-11-29：✅ B3 完成）、附件落盘（2026-11-29：✅ D3 完成，V11）、在线备份一致性（D2b，D3 冒烟时发现）、产品功能。确定的顺序：B3 → F7（Idea + 交易一起改用生成类型，2026-11-29：✅ 完成）→ D3 → D2b（建议，第 8 节的导出与备份共用一致性问题）→ 第 8 节 | 无影响（F7 改 `api.ts` 需按 1.1 节验收，已验收；D3 涉及 Flyway 与备份服务，已按 1.1 节验收；导入导出需包含宏观数据） |
+| 按需 | B3 / D3 / D2b / D2c / 第 8 节 | 重复模块抽象（2026-11-29：✅ B3 完成）、附件落盘（2026-11-29：✅ D3 完成，V11）、在线备份一致性（2026-11-29：✅ D2b 完成）、正常关闭应用（D2c，D2b 时发现）、产品功能。确定的顺序：B3 → F7（Idea + 交易一起改用生成类型，2026-11-29：✅ 完成）→ D3 → D2b → D2c（建议）→ 第 8 节 | 无影响（F7 改 `api.ts` 需按 1.1 节验收，已验收；D3 涉及 Flyway 与备份服务，已按 1.1 节验收；导入导出需包含宏观数据） |
 
 ---
 
@@ -371,7 +377,8 @@
 |------|------|--------|------|------|
 | D1 | Flyway 迁移 | 🟠 | 2 | ✅ V1 基线 + V2；已用真实库副本验证 |
 | D2 | 数据库备份 | 🟠 | 1 | ✅（D3 起同时打包附件文件；新增 `restore-db.cmd`） |
-| D2b | 在线备份一致性 | 🟠 | 4 | ⬜ `BACKUP TO` 在大库上可能得到过时快照（见第 3 节）；修复前重要节点请用离线备份 |
+| D2b | 在线备份一致性 | 🟠 | 4 | ✅ 在线备份改为一个 SERIALIZABLE 快照内的 `SCRIPT` 导出（`stockdb.sql` + `backup-info.properties` + `files/`）；`restore-db` 支持两种格式，失败时把原有数据放回 |
+| D2c | 正常关闭应用 | 🟠 | 4 | ⬜ 停止脚本强制结束进程，可能丢失最近的写入；`stop-dev.ps1` 端口有误（见第 3 节） |
 | D3 | 二进制内容存储优化 | 🟡 | 4 | ✅ Idea 附件落盘到 `data/files/`（V11 迁移存量，逐字节核对）；接口不变；图片仍在库中 |
 | D4 | 删除级联 | ⚪ | 2 | ✅ V10 外键 `ON DELETE CASCADE` + `SchemaForeignKeysTest` 防遗漏 |
 | B1 | 分层规整 | 🟠 | 2 | ✅ |
@@ -393,7 +400,7 @@
 | F7 | OpenAPI 类型生成 | 🟡 | 4 | 🔄 管线已建立（`OpenApiContractTest` → `openapi.json` → `npm run gen:api` → `schema.d.ts`，CI 检查）；技术周期、Idea（含附件 / 评论）、交易已改用生成类型，其余模块待迁移（宏观模块保持手写） |
 | F8 | 图片统一上传 + 收紧请求体上限 | 🟡 | 3 | ✅ 含存量迁移 V3；JSON 10MB / 上传 20MB |
 | F10 | 编辑器升级（计划外） | 🟡 | 3 | ✅ 表格 / 公式 / 可调图片 / 粘贴模式与修复菜单 |
-| T1 | 后端测试 | 🔴 | 1 | ✅ 485 个测试（含宏观模块；持续补充。2026-11-29 核对：B9 前 main 实为 444 个，B9 两步共新增 8 个，B11 新增 4 个，F7 / E4 新增 4 个，B3 新增 12 个，F7 Idea / 交易新增 1 个，D3 新增 12 个） |
+| T1 | 后端测试 | 🔴 | 1 | ✅ 486 个测试（含宏观模块；持续补充。2026-11-29 核对：B9 前 main 实为 444 个，B9 两步共新增 8 个，B11 新增 4 个，F7 / E4 新增 4 个，B3 新增 12 个，F7 Idea / 交易新增 1 个，D3 新增 12 个，D2b 新增 1 个（另有 1 个改写）） |
 | T2 | 前端测试 | 🟠 | 1 | ✅ 256 个测试（含 hook / 组件测试，jsdom） |
 | T3 | CI | 🟠 | 1 | ✅ GitHub Actions + Dependabot |
 | E1 | README 重写 | 🟡 | 4 | ✅ 简介 + 模块总览 + 快速开始；长篇说明迁到 `docs/`（428 → 约 140 行） |
@@ -1084,3 +1091,49 @@ PDFBox 3.0.5、POI 5.4.1 为自管版本，未动。前端无改动。
 按 D3 记录中的建议，合并前先由你停止 dev 后端（8085），再运行 `backup-db.cmd`。8080 上运行的是另一个项目（AI Knowledge Vault），其备份接口返回 401，脚本随后走离线模式，生成 `stockdb-20261129-161926.zip`（17.9 MB）。核对结果：解压出的库文件与当时的 `stockdb.mv.db` 逐字节一致，Flyway 版本为 V10，附件仍以 BLOB 保存（44,393 字节）。**这份备份就是 D3 的回滚基准**。
 
 `feat/d3-attachment-files` 以快进方式合并到 main（`8dd1099`），无新增依赖。你重启 dev 后，V11 把 1 个附件移到 `backend/data/files/idea-attachments/91/`。`backend/data` 是指向 OneDrive 的 Junction，所以 `files/` 与库、备份一样位于 OneDrive 中。附件下载结果与合并前逐字节一致（SHA-256 `4f2f86d9…`），`Content-Type` / `Content-Disposition` / `Content-Length` 不变。Idea / 交易 / 股票 / 流动性与美股估值的仪表盘及同步状态、备份列表等接口均正常。main 未推送。下一步：D2b。
+
+### 2026-11-29 · D2b：在线备份改为一致的 SQL 快照
+
+分支 `fix/d2b-consistent-online-backup`，基于 main（`2c85ad2`）。不推送、不合并。在 `%TEMP%\wt-d2b` 的 git worktree 中进行，dev 进程与主工作区不受影响。
+
+**方案选择**（在真实库副本上实测）：
+- `SCRIPT`（逻辑导出）在默认的自动提交模式下，以及在 JDBC `REPEATABLE_READ` 事务中，**每张表各读各的**：另一个连接同时向两张表提交时，5 次中 5 次两表行数不一致。H2 的 `REPEATABLE READ` 只对单表做快照。
+- **SNAPSHOT / SERIALIZABLE 事务中是整库一致的**：即使 `SCRIPT` 是事务里的第一条语句，10 次中 0 次不一致，写入方最多停顿 24 ms，没有报错。
+- `SET EXCLUSIVE 1` 也一致，但会让其他连接暂停约 1 秒，并拒绝新连接，不采用。
+- 恢复是否完整：真实库 `SCRIPT` → `RUNSCRIPT` 重建 → 再 `SCRIPT`，22 万行完全相同，只有用户 `SA` 的随机盐值不同。导出约 1.2–1.9 秒、41 MB（压缩后约 10.6 MB），重建约 5.6 秒。
+
+| 编号 | 改动 | 涉及文件 |
+|------|------|----------|
+| D2b（在线备份） | `backupNow`：从连接池取一个连接，用 JDBC 设为 SERIALIZABLE、关闭自动提交（用完恢复原设置，连接池也会重置），执行 `SCRIPT TO` 到系统临时目录（不写进 OneDrive 同步的备份目录），同一事务内读取 Flyway 版本。zip 内容：`stockdb.sql`、`backup-info.properties`（`format=script`、`h2Version`、`schemaVersion`、`createdAt`）、`files/`。先写成 `stockdb-<时间>.zip.partial`，完成后原子改名，因此备份列表与保留份数的计算不会看到写了一半的文件；失败时删除临时文件。不再使用 `BACKUP TO`。备份与删除附件文件仍共用 D3 的锁 | `service/DatabaseBackupService.java` |
+| D2b（恢复） | `restore-db.ps1` 支持两种格式：`stockdb.sql` 用 H2 `RunScript` 重建，H2 jar 按 `backup-info.properties` 中的版本，先在 `~/.m2` 查找，再从 `backend/target/*.jar` 的 `BOOT-INF/lib` 中提取；用户名和密码取自 `DB_USERNAME` / `DB_PASSWORD`（环境变量或 `.env`，默认 `sa` / 空）。`stockdb.mv.db`（离线备份和旧备份）照旧直接解压。**在移动任何文件之前**先确认 Java 和 H2 jar 都能找到；恢复失败时删除已写入的内容，并把原来的库和 `files/` 放回去 | `restore-db.ps1` |
+| 文档 | README「数据备份与恢复」说明两种格式与恢复方式；`application.properties`、`backup-db.ps1` 的注释同步更新 | `README.md`、`application.properties`、`backup-db.ps1` |
+| 测试 | `DatabaseBackupServiceTest`：原「zip 中含 `.mv.db`」改为「zip 为 `stockdb.sql` + `backup-info.properties`，`RUNSCRIPT` 后数据完整，且没有残留 `.partial`」；新增「另一个连接持续向两张表同时提交时，3 次备份都是两表一致，且包含备份开始前的全部提交」（已确认：去掉 SERIALIZABLE 后此用例会失败）；修正 D3 测试中被误写成 `????` 的中文内容（D3 时补丁脚本经 PowerShell 管道传给 Python 时被转成了 ASCII；断言两边都是 `????`，所以测试仍通过，但没有起到测试非 ASCII 内容的作用） | `DatabaseBackupServiceTest.java` |
+
+**行为变化**：
+1. 在线备份（自动备份、应用运行中执行 `backup-db.cmd`）的 zip 中，数据库由 `stockdb.mv.db` 变为 `stockdb.sql` + `backup-info.properties`，体积由约 17.5 MB 降到约 10.6 MB，耗时约 2.5–3.7 秒（原来约 2 秒）。导出期间不阻塞写入。
+2. 恢复在线备份需要 Java（项目本身已需要），由 `restore-db.cmd` 完成；不能再手动解压 `stockdb.mv.db`。离线备份不变。
+3. `restore-db` 失败时会把原有数据放回去。
+4. 接口与前端不变：`POST/GET /api/admin/backups` 的响应格式相同；`openapi.json` 未涉及。没有新增依赖。
+
+**宏观模块**：代码无改动；备份内容仍是整个库（含宏观表）。不涉及 1.1 节的共享点（Flyway、`api.ts`、`GlobalExceptionHandler`、`HttpClientConfig`、全局 `queryClient` 等均未改动）。
+
+**验证**：
+- `mvn verify`：486/486，Spotless 通过。前端（未改，仍全量跑）：`format:check`、`lint`、`tsc -b`、`npm test` 256/256、`build` 通过。
+- **隔离冒烟**（合并 D3 前的离线备份 `stockdb-20261129-161926.zip` 解压两份；main 于 18086、本分支于 18085，dev profile，关闭定时同步与自动备份，附件与备份目录都在临时目录中）：
+  - **新鲜度**：每轮先新建一个带唯一标记的 Idea，等 1 秒或 3 秒后调用 `POST /api/admin/backups`，用本分支的 `restore-db` 恢复到新目录，再用 H2 查询标记。**main 6 次中 6 次缺失**：备份停留在实例启动前的 V10，`idea_attachments` 仍是 `data` 列，启动时 V11 的改动不在其中。**本分支 6 次中 0 次缺失**，备份的库结构为 V11，标记全部存在。
+  - **恢复后完全一致**：在本分支上做一次在线备份，用 `restore-db` 恢复，再用本分支 jar 在恢复出的数据上启动（18087），与在线实例（18085）对比只读接口 251 个：250 个一致，唯一的差异是备份列表（恢复出的实例使用自己的空备份目录，属于预期）。比较范围包括全部无参数 GET（含宏观接口）、88 条 Idea 的评论与附件列表，以及附件下载（SHA-256 与 3 个响应头都一致）。
+  - **失败回滚**：构造一个 SQL 有语法错误、并带新附件文件的备份，在已有库与文件的目录中执行恢复：`RunScript` 报错，原来的库与文件放回原位，新文件没有留下，`pre-restore` 目录已清除。
+  - **旧格式**：离线备份（`stockdb.mv.db`）恢复后与 zip 内的文件逐字节一致；运行中的库被拒绝恢复（D3 已验证，逻辑未改）。
+  - 结束后已停止 18085 / 18086 / 18087，删除临时数据与对比用 worktree，临时 SQL 与 H2 jar 副本均已清除。未触碰 dev 进程（8085 / 5173）、`backend/data` 与 `target/` 下的 jar。
+- 本项不涉及界面，未做浏览器检查；宏观接口已包含在上述接口对比中。
+
+**发现的已有问题（未修，记为 D2c，见第 3 节）**：
+1. 强制结束进程会丢失最近的写入：在真实库副本上每秒提交一次，共 20 次，空闲 20 秒后强制结束，重新打开后只剩 13 次。`stop-dev.ps1` 和 `start-dev.ps1 -StopExisting` 都用 `Stop-Process -Force`。
+2. `stop-dev.ps1` 默认的端口是 5173 / **8080**，而 dev 后端在 8085；这台机器的 8080 是另一个项目（AI Knowledge Vault）。
+
+**注意**：
+1. **历史在线备份可能不完整**：D2b 合并前用在线模式生成的备份（每天的自动备份、合并 F7 / B3 / E5 等之前的 `backup-db.cmd`），可能停留在对应 dev 实例启动时的状态。离线备份（如合并 D3 前的 `stockdb-20261129-161926.zip`）是完整的。合并 D2b 后，dev 后端运行时就可以直接用 `backup-db.cmd` 做在线备份了。
+2. 合并本分支不需要停止 dev：不新增依赖、没有迁移，DevTools 热重启即可加载。合并后可以手动执行一次 `backup-db.cmd`，确认生成新格式的备份。
+3. 停止 dev 后端时，请在其控制台窗口按 Ctrl+C，不要用 `stop-dev.ps1`（见 D2c）。
+
+**D2b 完成。下一步（建议）**：D2c——正常关闭应用（改动小，与数据安全直接相关）；然后做第 8 节。
