@@ -1,12 +1,33 @@
 import { describe, expect, it } from 'vitest';
-import type { Stock } from './api';
+import type { Stock, StockSummary } from './api';
 import { computeCategoryCounts, filterStocksByMarketAndStar } from './stockFilters';
 
 function stock(id: number, overrides: Partial<Stock> = {}): Stock {
-  return { id, code: String(id), name: `S${id}`, notes: '', categories: [], ...overrides };
+  return {
+    id,
+    code: String(id),
+    name: `S${id}`,
+    notes: '',
+    market: 'CN',
+    researchValue: null,
+    recommender: null,
+    archived: false,
+    archivedAt: null,
+    business: null,
+    customers: null,
+    competitors: null,
+    strengths: null,
+    structuralWeaknesses: null,
+    future: null,
+    strengthsWeaknessesLegacy: null,
+    founderCeoHolding: null,
+    industryPosition: null,
+    categories: [],
+    ...overrides,
+  };
 }
 
-const cat = (id: number) => ({ id, name: `C${id}`, color: '#000' });
+const cat = (id: number) => ({ id, name: `C${id}`, color: '#000', description: null });
 
 describe('computeCategoryCounts', () => {
   it('counts how many stocks belong to each category', () => {
@@ -33,7 +54,7 @@ describe('filterStocksByMarketAndStar', () => {
     stock(3, { market: 'US', researchValue: 3 }),
     stock(4, { market: 'SG' }), // non-standard market, no rating
   ];
-  const ids = (list: Stock[]) => list.map(s => s.id);
+  const ids = (list: StockSummary[]) => list.map(s => s.id);
 
   it('returns everything when no filters are active', () => {
     expect(filterStocksByMarketAndStar(stocks, new Set(), null)).toBe(stocks);

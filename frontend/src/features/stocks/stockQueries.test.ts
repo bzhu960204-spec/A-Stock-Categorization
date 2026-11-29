@@ -1,13 +1,27 @@
 import { describe, expect, it } from 'vitest';
-import type { Stock } from '../../api';
+import type { Stock, StockSummary } from '../../api';
 import { filterByCategories, matchesKeyword, stockListKey, type StockListParams } from './stockQueries';
 
-const cat = (id: number) => ({ id, name: `C${id}`, color: '#000' });
+const cat = (id: number) => ({ id, name: `C${id}`, color: '#000', description: null });
 const stock = (id: number, catIds: number[] = [], extra: Partial<Stock> = {}): Stock => ({
   id,
   code: `C${id}`,
   name: `Name${id}`,
   notes: '',
+  market: 'CN',
+  researchValue: 0,
+  recommender: null,
+  archived: false,
+  archivedAt: null,
+  business: null,
+  customers: null,
+  competitors: null,
+  strengths: null,
+  structuralWeaknesses: null,
+  future: null,
+  strengthsWeaknessesLegacy: null,
+  founderCeoHolding: null,
+  industryPosition: null,
   categories: catIds.map(cat),
   ...extra,
 });
@@ -51,7 +65,7 @@ describe('stockListKey', () => {
 
 describe('filterByCategories', () => {
   const stocks = [stock(1, [1, 2]), stock(2, [1]), stock(3, [])];
-  const ids = (list: Stock[]) => list.map(s => s.id);
+  const ids = (list: StockSummary[]) => list.map(s => s.id);
 
   it('returns the input when no category is selected', () => {
     expect(filterByCategories(stocks, new Set(), 'union')).toBe(stocks);

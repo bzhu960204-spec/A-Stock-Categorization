@@ -45,9 +45,8 @@ class OpenApiContractTest {
             "/api/trades",
             "/api/search",
             "/api/market-events",
-            "/api/stocks/{stockId}/industry-chains",
-            "/api/stocks/{id}/earnings",
-            "/api/stocks/{stockId}/earnings",
+            "/api/stocks",
+            "/api/categories",
             "/api/research");
 
     private static final Path SPEC = Path.of("..", "frontend", "src", "shared", "api", "openapi.json");

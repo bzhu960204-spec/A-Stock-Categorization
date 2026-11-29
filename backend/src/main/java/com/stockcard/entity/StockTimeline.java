@@ -4,11 +4,14 @@ import jakarta.persistence.*;
 import java.time.LocalDateTime;
 import lombok.Data;
 import lombok.NoArgsConstructor;
+import org.jspecify.annotations.NullMarked;
+import org.jspecify.annotations.Nullable;
 
 @Entity
 @Table(name = "stock_timeline")
 @Data
 @NoArgsConstructor
+@NullMarked // API docs: every property present; @Nullable ones may be null (see OpenApiConfig)
 public class StockTimeline {
     @Id
     @GeneratedValue(strategy = GenerationType.IDENTITY)
@@ -28,7 +31,7 @@ public class StockTimeline {
 
     @Lob
     @Column(columnDefinition = "CLOB")
-    private String description;
+    private @Nullable String description;
 
     @Column(nullable = false)
     private LocalDateTime createdAt;

@@ -5,6 +5,108 @@
     "version" : "1"
   },
   "paths" : {
+    "/api/categories" : {
+      "get" : {
+        "tags" : [ "category-controller" ],
+        "operationId" : "getAllCategories",
+        "responses" : {
+          "200" : {
+            "description" : "OK",
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "type" : "array",
+                  "items" : {
+                    "$ref" : "#/components/schemas/Category"
+                  }
+                }
+              }
+            }
+          }
+        }
+      },
+      "post" : {
+        "tags" : [ "category-controller" ],
+        "operationId" : "createCategory",
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/CategoryRequest"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "200" : {
+            "description" : "OK",
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/Category"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/categories/{id}" : {
+      "put" : {
+        "tags" : [ "category-controller" ],
+        "operationId" : "updateCategory",
+        "parameters" : [ {
+          "name" : "id",
+          "in" : "path",
+          "required" : true,
+          "schema" : {
+            "type" : "integer",
+            "format" : "int64"
+          }
+        } ],
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/CategoryRequest"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "200" : {
+            "description" : "OK",
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/Category"
+                }
+              }
+            }
+          }
+        }
+      },
+      "delete" : {
+        "tags" : [ "category-controller" ],
+        "operationId" : "deleteCategory",
+        "parameters" : [ {
+          "name" : "id",
+          "in" : "path",
+          "required" : true,
+          "schema" : {
+            "type" : "integer",
+            "format" : "int64"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "description" : "OK"
+          }
+        }
+      }
+    },
     "/api/ideas" : {
       "get" : {
         "tags" : [ "idea-controller" ],
@@ -1391,6 +1493,359 @@
         }
       }
     },
+    "/api/stocks" : {
+      "get" : {
+        "tags" : [ "stock-controller" ],
+        "operationId" : "getAllStocks",
+        "responses" : {
+          "200" : {
+            "description" : "OK",
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "type" : "array",
+                  "items" : {
+                    "$ref" : "#/components/schemas/StockSummary"
+                  }
+                }
+              }
+            }
+          }
+        }
+      },
+      "post" : {
+        "tags" : [ "stock-controller" ],
+        "operationId" : "createStock",
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/StockRequest"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "200" : {
+            "description" : "OK",
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/Stock"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/stocks/archived" : {
+      "get" : {
+        "tags" : [ "stock-controller" ],
+        "operationId" : "getArchivedStocks",
+        "responses" : {
+          "200" : {
+            "description" : "OK",
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "type" : "array",
+                  "items" : {
+                    "$ref" : "#/components/schemas/StockSummary"
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/stocks/filter" : {
+      "get" : {
+        "tags" : [ "stock-controller" ],
+        "operationId" : "filterByCategories",
+        "parameters" : [ {
+          "name" : "categoryIds",
+          "in" : "query",
+          "required" : true,
+          "schema" : {
+            "type" : "array",
+            "items" : {
+              "type" : "integer",
+              "format" : "int64"
+            },
+            "uniqueItems" : true
+          }
+        }, {
+          "name" : "mode",
+          "in" : "query",
+          "required" : false,
+          "schema" : {
+            "type" : "string",
+            "default" : "union"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "description" : "OK",
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "type" : "array",
+                  "items" : {
+                    "$ref" : "#/components/schemas/StockSummary"
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/stocks/search" : {
+      "get" : {
+        "tags" : [ "stock-controller" ],
+        "operationId" : "searchStocks",
+        "parameters" : [ {
+          "name" : "keyword",
+          "in" : "query",
+          "required" : true,
+          "schema" : {
+            "type" : "string"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "description" : "OK",
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "type" : "array",
+                  "items" : {
+                    "$ref" : "#/components/schemas/StockSummary"
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/stocks/{id}" : {
+      "get" : {
+        "tags" : [ "stock-controller" ],
+        "operationId" : "getStock",
+        "parameters" : [ {
+          "name" : "id",
+          "in" : "path",
+          "required" : true,
+          "schema" : {
+            "type" : "integer",
+            "format" : "int64"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "description" : "OK",
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/Stock"
+                }
+              }
+            }
+          }
+        }
+      },
+      "put" : {
+        "tags" : [ "stock-controller" ],
+        "operationId" : "updateStock",
+        "parameters" : [ {
+          "name" : "id",
+          "in" : "path",
+          "required" : true,
+          "schema" : {
+            "type" : "integer",
+            "format" : "int64"
+          }
+        } ],
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/StockRequest"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "200" : {
+            "description" : "OK",
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/Stock"
+                }
+              }
+            }
+          }
+        }
+      },
+      "delete" : {
+        "tags" : [ "stock-controller" ],
+        "operationId" : "deleteStock",
+        "parameters" : [ {
+          "name" : "id",
+          "in" : "path",
+          "required" : true,
+          "schema" : {
+            "type" : "integer",
+            "format" : "int64"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "description" : "OK"
+          }
+        }
+      }
+    },
+    "/api/stocks/{id}/archive" : {
+      "patch" : {
+        "tags" : [ "stock-controller" ],
+        "operationId" : "archiveStock",
+        "parameters" : [ {
+          "name" : "id",
+          "in" : "path",
+          "required" : true,
+          "schema" : {
+            "type" : "integer",
+            "format" : "int64"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "description" : "OK",
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/Stock"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/stocks/{id}/categories" : {
+      "put" : {
+        "tags" : [ "stock-controller" ],
+        "operationId" : "setCategories",
+        "parameters" : [ {
+          "name" : "id",
+          "in" : "path",
+          "required" : true,
+          "schema" : {
+            "type" : "integer",
+            "format" : "int64"
+          }
+        } ],
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "type" : "array",
+                "items" : {
+                  "type" : "integer",
+                  "format" : "int64"
+                },
+                "uniqueItems" : true
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "200" : {
+            "description" : "OK",
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/Stock"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/stocks/{id}/documents" : {
+      "get" : {
+        "tags" : [ "stock-controller" ],
+        "operationId" : "getStockDocuments",
+        "parameters" : [ {
+          "name" : "id",
+          "in" : "path",
+          "required" : true,
+          "schema" : {
+            "type" : "integer",
+            "format" : "int64"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "description" : "OK",
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "type" : "array",
+                  "items" : {
+                    "$ref" : "#/components/schemas/StockDocument"
+                  }
+                }
+              }
+            }
+          }
+        }
+      },
+      "post" : {
+        "tags" : [ "stock-controller" ],
+        "operationId" : "createStockDocument",
+        "parameters" : [ {
+          "name" : "id",
+          "in" : "path",
+          "required" : true,
+          "schema" : {
+            "type" : "integer",
+            "format" : "int64"
+          }
+        } ],
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/StockDocumentRequest"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "200" : {
+            "description" : "OK",
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/StockDocument"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/stocks/{id}/earnings" : {
       "get" : {
         "tags" : [ "stock-controller" ],
@@ -1452,6 +1907,175 @@
                 }
               }
             }
+          }
+        }
+      }
+    },
+    "/api/stocks/{id}/research-value" : {
+      "patch" : {
+        "tags" : [ "stock-controller" ],
+        "operationId" : "updateResearchValue",
+        "parameters" : [ {
+          "name" : "id",
+          "in" : "path",
+          "required" : true,
+          "schema" : {
+            "type" : "integer",
+            "format" : "int64"
+          }
+        } ],
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "type" : "object",
+                "additionalProperties" : {
+                  "type" : "integer",
+                  "format" : "int32"
+                }
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "200" : {
+            "description" : "OK",
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/Stock"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/stocks/{id}/timeline" : {
+      "get" : {
+        "tags" : [ "stock-controller" ],
+        "operationId" : "getStockTimeline",
+        "parameters" : [ {
+          "name" : "id",
+          "in" : "path",
+          "required" : true,
+          "schema" : {
+            "type" : "integer",
+            "format" : "int64"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "description" : "OK",
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "type" : "array",
+                  "items" : {
+                    "$ref" : "#/components/schemas/StockTimeline"
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/stocks/{id}/unarchive" : {
+      "patch" : {
+        "tags" : [ "stock-controller" ],
+        "operationId" : "unarchiveStock",
+        "parameters" : [ {
+          "name" : "id",
+          "in" : "path",
+          "required" : true,
+          "schema" : {
+            "type" : "integer",
+            "format" : "int64"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "description" : "OK",
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/Stock"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/stocks/{stockId}/documents/{docId}" : {
+      "put" : {
+        "tags" : [ "stock-controller" ],
+        "operationId" : "updateStockDocument",
+        "parameters" : [ {
+          "name" : "stockId",
+          "in" : "path",
+          "required" : true,
+          "schema" : {
+            "type" : "integer",
+            "format" : "int64"
+          }
+        }, {
+          "name" : "docId",
+          "in" : "path",
+          "required" : true,
+          "schema" : {
+            "type" : "integer",
+            "format" : "int64"
+          }
+        } ],
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/StockDocumentRequest"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "200" : {
+            "description" : "OK",
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/StockDocument"
+                }
+              }
+            }
+          }
+        }
+      },
+      "delete" : {
+        "tags" : [ "stock-controller" ],
+        "operationId" : "deleteStockDocument",
+        "parameters" : [ {
+          "name" : "stockId",
+          "in" : "path",
+          "required" : true,
+          "schema" : {
+            "type" : "integer",
+            "format" : "int64"
+          }
+        }, {
+          "name" : "docId",
+          "in" : "path",
+          "required" : true,
+          "schema" : {
+            "type" : "integer",
+            "format" : "int64"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "description" : "OK"
           }
         }
       }
@@ -2183,6 +2807,46 @@
   },
   "components" : {
     "schemas" : {
+      "Category" : {
+        "type" : "object",
+        "properties" : {
+          "id" : {
+            "type" : "integer",
+            "format" : "int64"
+          },
+          "name" : {
+            "type" : "string"
+          },
+          "color" : {
+            "type" : [ "string", "null" ]
+          },
+          "description" : {
+            "type" : [ "string", "null" ]
+          }
+        },
+        "required" : [ "color", "description", "id", "name" ]
+      },
+      "CategoryRequest" : {
+        "type" : "object",
+        "properties" : {
+          "name" : {
+            "type" : "string",
+            "maxLength" : 255,
+            "minLength" : 0
+          },
+          "color" : {
+            "type" : "string",
+            "maxLength" : 255,
+            "minLength" : 0
+          },
+          "description" : {
+            "type" : "string",
+            "maxLength" : 500,
+            "minLength" : 0
+          }
+        },
+        "required" : [ "name" ]
+      },
       "DocCategoryPayload" : {
         "type" : "object",
         "properties" : {
@@ -2731,6 +3395,266 @@
           }
         },
         "required" : [ "name" ]
+      },
+      "Stock" : {
+        "type" : "object",
+        "properties" : {
+          "id" : {
+            "type" : "integer",
+            "format" : "int64"
+          },
+          "code" : {
+            "type" : "string"
+          },
+          "name" : {
+            "type" : "string"
+          },
+          "notes" : {
+            "type" : [ "string", "null" ]
+          },
+          "business" : {
+            "type" : [ "string", "null" ]
+          },
+          "customers" : {
+            "type" : [ "string", "null" ]
+          },
+          "competitors" : {
+            "type" : [ "string", "null" ]
+          },
+          "strengths" : {
+            "type" : [ "string", "null" ]
+          },
+          "structuralWeaknesses" : {
+            "type" : [ "string", "null" ]
+          },
+          "future" : {
+            "type" : [ "string", "null" ]
+          },
+          "strengthsWeaknessesLegacy" : {
+            "type" : [ "string", "null" ]
+          },
+          "founderCeoHolding" : {
+            "type" : [ "string", "null" ]
+          },
+          "industryPosition" : {
+            "type" : [ "string", "null" ]
+          },
+          "market" : {
+            "type" : "string"
+          },
+          "researchValue" : {
+            "type" : [ "integer", "null" ],
+            "format" : "int32"
+          },
+          "recommender" : {
+            "type" : [ "string", "null" ]
+          },
+          "archived" : {
+            "type" : "boolean"
+          },
+          "archivedAt" : {
+            "type" : [ "string", "null" ],
+            "format" : "date-time"
+          },
+          "categories" : {
+            "type" : "array",
+            "items" : {
+              "$ref" : "#/components/schemas/Category"
+            },
+            "uniqueItems" : true
+          }
+        },
+        "required" : [ "archived", "archivedAt", "business", "categories", "code", "competitors", "customers", "founderCeoHolding", "future", "id", "industryPosition", "market", "name", "notes", "recommender", "researchValue", "strengths", "strengthsWeaknessesLegacy", "structuralWeaknesses" ]
+      },
+      "StockDocument" : {
+        "type" : "object",
+        "properties" : {
+          "id" : {
+            "type" : "integer",
+            "format" : "int64"
+          },
+          "stockId" : {
+            "type" : "integer",
+            "format" : "int64"
+          },
+          "stockCode" : {
+            "type" : "string"
+          },
+          "stockName" : {
+            "type" : "string"
+          },
+          "title" : {
+            "type" : "string"
+          },
+          "category" : {
+            "type" : [ "string", "null" ]
+          },
+          "content" : {
+            "type" : "string"
+          },
+          "createdAt" : {
+            "type" : "string",
+            "format" : "date-time"
+          },
+          "updatedAt" : {
+            "type" : "string",
+            "format" : "date-time"
+          }
+        },
+        "required" : [ "category", "content", "createdAt", "id", "stockCode", "stockId", "stockName", "title", "updatedAt" ]
+      },
+      "StockDocumentRequest" : {
+        "type" : "object",
+        "properties" : {
+          "title" : {
+            "type" : "string",
+            "maxLength" : 200,
+            "minLength" : 0
+          },
+          "content" : {
+            "type" : "string",
+            "minLength" : 1
+          },
+          "category" : {
+            "type" : "string",
+            "maxLength" : 100,
+            "minLength" : 0
+          }
+        },
+        "required" : [ "content", "title" ]
+      },
+      "StockRequest" : {
+        "type" : "object",
+        "properties" : {
+          "code" : {
+            "type" : "string",
+            "maxLength" : 255,
+            "minLength" : 0
+          },
+          "name" : {
+            "type" : "string",
+            "maxLength" : 255,
+            "minLength" : 0
+          },
+          "notes" : {
+            "type" : [ "string", "null" ],
+            "maxLength" : 1000,
+            "minLength" : 0
+          },
+          "market" : {
+            "type" : [ "string", "null" ],
+            "maxLength" : 10,
+            "minLength" : 0
+          },
+          "researchValue" : {
+            "type" : [ "integer", "null" ],
+            "format" : "int32",
+            "maximum" : 5,
+            "minimum" : 0
+          },
+          "recommender" : {
+            "type" : [ "string", "null" ],
+            "maxLength" : 100,
+            "minLength" : 0
+          },
+          "business" : {
+            "type" : [ "string", "null" ]
+          },
+          "customers" : {
+            "type" : [ "string", "null" ]
+          },
+          "competitors" : {
+            "type" : [ "string", "null" ]
+          },
+          "strengths" : {
+            "type" : [ "string", "null" ]
+          },
+          "structuralWeaknesses" : {
+            "type" : [ "string", "null" ]
+          },
+          "future" : {
+            "type" : [ "string", "null" ]
+          },
+          "founderCeoHolding" : {
+            "type" : [ "string", "null" ]
+          },
+          "industryPosition" : {
+            "type" : [ "string", "null" ]
+          }
+        },
+        "required" : [ "code", "name" ]
+      },
+      "StockSummary" : {
+        "type" : "object",
+        "properties" : {
+          "id" : {
+            "type" : "integer",
+            "format" : "int64"
+          },
+          "code" : {
+            "type" : "string"
+          },
+          "name" : {
+            "type" : "string"
+          },
+          "notes" : {
+            "type" : [ "string", "null" ]
+          },
+          "market" : {
+            "type" : "string"
+          },
+          "researchValue" : {
+            "type" : [ "integer", "null" ],
+            "format" : "int32"
+          },
+          "recommender" : {
+            "type" : [ "string", "null" ]
+          },
+          "archived" : {
+            "type" : "boolean"
+          },
+          "archivedAt" : {
+            "type" : [ "string", "null" ],
+            "format" : "date-time"
+          },
+          "categories" : {
+            "type" : "array",
+            "items" : {
+              "$ref" : "#/components/schemas/Category"
+            }
+          }
+        },
+        "required" : [ "archived", "archivedAt", "categories", "code", "id", "market", "name", "notes", "recommender", "researchValue" ]
+      },
+      "StockTimeline" : {
+        "type" : "object",
+        "properties" : {
+          "id" : {
+            "type" : "integer",
+            "format" : "int64"
+          },
+          "stockId" : {
+            "type" : "integer",
+            "format" : "int64"
+          },
+          "stockCode" : {
+            "type" : "string"
+          },
+          "stockName" : {
+            "type" : "string"
+          },
+          "actionType" : {
+            "type" : "string"
+          },
+          "description" : {
+            "type" : [ "string", "null" ]
+          },
+          "createdAt" : {
+            "type" : "string",
+            "format" : "date-time"
+          }
+        },
+        "required" : [ "actionType", "createdAt", "description", "id", "stockCode", "stockId", "stockName" ]
       },
       "TechCycle" : {
         "type" : "object",

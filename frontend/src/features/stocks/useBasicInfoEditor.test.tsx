@@ -26,10 +26,26 @@ describe('useBasicInfoEditor', () => {
       id: 7,
       code: '600519',
       name: '茅台',
+      notes: null,
       market: 'CN',
-      categories: [{ id: 1, name: '白酒', color: '#f00' }],
+      researchValue: 4,
+      recommender: null,
+      archived: false,
+      archivedAt: null,
+      categories: [{ id: 1, name: '白酒', color: '#f00', description: null }],
     };
-    const full: Stock = { ...summary, business: '白酒', industryPosition: '龙头', researchValue: 4 };
+    const full: Stock = {
+      ...summary,
+      business: '白酒',
+      customers: null,
+      competitors: null,
+      strengths: null,
+      structuralWeaknesses: null,
+      future: null,
+      strengthsWeaknessesLegacy: null,
+      founderCeoHolding: null,
+      industryPosition: '龙头',
+    };
     getStock.mockResolvedValue({ data: { ...full } });
     updateStock.mockImplementation((_id: number, body: Partial<Stock>) =>
       Promise.resolve({ data: { ...full, ...body } }),

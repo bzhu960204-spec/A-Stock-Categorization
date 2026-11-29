@@ -26,7 +26,27 @@ function deferred<T>() {
   return { promise, resolve };
 }
 
-const stock = (id: number, name: string): Stock => ({ id, code: String(id), name, notes: '', categories: [] });
+const stock = (id: number, name: string): Stock => ({
+  id,
+  code: String(id),
+  name,
+  notes: '',
+  market: 'CN',
+  researchValue: 0,
+  recommender: null,
+  archived: false,
+  archivedAt: null,
+  business: null,
+  customers: null,
+  competitors: null,
+  strengths: null,
+  structuralWeaknesses: null,
+  future: null,
+  strengthsWeaknessesLegacy: null,
+  founderCeoHolding: null,
+  industryPosition: null,
+  categories: [],
+});
 
 function wrapper({ children }: { children: ReactNode }) {
   const client = new QueryClient({ defaultOptions: { queries: { retry: false } } });

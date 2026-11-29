@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { PRESET_COLORS } from '../../constants';
 import { pickUnusedColor } from './useCategoryManager';
 
-const cat = (id: number, color: string) => ({ id, name: `C${id}`, color });
+const cat = (id: number, color: string) => ({ id, name: `C${id}`, color, description: null });
 
 describe('pickUnusedColor', () => {
   it('never picks a colour that is already used while free ones remain', () => {

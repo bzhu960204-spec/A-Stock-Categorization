@@ -19,7 +19,7 @@ export function groupEntriesByDay(entries: StockTimelineEntry[]) {
         // For DOCUMENT actions include the title so each document is tracked separately
         const dedupeKey =
           e.actionType === 'DOCUMENT'
-            ? `${e.actionType}::${e.description.replace(/^(新增|编辑|删除)文档：/, '')}`
+            ? `${e.actionType}::${(e.description ?? '').replace(/^(新增|编辑|删除)文档：/, '')}`
             : e.actionType;
         const existing = deduped.get(dedupeKey);
         if (!existing || e.id > existing.id) {

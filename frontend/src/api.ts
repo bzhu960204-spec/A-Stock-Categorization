@@ -23,40 +23,19 @@ API.interceptors.response.use(
   },
 );
 
-export interface Category {
-  id: number;
-  name: string;
-  color: string;
-  description?: string;
-}
-
+// ===== Stocks / categories (generated types) =====
+export type Category = Schemas['Category'];
+export type CategoryRequest = Schemas['CategoryRequest'];
 /** List row returned by the stock list / filter / search / archive endpoints (no long profile fields). */
-export interface StockSummary {
-  id: number;
-  code: string;
-  name: string;
-  notes?: string;
-  market?: 'CN' | 'US' | string;
-  researchValue?: number;
-  recommender?: string;
-  archived?: boolean;
-  archivedAt?: string;
-  categories: Category[];
-}
-
+export type StockSummary = Schemas['StockSummary'];
 /** Full stock record (`GET /stocks/{id}` and write responses), including the company profile. */
-export interface Stock extends StockSummary {
-  business?: string;
-  customers?: string;
-  competitors?: string;
-  strengths?: string;
-  structuralWeaknesses?: string;
-  future?: string;
-  strengthsWeaknessesLegacy?: string;
-  founderCeoHolding?: string;
-  industryPosition?: string;
-}
+export type Stock = Schemas['Stock'];
+export type StockRequest = Schemas['StockRequest'];
+export type StockTimelineEntry = Schemas['StockTimeline'];
+export type StockDocument = Schemas['StockDocument'];
+export type StockDocumentRequest = Schemas['StockDocumentRequest'];
 
+// Lookup results come from external sources (keys vary), so they stay hand-written.
 export interface LookupResult {
   code: string;
   name: string;
@@ -69,33 +48,11 @@ export interface LookupSuggestion {
   exchange?: string;
 }
 
-export interface StockTimelineEntry {
-  id: number;
-  stockId: number;
-  stockCode: string;
-  stockName: string;
-  actionType: 'CREATE' | 'UPDATE' | 'CATEGORY' | 'DELETE' | 'DOCUMENT' | string;
-  description: string;
-  createdAt: string;
-}
-
-export interface StockDocument {
-  id: number;
-  stockId: number;
-  stockCode: string;
-  stockName: string;
-  title: string;
-  category?: string;
-  content: string;
-  createdAt: string;
-  updatedAt: string;
-}
-
 // Stock APIs
 export const getStocks = (signal?: AbortSignal) => API.get<StockSummary[]>('/stocks', { signal });
 export const getStock = (id: number, signal?: AbortSignal) => API.get<Stock>(`/stocks/${id}`, { signal });
-export const createStock = (stock: Partial<Stock>) => API.post<Stock>('/stocks', stock);
-export const updateStock = (id: number, stock: Partial<Stock>) => API.put<Stock>(`/stocks/${id}`, stock);
+export const createStock = (stock: StockRequest) => API.post<Stock>('/stocks', stock);
+export const updateStock = (id: number, stock: StockRequest) => API.put<Stock>(`/stocks/${id}`, stock);
 export const updateStockResearchValue = (id: number, researchValue: number) =>
   API.patch<Stock>(`/stocks/${id}/research-value`, { researchValue });
 export const deleteStock = (id: number) => API.delete(`/stocks/${id}`);
@@ -104,13 +61,10 @@ export const setStockCategories = (id: number, categoryIds: number[]) =>
 export const getStockTimeline = (id: number, signal?: AbortSignal) =>
   API.get<StockTimelineEntry[]>(`/stocks/${id}/timeline`, { signal });
 export const getStockDocuments = (id: number) => API.get<StockDocument[]>(`/stocks/${id}/documents`);
-export const createStockDocument = (id: number, payload: Pick<StockDocument, 'title' | 'content' | 'category'>) =>
+export const createStockDocument = (id: number, payload: StockDocumentRequest) =>
   API.post<StockDocument>(`/stocks/${id}/documents`, payload);
-export const updateStockDocument = (
-  stockId: number,
-  docId: number,
-  payload: Pick<StockDocument, 'title' | 'content' | 'category'>,
-) => API.put<StockDocument>(`/stocks/${stockId}/documents/${docId}`, payload);
+export const updateStockDocument = (stockId: number, docId: number, payload: StockDocumentRequest) =>
+  API.put<StockDocument>(`/stocks/${stockId}/documents/${docId}`, payload);
 export const deleteStockDocument = (stockId: number, docId: number) =>
   API.delete(`/stocks/${stockId}/documents/${docId}`);
 export const uploadDocImage = async (file: File): Promise<string> => {
@@ -131,8 +85,8 @@ export const unarchiveStock = (id: number) => API.patch<Stock>(`/stocks/${id}/un
 
 // Category APIs
 export const getCategories = (signal?: AbortSignal) => API.get<Category[]>('/categories', { signal });
-export const createCategory = (category: Partial<Category>) => API.post<Category>('/categories', category);
-export const updateCategory = (id: number, category: Partial<Category>) =>
+export const createCategory = (category: CategoryRequest) => API.post<Category>('/categories', category);
+export const updateCategory = (id: number, category: CategoryRequest) =>
   API.put<Category>(`/categories/${id}`, category);
 export const deleteCategory = (id: number) => API.delete(`/categories/${id}`);
 

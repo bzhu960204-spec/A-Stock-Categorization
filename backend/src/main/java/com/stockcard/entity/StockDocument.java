@@ -4,11 +4,14 @@ import jakarta.persistence.*;
 import java.time.LocalDateTime;
 import lombok.Data;
 import lombok.NoArgsConstructor;
+import org.jspecify.annotations.NullMarked;
+import org.jspecify.annotations.Nullable;
 
 @Entity
 @Table(name = "stock_documents")
 @Data
 @NoArgsConstructor
+@NullMarked // API docs: every property present; @Nullable ones may be null (see OpenApiConfig)
 public class StockDocument {
     @Id
     @GeneratedValue(strategy = GenerationType.IDENTITY)
@@ -28,7 +31,7 @@ public class StockDocument {
 
     /** 文档分类，例如：财报、调研、观察等；为空表示一般日志 */
     @Column(length = 100)
-    private String category;
+    private @Nullable String category;
 
     @Lob
     @Column(columnDefinition = "CLOB", nullable = false)
