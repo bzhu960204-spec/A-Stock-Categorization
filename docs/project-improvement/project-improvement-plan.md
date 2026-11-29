@@ -976,3 +976,7 @@ PDFBox 3.0.5、POI 5.4.1 为自管版本，未动。前端无改动。
 2. F7 迁移 Idea / 交易时：两个模块的响应模型是 `IdeaDto` / `TradeDto`（record）与实体 `IdeaCategory` / `TradeCategory`，请求体是三个 `Doc*Payload`；若届时改用 Bean Validation，400 会带上 JSON 消息（行为变化，需记录）。
 
 **B3 完成。下一步**：F7——Idea 与交易一起改用生成类型（⚠ 改 `api.ts`，按 1.1 节验收）。
+
+### 2026-11-29 · 合并 B3 到 main
+
+合并前运行 `backup-db.cmd`（dev 后端在线备份 `stockdb-20261129-143445.zip`，17.5 MB）。`refactor/b3-idea-trade-common` 以快进方式合并到 main（`1ba0198`），无新增依赖。合并后 IDE 重新编译、dev 后端热重启一次，Idea / 交易 / 宏观 / 股票接口正常。main 未推送。下一步：F7——Idea 与交易一起改用生成类型。
