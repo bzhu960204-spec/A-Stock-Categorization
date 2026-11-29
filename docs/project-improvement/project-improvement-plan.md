@@ -1137,3 +1137,7 @@ PDFBox 3.0.5、POI 5.4.1 为自管版本，未动。前端无改动。
 3. 停止 dev 后端时，请在其控制台窗口按 Ctrl+C，不要用 `stop-dev.ps1`（见 D2c）。
 
 **D2b 完成。下一步（建议）**：D2c——正常关闭应用（改动小，与数据安全直接相关）；然后做第 8 节。
+
+### 2026-11-29 · 合并 D2b 到 main
+
+合并前运行 `backup-db.cmd`（dev 在线备份，此时仍是旧的 `BACKUP TO` 方式，`stockdb-20261129-171945.zip`）。D2b 没有迁移、不改数据，不需要离线备份作为回滚基准。`fix/d2b-consistent-online-backup` 以快进方式合并到 main（`44ecb12`），无新增依赖；dev 后端热重启后，再次运行 `backup-db.cmd`，生成新格式的 `stockdb-20261129-172048.zip`（10.6 MB），内含 `stockdb.sql`、`backup-info.properties`（`schemaVersion=11`、`h2Version=2.5.252`）与 `files/`（1 个附件）。用 `restore-db` 把它恢复到临时目录：库结构版本、未归档 Idea（79 条，最大 id 579）、股票 118 只、流动性 / 估值的观测值（88,211 / 124,636 行）与最近的同步记录，都与在线状态一致。合并前那份旧格式备份这次同样完整：dev 在 D3 合并时重启过，此后没有新的写入。临时目录已删除。main 未推送。下一步：D2c。
