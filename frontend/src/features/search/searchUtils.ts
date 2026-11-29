@@ -74,13 +74,16 @@ export function isSearchShortcut(e: Pick<KeyboardEvent, 'key' | 'ctrlKey' | 'met
 
 /**
  * The palette navigates away, so it stays closed while something may hold unsaved input: focus in the editor or a
- * textarea, or any open dialog / drawer.
+ * textarea, or any open dialog / drawer. Dialogs use the global `modal-overlay` class or a CSS-module class named
+ * `…Overlay` / `overlay` (the local name survives in the generated class name, e.g. `_formOverlay_13tcj_589`).
  */
+const OPEN_DIALOG = '.modal-overlay, [aria-modal="true"], [class*="verlay"]';
+
 export function searchBlocked(target: EventTarget | null, doc: Document = document): boolean {
   if (
     target instanceof HTMLElement &&
     (target.isContentEditable || target.closest('textarea, [contenteditable]:not([contenteditable="false"])'))
   )
     return true;
-  return doc.querySelector('.modal-overlay, [aria-modal="true"]') !== null;
+  return doc.querySelector(OPEN_DIALOG) !== null;
 }

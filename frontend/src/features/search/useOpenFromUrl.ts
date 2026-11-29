@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useRef } from 'react';
 import { useSearchParams } from 'react-router';
-import type { QueryClient, QueryKey } from '@tanstack/react-query';
+import { isCancelledError, type QueryClient, type QueryKey } from '@tanstack/react-query';
 import { patchParams } from '../../shared/hooks/useQueryParams';
 import { useToast } from '../../shared/ui/feedback/useFeedback';
 
@@ -79,13 +79,23 @@ export function useOpenFromUrl<T>(
   useConsumeParam(OPEN_PARAM, handle, OPEN_CLEARS);
 }
 
-/** Finds an item in a cached list query (fetching the list when it isn't cached yet). */
+/**
+ * Finds an item in a cached list query (fetching the list when it isn't cached yet). The fetch may be shared with the
+ * module's own query and get cancelled when that query's observer unmounts (React StrictMode does this on mount); the
+ * observer refetches right away, so a cancelled attempt is simply retried.
+ */
 export async function findInList<T extends { id: number }>(
   queryClient: QueryClient,
   queryKey: QueryKey,
   queryFn: (signal?: AbortSignal) => Promise<T[]>,
   id: number,
 ): Promise<T | undefined> {
-  const list = await queryClient.ensureQueryData({ queryKey, queryFn: ({ signal }) => queryFn(signal) });
-  return list.find(item => item.id === id);
+  for (let attempt = 1; ; attempt++) {
+    try {
+      const list = await queryClient.ensureQueryData({ queryKey, queryFn: ({ signal }) => queryFn(signal) });
+      return list.find(item => item.id === id);
+    } catch (e) {
+      if (!isCancelledError(e) || attempt >= 3) throw e;
+    }
+  }
 }

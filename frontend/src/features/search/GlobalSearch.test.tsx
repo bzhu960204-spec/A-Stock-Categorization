@@ -1,12 +1,12 @@
 // @vitest-environment jsdom
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { useEffect, type ReactNode } from 'react';
-import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
+import { StrictMode, useEffect, type ReactNode } from 'react';
+import { QueryClient, QueryClientProvider, useQuery, useQueryClient } from '@tanstack/react-query';
 import { MemoryRouter, useLocation } from 'react-router';
 import { act, cleanup, fireEvent, render, renderHook, screen, waitFor } from '@testing-library/react';
 import type { GlobalSearchResponse } from '../../api';
 import { GlobalSearch } from './GlobalSearch';
-import { useOpenFromUrl } from './useOpenFromUrl';
+import { findInList, useOpenFromUrl } from './useOpenFromUrl';
 
 const RESPONSE: GlobalSearchResponse = {
   query: 'hbm',
@@ -148,6 +148,15 @@ describe('GlobalSearch', () => {
     expect(screen.queryByRole('dialog')).toBeNull();
 
     overlay.remove();
+    // CSS-module dialogs, e.g. the Idea / trade editor.
+    const moduleOverlay = document.createElement('div');
+    moduleOverlay.className = '_modalOverlay_1iqss_901';
+    document.body.appendChild(moduleOverlay);
+    ctrlK();
+    await act(() => new Promise(r => setTimeout(r, 50)));
+    expect(screen.queryByRole('dialog')).toBeNull();
+
+    moduleOverlay.remove();
     ctrlK();
     await screen.findByRole('dialog');
   });
@@ -176,5 +185,33 @@ describe('useOpenFromUrl', () => {
     await waitFor(() => expect(toast.error).toHaveBeenCalledWith('条目不存在或已删除'));
     expect(open).not.toHaveBeenCalled();
     expect(location).toBe('/ideas');
+  });
+
+  it('finds the item in a list the module is loading itself, also under StrictMode', async () => {
+    // The list request honours its abort signal, so StrictMode's unmount cancels the shared fetch once.
+    const list = (signal?: AbortSignal) =>
+      new Promise<{ id: number }[]>((resolve, reject) => {
+        const timer = setTimeout(() => resolve([{ id: 5 }]), 20);
+        signal?.addEventListener('abort', () => {
+          clearTimeout(timer);
+          reject(new DOMException('aborted', 'AbortError'));
+        });
+      });
+    const open = vi.fn();
+    function Module() {
+      const client = useQueryClient();
+      useQuery({ queryKey: ['docs', 'list'], queryFn: ({ signal }) => list(signal) });
+      useOpenFromUrl(id => findInList(client, ['docs', 'list'], list, id), open);
+      return null;
+    }
+    render(
+      <StrictMode>
+        <Providers url="/ideas?open=5">
+          <Module />
+        </Providers>
+      </StrictMode>,
+    );
+    await waitFor(() => expect(open).toHaveBeenCalledWith({ id: 5 }, expect.any(URLSearchParams)));
+    expect(toast.error).not.toHaveBeenCalled();
   });
 });

@@ -359,12 +359,15 @@ public class GlobalSearchService {
     private static final Pattern TAG = Pattern.compile("</?[a-zA-Z][^>]*>");
     private static final Pattern MD_IMAGE = Pattern.compile("!\\[([^\\]]*)\\]\\([^)]*\\)");
     private static final Pattern MD_LINK_TARGET = Pattern.compile("\\]\\([^)]*\\)");
+    // Emphasis / code markers and heading hashes: noise in a one-line snippet.
+    private static final Pattern MD_MARKERS = Pattern.compile("\\*\\*|__|~~|`+|(?m)^\\s{0,3}#{1,6}\\s+");
     private static final Pattern ENTITY = Pattern.compile("&(#\\d{1,7}|#[xX][0-9a-fA-F]{1,6}|[a-zA-Z]+);");
     private static final Pattern SPACE = Pattern.compile("\\s+");
     private static final Map<String, String> NAMED_ENTITIES =
             Map.of("nbsp", " ", "lt", "<", "gt", ">", "amp", "&", "quot", "\"", "apos", "'");
 
-    /** Visible text of rich-text HTML or Markdown: tags, image / link targets and entities removed, whitespace collapsed. */
+    /** Visible text of rich-text HTML or Markdown: tags, image / link targets, emphasis markers and entities removed,
+     * whitespace collapsed. */
     static String plainText(@Nullable String content) {
         if (content == null || content.isEmpty()) return "";
         String s = SCRIPT_OR_STYLE.matcher(content).replaceAll(" ");
@@ -372,6 +375,7 @@ public class GlobalSearchService {
         s = TAG.matcher(s).replaceAll(" ");
         s = MD_IMAGE.matcher(s).replaceAll("$1");
         s = MD_LINK_TARGET.matcher(s).replaceAll("]");
+        s = MD_MARKERS.matcher(s).replaceAll("");
         s = ENTITY.matcher(s)
                 .replaceAll(m -> java.util.regex.Matcher.quoteReplacement(decodeEntity(m.group(1), m.group())));
         return SPACE.matcher(s).replaceAll(" ").trim();

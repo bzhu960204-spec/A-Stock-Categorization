@@ -182,6 +182,8 @@ class GlobalSearchServiceTest {
                 .isEqualTo("A&B <tag> 中文");
         assertThat(GlobalSearchService.plainText("PE < 20 且 a<b ![图](/api/images/3) [链接](https://x.y)"))
                 .isEqualTo("PE < 20 且 a<b 图 [链接]");
+        assertThat(GlobalSearchService.plainText("## 要点\n1. **上游芯片**依赖 `MCU`，~~旧~~ a*b"))
+                .isEqualTo("要点 1. 上游芯片依赖 MCU，旧 a*b");
     }
 
     @Test
