@@ -5,11 +5,11 @@ import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.Test;
 import org.springframework.boot.autoconfigure.AutoConfigurations;
 import org.springframework.boot.http.client.autoconfigure.HttpClientAutoConfiguration;
-import org.springframework.boot.restclient.autoconfigure.RestTemplateAutoConfiguration;
+import org.springframework.boot.restclient.autoconfigure.RestClientAutoConfiguration;
 import org.springframework.boot.convert.ApplicationConversionService;
 import org.springframework.boot.test.context.runner.ApplicationContextRunner;
 import org.springframework.web.client.ResourceAccessException;
-import org.springframework.web.client.RestTemplate;
+import org.springframework.web.client.RestClient;
 
 import java.io.BufferedReader;
 import java.io.IOException;
@@ -40,7 +40,7 @@ import static org.mockito.Mockito.when;
  */
 class HttpClientConfigTest {
 
-    private static final String[] BEANS = {"externalRestTemplate", "liquidityRestTemplate", "marketValuationRestTemplate"};
+    private static final String[] BEANS = {"externalRestClient", "liquidityRestClient", "marketValuationRestClient"};
 
     private final ProxySettingsService proxies = mock(ProxySettingsService.class);
     private final List<ServerSocket> sockets = new ArrayList<>();
@@ -48,7 +48,7 @@ class HttpClientConfigTest {
     private final ApplicationContextRunner runner = new ApplicationContextRunner()
             // SpringApplication registers this in the real app; needed to bind "300ms" to the Duration parameters.
             .withInitializer(ctx -> ctx.getBeanFactory().setConversionService(ApplicationConversionService.getSharedInstance()))
-            .withConfiguration(AutoConfigurations.of(HttpClientAutoConfiguration.class, RestTemplateAutoConfiguration.class))
+            .withConfiguration(AutoConfigurations.of(HttpClientAutoConfiguration.class, RestClientAutoConfiguration.class))
             .withUserConfiguration(HttpClientConfig.class)
             .withBean(ProxySettingsService.class, () -> proxies)
             .withPropertyValues(
@@ -75,10 +75,10 @@ class HttpClientConfigTest {
 
         runner.run(ctx -> {
             for (String bean : BEANS) {
-                RestTemplate rest = ctx.getBean(bean, RestTemplate.class);
+                RestClient rest = ctx.getBean(bean, RestClient.class);
                 assertTimeoutPreemptively(Duration.ofSeconds(10), () -> {
                     long start = System.nanoTime();
-                    assertThatThrownBy(() -> rest.getForObject(url, String.class))
+                    assertThatThrownBy(() -> rest.get().uri(url).retrieve().body(String.class))
                             .as(bean)
                             .isInstanceOf(ResourceAccessException.class)
                             .hasRootCauseInstanceOf(SocketTimeoutException.class);
@@ -111,7 +111,7 @@ class HttpClientConfigTest {
 
         runner.run(ctx -> {
             for (String bean : BEANS) {
-                assertThat(ctx.getBean(bean, RestTemplate.class).getForObject("http://upstream.invalid/data?x=1", String.class))
+                assertThat(ctx.getBean(bean, RestClient.class).get().uri("http://upstream.invalid/data?x=1").retrieve().body(String.class))
                         .as(bean).isEqualTo("ok");
             }
         });

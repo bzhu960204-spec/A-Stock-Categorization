@@ -5,7 +5,7 @@ import com.stockcard.service.common.SeriesPoint;
 import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
 import org.springframework.http.client.SimpleClientHttpRequestFactory;
-import org.springframework.web.client.RestTemplate;
+import org.springframework.web.client.RestClient;
 
 import java.time.LocalDate;
 import java.util.List;
@@ -24,7 +24,7 @@ class LiquidityLiveCanaryTest {
         SimpleClientHttpRequestFactory factory = new SimpleClientHttpRequestFactory();
         factory.setConnectTimeout(15_000);
         factory.setReadTimeout(60_000);
-        return new LiquidityHttp(new RestTemplate(factory), new ObjectMapper(), 1, 2000);
+        return new LiquidityHttp(RestClient.builder().requestFactory(factory).build(), new ObjectMapper(), 1, 2000);
     }
 
     private static final LocalDate TO = LocalDate.now();

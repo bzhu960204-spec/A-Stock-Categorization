@@ -37,7 +37,7 @@
             <groupId>org.springframework.boot</groupId>
             <artifactId>spring-boot-starter-flyway</artifactId>
         </dependency>
-        <!-- RestTemplateBuilder for the external HTTP clients (HttpClientConfig) -->
+        <!-- Auto-configured RestClient.Builder for the external HTTP clients (HttpClientConfig) -->
         <dependency>
             <groupId>org.springframework.boot</groupId>
             <artifactId>spring-boot-starter-restclient</artifactId>

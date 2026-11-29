@@ -2,13 +2,12 @@ package com.stockcard.service;
 
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
+import org.springframework.beans.factory.annotation.Qualifier;
 import org.springframework.beans.factory.annotation.Value;
-import org.springframework.http.HttpEntity;
 import org.springframework.http.HttpHeaders;
-import org.springframework.http.HttpMethod;
-import org.springframework.http.ResponseEntity;
+import org.springframework.http.MediaType;
 import org.springframework.stereotype.Service;
-import org.springframework.web.client.RestTemplate;
+import org.springframework.web.client.RestClient;
 
 import java.net.URI;
 import java.net.URLEncoder;
@@ -26,7 +25,9 @@ public class StockLookupService {
 
     private static final Logger logger = LoggerFactory.getLogger(StockLookupService.class);
     private static final Map<String, String> LOOKUP_FAILED = Map.of("code", "", "name", "", "error", "查询失败，请稍后重试");
-    private final RestTemplate restTemplate;
+    /** What RestTemplate sent for a {@code Map} response; RestClient sends no Accept of its own. */
+    private static final MediaType[] ACCEPT_JSON = {MediaType.APPLICATION_JSON, new MediaType("application", "*+json")};
+    private final RestClient restClient;
 
     @Value("${app.eastmoney.token:}")
     private String eastMoneyToken;
@@ -44,19 +45,19 @@ public class StockLookupService {
 
     private final AppConfigService appConfigService;
 
-    public StockLookupService(AppConfigService appConfigService, RestTemplate externalRestTemplate) {
+    public StockLookupService(AppConfigService appConfigService, @Qualifier("externalRestClient") RestClient restClient) {
         this.appConfigService = appConfigService;
-        this.restTemplate = externalRestTemplate;
+        this.restClient = restClient;
     }
 
     // ─────────────── A股 (EastMoney) ───────────────
 
-    /** URI (not String) so RestTemplate doesn't treat it as a template and re-encode the already-encoded query. */
+    /** URI (not String) so RestClient doesn't treat it as a template and re-encode the already-encoded query. */
     private Map<?, ?> fetchEastMoney(String keyword, int count) {
         String encodedKeyword = URLEncoder.encode(keyword, StandardCharsets.UTF_8);
         String url = "https://searchapi.eastmoney.com/api/suggest/get?input=" + encodedKeyword
                 + "&type=14&token=" + URLEncoder.encode(eastMoneyToken, StandardCharsets.UTF_8) + "&count=" + count;
-        return restTemplate.getForObject(URI.create(url), Map.class);
+        return restClient.get().uri(URI.create(url)).accept(ACCEPT_JSON).retrieve().body(Map.class);
     }
 
     public Map<String, String> lookup(String keyword) {
@@ -189,14 +190,10 @@ public class StockLookupService {
             }
 
             try {
-                ResponseEntity<Map> response = restTemplate.exchange(
-                        SEC_TICKERS_URL,
-                        HttpMethod.GET,
-                        new HttpEntity<>(buildSecHeaders()),
-                        Map.class
-                );
-
-                Map<?, ?> body = response.getBody();
+                Map<?, ?> body = restClient.get().uri(SEC_TICKERS_URL)
+                        .headers(h -> h.addAll(buildSecHeaders()))
+                        .retrieve()
+                        .body(Map.class);
                 if (body == null || body.isEmpty()) {
                     logger.warn("SEC tickers response is empty");
                     return secTickerCache;
@@ -294,11 +291,12 @@ public class StockLookupService {
                                 + "&exchange=" + exchange
                                 + "&outputsize=" + safeLimit;
                         // Key goes in a header (not the URL) so it can never show up in exception messages / logs.
-                        HttpHeaders headers = new HttpHeaders();
-                        headers.set(HttpHeaders.AUTHORIZATION, "apikey " + twelveDataApiKey);
-                        // URI (not String) so RestTemplate doesn't re-encode the already-encoded query.
-                        Map<?, ?> response = restTemplate.exchange(
-                                URI.create(url), HttpMethod.GET, new HttpEntity<>(headers), Map.class).getBody();
+                        // URI (not String) so RestClient doesn't re-encode the already-encoded query.
+                        Map<?, ?> response = restClient.get().uri(URI.create(url))
+                                .accept(ACCEPT_JSON)
+                                .header(HttpHeaders.AUTHORIZATION, "apikey " + twelveDataApiKey)
+                                .retrieve()
+                                .body(Map.class);
                         List<Map<String, String>> tdResults = parseTwelveDataResult(response, safeLimit);
                         if (!tdResults.isEmpty()) {
                             return tdResults;

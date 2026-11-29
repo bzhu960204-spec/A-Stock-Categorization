@@ -50,7 +50,7 @@
 | `api.ts` | Liquidity / Mv 的全部类型与请求函数 |
 | `shared/ui/feedback`、`shared/hooks/useQueryParams`、`useSyncWatcher`、`shared/utils/*` | 直接调用 |
 | `shared/ui/macro/`、`shared/charts/` | 仅这两个模块使用，视为模块自身代码，由宏观优化计划负责 |
-| 后端 `HttpClientConfig`（`liquidityRestTemplate`、`marketValuationRestTemplate`，含代理设置）、`AppConfigService`（FRED Key）、`GlobalExceptionHandler`、Flyway | 直接依赖 |
+| 后端 `HttpClientConfig`（`liquidityRestClient`、`marketValuationRestClient`，含代理设置；B11 前为 `*RestTemplate`）、`AppConfigService`（FRED Key）、`GlobalExceptionHandler`、Flyway | 直接依赖 |
 
 **逐项风险判断**：
 
@@ -59,7 +59,7 @@
 | F4 / F2 其他模块收尾、B2 收尾、B3、B10、D3、F10、E1、E7 | 无影响 | — |
 | F2 拆分 `App.css` | ⚠ 可能改坏界面（测试发现不了） | 上述全局类与主题变量视为公共 API，保留原名或两边同步迁移；拆分前后对两个模块各 Tab 截图对比（2026-11-29：✅ 已完成，公共类原名保留在 `styles/shared.css`，两个模块各 Tab 与设置面板截图逐像素一致） |
 | 修改全局 `queryClient` 默认值 | ⚠ 行为变化（如切回窗口即重拉大量数据） | 不改全局默认值，差异化需求在单个 query 上设置 |
-| B9 升级 Spring Boot / Flyway | ⚠ 影响最大：HTTP 客户端默认实现、超时 API、代理、Flyway V4–V9 | 独立分支；全量 `mvn test` + `LiquidityLiveCanaryTest`；在数据库副本上两个模块各跑一次同步；手动打开两个页面检查（2026-11-29：✅ 已升到 3.5.16，再升到 4.2.0，两次均按此验收；新增 `HttpClientConfigTest` 用真实 socket 守住三个 `RestTemplate` 的超时与按主机走代理） |
+| B9 升级 Spring Boot / Flyway | ⚠ 影响最大：HTTP 客户端默认实现、超时 API、代理、Flyway V4–V9 | 独立分支；全量 `mvn test` + `LiquidityLiveCanaryTest`；在数据库副本上两个模块各跑一次同步；手动打开两个页面检查（2026-11-29：✅ 已升到 3.5.16，再升到 4.2.0，两次均按此验收；新增 `HttpClientConfigTest` 用真实 socket 守住三个 `RestTemplate` 的超时与按主机走代理；B11 迁移到 `RestClient` 后同样按此验收） |
 | F7 / E4 OpenAPI | ⚠ 生成类型与手写类型在可空 / 枚举 / Map 上可能不一致，修编译错误时可能改到逻辑 | 先只引入 Swagger 文档；类型生成先在其他模块试点，不替换 Liquidity / Mv 类型 |
 | E5 Prettier / Spotless | 不改变逻辑，但全量格式化会与进行中的宏观开发冲突、破坏 `git blame` | 宏观模块无进行中改动时单独一次提交，并加入 `.git-blame-ignore-revs` |
 | 新增 Flyway 迁移（D4 等） | ⚠ 与宏观计划**版本号冲突会导致应用无法启动** | 新增前查看当前最大版本号（目前 V9） |
@@ -162,6 +162,7 @@
 - 涉及：`HttpClientConfig`、`ThrottledHttp`、`LiquidityHttp`、`MvHttp`、`FredApi`、`StockLookupService` 及 `ThrottledHttpTest` / `MvHttpTest` / `HttpClientConfigTest` / `LiquidityLiveCanaryTest`。`RoutingRequestFactory`（按主机走代理）可直接作为 `RestClient.Builder.requestFactory(...)` 复用。
 - ⚠ 宏观模块防护：与 B9 相同——全量 `mvn test` + `LiquidityLiveCanaryTest` + `HttpClientConfigTest`，在数据库副本上两个模块各同步一次。
 - ⚠ 宏观模块防护：影响面最大（HTTP 客户端 / 代理 / 超时、Flyway V4–V9），按 [1.1 节](#11-对宏观监测模块的影响与防护) 的 B9 要求验收。
+- 2026-11-29：✅ 已完成（分支 `refactor/b11-restclient`，见第 11 节「阶段 4-7a」）。唯一的实际差异是 `RestClient` 不再按响应类型自动加 `Accept` 请求头，已在调用处显式保留原值。
 
 ### B10 ⚪ 列表接口返回完整大字段
 - `GET /api/stocks` 返回每只股票的全部 CLOB（业务、客户、竞争对手……），而列表页只用到少数字段。
@@ -342,7 +343,7 @@
 | 5 | B10 | 股票列表摘要 DTO（2026-11-29：✅ 完成） | 无影响 |
 | 6 | F2 | `App.css` 拆分为 CSS Modules（2026-11-29：✅ 完成，`App.css` 已删除） | ⚠ |
 | 7 | B9 | 升级 Spring Boot（2026-11-29：✅ 3.2.5 → 3.5.16 → 4.2.0） | ⚠ |
-| 7a | B11 | `RestTemplate` → `RestClient`（4.2 中已标记待删除，目前只有编译警告） | ⚠ |
+| 7a | B11 | `RestTemplate` → `RestClient`（2026-11-29：✅ 完成，编译不再有 removal 警告） | ⚠ |
 | 8 | E5 | 代码风格工具 | ⚠ |
 | 9 | F7 / E4 | OpenAPI 文档与类型生成 | ⚠ |
 | 按需 | B3 / D3 / 第 8 节 | 重复模块抽象、附件落盘、产品功能 | 无影响（导入导出需包含宏观数据） |
@@ -370,7 +371,7 @@
 | B7 | 搜索修正 | 🟡 | 2 | ✅（全文索引留待数据量增大时） |
 | B9 | 升级 Spring Boot | 🟡 | 4 | ✅ 4.2.0（Framework 7.1 / Hibernate 7.4 / Flyway 12.11 / H2 2.5.252 / Jackson 3.1）；经 3.5.16 两步升级 |
 | B10 | 列表摘要 DTO | ⚪ | 4 | ✅ 列表 / 筛选 / 搜索 / 归档返回 `StockSummary`（投影查询，不读 CLOB）；`GET /api/stocks/{id}` 取全量；`/valuations/companies` 为数据库去重（阶段 2 已完成） |
-| B11 | `RestTemplate` → `RestClient` | ⚪ | 4 | ⬜ |
+| B11 | `RestTemplate` → `RestClient` | ⚪ | 4 | ✅ 三个外部客户端改为 `RestClient` Bean（实现 / 超时 / 按主机走代理 / UA 不变，显式保留原 `Accept`）；测试改绑 `RestClient.Builder` |
 | F1 | 修复 ESLint | 🟠 | 1 | ✅ 0 问题，未使用 eslint-disable |
 | F2 | 拆分大组件 / 样式模块化 | 🟠 | 3 | ✅ 组件拆分完成（全部业务模块 + `DocEditor`）；`App.css`（7597 行）拆为 15 个新的 CSS Modules（约 6230 行，其中 `Earnings.module.css` 来自财报日历原有的全局样式表）+ 3 个全局文件（`styles/theme.css` / `base.css` / `shared.css`，共约 670 行） |
 | F3 | 路由 + 懒加载 + 分包 | 🟠 | 3 | ✅ 首屏 JS gzip 400KB → 约 93KB |
@@ -380,7 +381,7 @@
 | F7 | OpenAPI 类型生成 | 🟡 | 4 | ⬜ |
 | F8 | 图片统一上传 + 收紧请求体上限 | 🟡 | 3 | ✅ 含存量迁移 V3；JSON 10MB / 上传 20MB |
 | F10 | 编辑器升级（计划外） | 🟡 | 3 | ✅ 表格 / 公式 / 可调图片 / 粘贴模式与修复菜单 |
-| T1 | 后端测试 | 🔴 | 1 | ✅ 452 个测试（含宏观模块；持续补充。2026-11-29 核对：B9 前 main 实为 444 个，B9 两步共新增 8 个） |
+| T1 | 后端测试 | 🔴 | 1 | ✅ 456 个测试（含宏观模块；持续补充。2026-11-29 核对：B9 前 main 实为 444 个，B9 两步共新增 8 个，B11 新增 4 个） |
 | T2 | 前端测试 | 🟠 | 1 | ✅ 253 个测试（含 hook / 组件测试，jsdom） |
 | T3 | CI | 🟠 | 1 | ✅ GitHub Actions + Dependabot |
 | E1 | README 重写 | 🟡 | 4 | ✅ 简介 + 模块总览 + 快速开始；长篇说明迁到 `docs/`（428 → 约 140 行） |
@@ -810,3 +811,51 @@ PDFBox 3.0.5、POI 5.4.1 为自管版本，未动。前端无改动。
 4. `LegacySnakeCaseNamingStrategy` 今后要一直保留（除非做一次全库改列名的迁移）；新增实体字段时，列名按旧规则生成（如 `fooQ2` → `fooq2`），写迁移脚本时注意。
 
 **阶段 4 第 7 项（B9）完成。下一步**：第 7a 项——B11：`RestTemplate` 迁移到 `RestClient`（⚠ 影响宏观模块 HTTP 层，按 B9 同样的防护验收）；或先做第 8 项——E5：代码风格工具（⚠ 宏观模块无进行中改动时单独一次提交）。
+
+### 2026-11-29 · 阶段 4-7a：`RestTemplate` 迁移到 `RestClient`（B11）
+
+分支 `refactor/b11-restclient`，基于 main（`81e6512`，B9 已合并）。不推送。
+
+**动手前的实测对比**：在临时目录里用 Boot 4.2 自动配置出的 `RestTemplateBuilder` 与 `RestClient.Builder`，接同一个 `SimpleClientHttpRequestFactory`，对着一个记录原始请求的 socket 服务端逐项比较（未改仓库）：
+
+| 方面 | 结果 |
+|------|------|
+| `Accept` 请求头 | ⚠ **唯一的差异**：`RestTemplate` 按响应类型自动加（`byte[]` → `application/octet-stream, application/json, application/*+json, */*`；`Map` → `application/json, application/*+json`），`RestClient` 不加，会退回 HttpURLConnection 的默认值 `text/html, image/gif, image/jpeg, */*; q=0.2` |
+| 4xx / 5xx | 异常类型相同（`HttpClientErrorException` / `HttpServerErrorException` 及 404、429、503 子类）；`getResponseHeaders()`（Retry-After）、`getResponseBodyAsString()`（含 UTF-8 中文）相同。只有异常自身的 `getMessage()` 少了 “on GET request for URL”——`ThrottledHttp` 不用它（自己拼 `HTTP 4xx from host/path`），`StockLookupService` 只写 WARN 日志 |
+| I/O 错误 | 均为 `ResourceAccessException`，读超时 / 连接拒绝 / 未知主机三种消息逐字相同（同步记录里的错误文本不变） |
+| 响应体 | `byte[]` 原样返回（BOM 保留，由 `ThrottledHttp` 去除）；空 body、204 都返回 `null`；`Map` 解析、缺 Content-Type 时的 `UnknownContentTypeException` 相同；未知状态码（600）、302 跟随相同 |
+| URI | 已编码的 `URI`（`%E8…`、`%20`）不会二次编码；自定义请求头（SEC 的 UA / Accept、Twelve Data 的 Authorization）原样发送 |
+
+| 编号 | 改动 | 涉及文件 |
+|------|------|----------|
+| B11 | 三个 Bean 改为 `RestClient`，并改名为 `externalRestClient` / `liquidityRestClient` / `marketValuationRestClient`；用 Boot 自动配置的 `RestClient.Builder`（原型作用域，每个 Bean 一个实例，同样带 Boot 的消息转换器），仍显式 `.requestFactory(new RoutingRequestFactory(...))`——实现（HttpURLConnection）、连接 / 读超时、按主机走代理不变，`spring.http.client.*` 不生效；两个宏观 Bean 的 `User-Agent` 原值保留 | `config/HttpClientConfig.java` |
+| B11 | `ThrottledHttp` 改用 `restClient.get().uri(uri).accept(...).retrieve().body(byte[].class)`，**显式发送原来的 `Accept`**；`catch` 结构未动（429 重试 + Retry-After、5xx / I/O 重试、其他 4xx 立即失败、404 → `null`、api_key 脱敏、按主机限速均不变） | `service/common/ThrottledHttp.java` |
+| B11 | `LiquidityHttp` / `MvHttp` / `FredApi` 改注入对应的 `RestClient`（`@Qualifier` 改名） | 3 个文件 |
+| B11 | `StockLookupService`：显式 `@Qualifier("externalRestClient")`（原来靠参数名匹配）；东方财富、Twelve Data 显式发送原来的 `Accept: application/json, application/*+json`；SEC 请求本来就自带 `Accept` / `User-Agent`，不变 | `service/StockLookupService.java` |
+| B11（测试） | `ThrottledHttpTest` / `MvHttpTest`：`MockRestServiceServer.bindTo(RestClient.Builder)`，需要重新绑定的用例各自新建 builder 与客户端；`ThrottledHttpTest` 新增 `Accept` 断言；`HttpClientConfigTest` 改用 `RestClientAutoConfiguration` 与 `RestClient` Bean（三项保证不变）；`LiquidityLiveCanaryTest` 改用 `RestClient.builder().requestFactory(...)` | 4 个测试文件 |
+| B11（测试） | 新增 `StockLookupServiceTest`（3 个用例）：东方财富的 `Accept` 与已编码关键词、SEC 的请求头、Twelve Data 的 `Authorization` 头 | `service/StockLookupServiceTest.java`（新） |
+| B11（配置） | 仅更新注释：`spring-boot-starter-restclient` 同时提供 `RestClient.Builder` 的自动配置，依赖不变 | `backend/pom.xml` |
+
+**行为变化**：无。对外请求的方法、URL、`User-Agent`、`Accept`、代理路由、超时与迁移前相同；错误处理与同步记录中的错误文本相同。只有 `StockLookupService` WARN 日志里的异常消息少了请求 URL。
+
+**验证**：
+- 为避免 dev 后端（DevTools 直接运行 `backend/target/classes`）被热重启，所有 Maven 构建 / 测试 / `spring-boot:run` 都在 `backend` 的临时副本中进行（不含 `target`、`data`）。
+- `mvn test` **456/456**（452 + `ThrottledHttpTest` 1 + `StockLookupServiceTest` 3）。用 `-Xlint:deprecation,removal` 编译：本分支 **0 个警告**；同样参数编译 main 为 97 个 removal 警告（集中在上述 10 个文件）。`LiquidityLiveCanaryTest` 2/2。
+- **反向验证**（只改临时副本，每次改一处，跑完即还原）：①去掉 `liquidityRestClient` 的 `.requestFactory(...)`（交给 Boot 默认实现）→ `HttpClientConfigTest` 两个用例都失败；②去掉 `RoutingRequestFactory` 的读超时 → 超时用例失败（10 秒仍未返回）；③忽略按主机选择的代理 → 代理用例失败；④去掉美股估值 Bean 的 `User-Agent` → 代理用例的 UA 断言失败；⑤去掉 `ThrottledHttp` 的 `.accept(...)` → 新增的 `Accept` 用例失败；⑥去掉东方财富请求的 `.accept(...)` → `StockLookupServiceTest` 失败。
+- 前端（无改动）：`npm run lint` 0 问题、`npx tsc -b`、`npm test` 253/253、`npm run build` 通过。
+- **隔离环境冒烟**（后端 `mvn spring-boot:run` 于 18085，关闭定时同步与自动备份；Vite 于 15173，`BACKEND_PORT=18085`；未触碰 dev 进程 8085 / 5173、`backend/data` 与 `target/` 下的 jar）：
+  - 数据库：`backend/data/backups/` 中出现了新的完整备份 `stockdb-20261129-112909.zip`（解压后 43 MB），主要冒烟用它；另用 B9 用过的 `stockdb-20261128-055146.zip` 再跑一遍两个同步，以便与 B9 逐项对比。
+  - 代理：应用自身的「网络代理 → 测试」结果与 B9 相同（Yahoo 直连 403、经代理 200；multpl 直连与代理均不可达）。两个副本上都启用 `127.0.0.1:7890` 并让 YAHOO、NYFED 走代理（11-29 副本中原本已启用、仅 YAHOO 走代理；11-28 副本中原本未启用）。
+  - **11-28 副本（与 B9 对比）**：流动性 4/4 成功，**216 / 12 / 68 / 1** 行，与 B9 相同；美股估值 **YAHOO 69,617**（经代理）、SHILLER 7,358、FRED 35,581、FactSet 528 行（**60 周：解析 52 / 未找到 8 / 失败 0**）、WPR 部分成功 63 行（缺 4 个工作日，该站只提供当日值）、multpl 失败——共写入 113,147 行，与 B9 逐项相同。multpl 的 32 次尝试均以 `Connection refused`（26）/ `Connect timed out`（6）结束，按重试策略（含同步器的一次 30 秒重试）放弃后继续下一个源，没有挂住同步线程。同步期间 Java 进程有到 `127.0.0.1:7890` 的连接。
+  - **11-29 副本**：流动性 4/4 成功（140 / 8 / 48 / 0，副本更新所以增量更少）；美股估值成功 4 · 部分成功 1 · 失败 1（YAHOO 73、SHILLER 7,358、FRED 2,472、FactSet 1 周未找到、WPR 63、multpl 同上）。
+  - 浏览器（11-29 副本）：`/liquidity` 4 个 Tab（趋势图 10 张图逐个滚入视口全部渲染、放水雷达、周报）与设置面板（本轮成功 4 · 写入 196 行；41 条序列正常 38、滞后 0）；`/market-valuation` 4 个 Tab（估值趋势 8 张、多市场 2 张、盈利能力 7 张）与设置面板（成功 4 · 部分成功 1 · 失败 1 · 写入 9,966 行；108 条序列全部正常）；其余 11 个页面 `/`、`/stocks`、`/research`、`/calendar`、`/earnings-calendar`、`/techcycle`、`/ideas`、`/trades`、`/valuation`、`/archive`、`/archive/stocks` 逐一加载。全程无控制台错误、无失败的 API 请求、无错误边界。
+  - **个股搜索**：经 Vite 代理调用 6 个查询接口——东方财富（宁德时代 → 300750、茅台 → 600519）、SEC（NVDA；apple 前缀建议，SEC 代码表缓存 10,400 条）、Twelve Data（日股 / 韩股，Key 走 `Authorization`）均正常；并在「添加股票」弹窗里输入「比亚迪」，下拉建议正常（002594 等）。
+  - 结束后已停止 18085 / 15173，删除临时库、日志与构建副本。
+- 未改全局 `queryClient`，未改 `docs/macro-optimization/*` 与 `frontend/src/shared/ui/macro/*`，前端代码无改动。
+
+**注意**：
+1. VS Code 的 Java 扩展会在保存时把源码自动编译进 `backend/target/classes`，正在运行的 dev 后端（DevTools）因此会热加载当前分支的代码（本次 11:38 发生过，之后 dev 后端健康检查正常）。切回 main 时同样会自动重新编译。
+2. `docs/liquidity-monitor/design.md`、`docs/market-valuation/design.md` 中的 `liquidityRestTemplate` / `marketValuationRestTemplate` 是当时的设计记录，未改。
+3. 今后新增外部请求时：`RestClient` 不会自动加 `Accept`，对内容协商敏感的站点请显式 `.accept(...)`；按主机走代理的前提是使用这三个 Bean（或 `RoutingRequestFactory`）。
+
+**阶段 4 第 7a 项（B11）完成。下一步**：第 8 项——E5：代码风格工具（⚠ 宏观模块无进行中改动时单独一次提交）。

@@ -6,10 +6,11 @@ import tools.jackson.databind.ObjectMapper;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.http.HttpStatus;
+import org.springframework.http.MediaType;
 import org.springframework.web.client.HttpClientErrorException;
 import org.springframework.web.client.HttpStatusCodeException;
+import org.springframework.web.client.RestClient;
 import org.springframework.web.client.RestClientException;
-import org.springframework.web.client.RestTemplate;
 
 import java.net.URI;
 import java.nio.charset.StandardCharsets;
@@ -28,6 +29,9 @@ public class ThrottledHttp {
     /** A server asking for more than this in Retry-After is not worth blocking the sync for; the normal back-off applies. */
     private static final long MAX_RETRY_AFTER_MS = 30_000;
     private static final int MAX_EXCERPT = 200;
+    /** What RestTemplate sent for a {@code byte[]} response; RestClient sends no Accept of its own. */
+    private static final MediaType[] ACCEPT = {MediaType.APPLICATION_OCTET_STREAM, MediaType.APPLICATION_JSON,
+            new MediaType("application", "*+json"), MediaType.ALL};
 
     /**
      * {@code retries} extra attempts; the n-th retry waits {@code retryDelayMs × 2^(n-1)}. {@code defaultIntervalMs} is the minimum
@@ -44,13 +48,13 @@ public class ThrottledHttp {
         }
     }
 
-    private final RestTemplate restTemplate;
+    private final RestClient restClient;
     private final ObjectMapper mapper;
     private final Settings settings;
     private final Map<String, Long> lastRequestAt = new HashMap<>();
 
-    public ThrottledHttp(RestTemplate restTemplate, ObjectMapper mapper, Settings settings) {
-        this.restTemplate = restTemplate;
+    public ThrottledHttp(RestClient restClient, ObjectMapper mapper, Settings settings) {
+        this.restClient = restClient;
         this.mapper = mapper;
         this.settings = settings;
     }
@@ -98,7 +102,7 @@ public class ThrottledHttp {
             throttle(uri.getHost());
             long retryAfterMs = -1;
             try {
-                byte[] body = restTemplate.getForObject(uri, byte[].class);
+                byte[] body = restClient.get().uri(uri).accept(ACCEPT).retrieve().body(byte[].class);
                 if (body == null || body.length == 0) throw new IllegalStateException("Empty response from " + describe(uri));
                 return body;
             } catch (HttpClientErrorException e) {

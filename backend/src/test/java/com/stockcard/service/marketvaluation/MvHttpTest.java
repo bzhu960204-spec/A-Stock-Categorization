@@ -5,7 +5,7 @@ import org.junit.jupiter.api.Test;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.MediaType;
 import org.springframework.test.web.client.MockRestServiceServer;
-import org.springframework.web.client.RestTemplate;
+import org.springframework.web.client.RestClient;
 
 import java.net.URI;
 
@@ -20,14 +20,15 @@ class MvHttpTest {
     private static final URI FACTSET = FactsetClient.uriOf("EarningsInsight_112026.pdf");
     private static final URI MULTPL = URI.create("https://www.multpl.com/shiller-pe/table/by-month");
 
-    private final RestTemplate restTemplate = new RestTemplate();
-    private final MockRestServiceServer server = MockRestServiceServer.bindTo(restTemplate).ignoreExpectOrder(true).build();
+    private final RestClient.Builder builder = RestClient.builder();
+    private final MockRestServiceServer server = MockRestServiceServer.bindTo(builder).ignoreExpectOrder(true).build();
+    private final RestClient restClient = builder.build();
 
     @Test
     void factsetHasItsOwnLongerIntervalWhileOtherHostsUseTheDefault() {
         server.expect(times(2), requestTo(FACTSET)).andRespond(withSuccess(new byte[]{1}, MediaType.APPLICATION_PDF));
         server.expect(times(2), requestTo(MULTPL.toString())).andRespond(withSuccess("x", MediaType.TEXT_HTML));
-        MvHttp http = new MvHttp(restTemplate, new ObjectMapper(), 0, 0, 20, 200);
+        MvHttp http = new MvHttp(restClient, new ObjectMapper(), 0, 0, 20, 200);
 
         long start = System.nanoTime();
         http.getText(MULTPL);
@@ -46,15 +47,16 @@ class MvHttpTest {
     @Test
     void aMissingFactsetFileIsNullAtOnceButAServerErrorIsRetried() {
         server.expect(times(1), requestTo(FACTSET)).andRespond(withStatus(HttpStatus.NOT_FOUND));
-        MvHttp http = new MvHttp(restTemplate, new ObjectMapper(), 2, 0, 0, 0);
+        MvHttp http = new MvHttp(restClient, new ObjectMapper(), 2, 0, 0, 0);
 
         assertThat(http.getBytesOrNull(FACTSET)).isNull();
         server.verify();
 
-        MockRestServiceServer flaky = MockRestServiceServer.bindTo(restTemplate).build();
+        RestClient.Builder flakyBuilder = RestClient.builder();
+        MockRestServiceServer flaky = MockRestServiceServer.bindTo(flakyBuilder).build();
         flaky.expect(requestTo(FACTSET)).andRespond(withStatus(HttpStatus.SERVICE_UNAVAILABLE));
         flaky.expect(requestTo(FACTSET)).andRespond(withSuccess(new byte[]{7}, MediaType.APPLICATION_PDF));
-        assertThat(http.getBytesOrNull(FACTSET)).containsExactly(7);
+        assertThat(new MvHttp(flakyBuilder.build(), new ObjectMapper(), 2, 0, 0, 0).getBytesOrNull(FACTSET)).containsExactly(7);
         flaky.verify();
     }
 }

@@ -6,7 +6,7 @@ import com.stockcard.service.AppConfigService;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.beans.factory.annotation.Qualifier;
 import org.springframework.stereotype.Component;
-import org.springframework.web.client.RestTemplate;
+import org.springframework.web.client.RestClient;
 
 import java.net.URI;
 import java.net.URLEncoder;
@@ -35,8 +35,8 @@ public class FredApi {
     private final Map<String, Double> divisors = new ConcurrentHashMap<>();
 
     @Autowired
-    public FredApi(@Qualifier("liquidityRestTemplate") RestTemplate restTemplate, ObjectMapper mapper, AppConfigService config) {
-        this(new ThrottledHttp(restTemplate, mapper, new ThrottledHttp.Settings(2, 2000, 0, Map.of(HOST, INTERVAL_MS))), config);
+    public FredApi(@Qualifier("liquidityRestClient") RestClient restClient, ObjectMapper mapper, AppConfigService config) {
+        this(new ThrottledHttp(restClient, mapper, new ThrottledHttp.Settings(2, 2000, 0, Map.of(HOST, INTERVAL_MS))), config);
     }
 
     public FredApi(ThrottledHttp http, AppConfigService config) {
