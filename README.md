@@ -89,7 +89,7 @@ cd frontend && npm run gen:api                                          # 重新
 
 ## 数据备份与恢复
 
-数据由两部分组成：H2 数据库 `backend/data/stockdb.mv.db`，以及 Idea 附件文件 `backend/data/files/`（`app.files.dir`，库中只保存文件的相对路径）。备份 zip 同时包含这两部分，附件在 `files/` 下；数据库部分有两种形式：
+数据由两部分组成：H2 数据库 `backend/data/stockdb.mv.db`，以及文件目录 `backend/data/files/`（`app.files.dir`：Idea 附件在 `idea-attachments/`，编辑器图片在 `images/`；库中只保存文件的相对路径）。备份 zip 同时包含这两部分，文件在 `files/` 下；数据库部分有两种形式：
 
 - **在线备份**（自动备份，以及应用运行中执行 `backup-db.cmd`）：`stockdb.sql`，是整个库在同一时刻的 SQL 导出（H2 `SCRIPT`，在一个快照事务中完成，导出期间不阻塞写入），另附 `backup-info.properties`（H2 版本、库结构版本）。没有使用 H2 `BACKUP TO`：它直接拷贝正在使用的库文件，在大库上得到的副本可能停留在几十秒前的状态（见改进计划 D2b）。
 - **离线备份**（应用停止时执行 `backup-db.cmd`）：直接打包 `stockdb.mv.db`。应用正常关闭后库文件是完整的。
@@ -116,7 +116,7 @@ cd frontend && npm run gen:api                                          # 重新
 - **修改实体（新增/修改字段或表）时**，必须新增一个迁移脚本，例如 `V5__add_stock_tags.sql`，否则启动会因 schema 校验失败而退出。
 - **已发布的迁移脚本不要修改**，有问题就再加一个新版本修正。
 - 引入 Flyway 之前创建的旧库，首次启动时会自动标记为 V1（不会重新执行 `V1__baseline.sql`），然后继续执行后续迁移。
-- 数据迁移也可以写成 Java 迁移（`backend/src/main/java/db/migration/V<n>__*.java`），例如 `V3__Extract_inline_images` 把旧内容里内嵌的 base64 图片转存到 `stock_images`。
+- 数据迁移也可以写成 Java 迁移（`backend/src/main/java/db/migration/V<n>__*.java`），例如 `V3__Extract_inline_images` 把旧内容里内嵌的 base64 图片转存到 `stock_images`，`V11` / `V12` 分别把附件和图片从数据库搬到 `data/files/`。
 - **子表要加外键**：引用其他表的列（`*_id`）需在迁移里加外键，通常带 `ON DELETE CASCADE`（见 `V10__cascade_child_rows.sql`），删除父记录时由数据库清理子记录，Service 里不再手工逐表删除。`SchemaForeignKeysTest` 会检查这一点；确实不需要外键的列（如审计用的 `stock_timeline.stock_id`）要在该测试的白名单里写明原因。
 - **列名规则**：字段名到列名沿用 Boot 3 的规则（`LegacySnakeCaseNamingStrategy`）——只在「小写-大写-小写」之间加下划线，所以 `stockId` → `stock_id`，但 `grossMarginQ1` → `gross_marginq1`、`ntmPE` → `ntmpe`。写迁移脚本时按这个规则命名列。
 

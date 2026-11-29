@@ -23,7 +23,8 @@ import org.springframework.transaction.support.TransactionSynchronization;
 import org.springframework.transaction.support.TransactionSynchronizationManager;
 
 /**
- * Idea attachment bytes live on disk under {@code app.files.dir} (D3); the database only keeps the relative path.
+ * Idea attachment bytes (D3) and editor images (D3b) live on disk under {@code app.files.dir}; the database only keeps
+ * the relative path.
  *
  * <p>Files are write-once: an upload writes its file before the row is inserted, and a file is removed only after the
  * transaction that deleted its row has committed. Deletions and {@link DatabaseBackupService} share {@link #locked}, so
@@ -34,6 +35,7 @@ public class AttachmentStorage {
 
     private static final Logger log = LoggerFactory.getLogger(AttachmentStorage.class);
     static final String IDEA_DIR = "idea-attachments";
+    static final String IMAGE_DIR = "images";
     static final String TMP_SUFFIX = ".tmp";
 
     private final Path root;
@@ -54,7 +56,15 @@ public class AttachmentStorage {
 
     /** Writes the bytes to a new file and returns its path relative to {@link #root()} (always with {@code /}). */
     public String store(long ideaId, byte[] data) {
-        String relative = IDEA_DIR + "/" + ideaId + "/" + UUID.randomUUID();
+        return write(IDEA_DIR + "/" + ideaId + "/" + UUID.randomUUID(), data);
+    }
+
+    /** Writes an editor image to a new file under {@value #IMAGE_DIR} and returns its relative path. */
+    public String storeImage(byte[] data) {
+        return write(IMAGE_DIR + "/" + UUID.randomUUID(), data);
+    }
+
+    private String write(String relative, byte[] data) {
         Path target = resolve(relative);
         Path tmp = target.resolveSibling(target.getFileName() + TMP_SUFFIX);
         try {
@@ -64,7 +74,7 @@ public class AttachmentStorage {
             return relative;
         } catch (IOException e) {
             deleteQuietly(tmp);
-            throw new UncheckedIOException("Cannot write attachment file " + target, e);
+            throw new UncheckedIOException("Cannot write file " + target, e);
         }
     }
 
@@ -75,7 +85,7 @@ public class AttachmentStorage {
         } catch (NoSuchFileException e) {
             return Optional.empty();
         } catch (IOException e) {
-            throw new UncheckedIOException("Cannot read attachment file " + relative, e);
+            throw new UncheckedIOException("Cannot read file " + relative, e);
         }
     }
 

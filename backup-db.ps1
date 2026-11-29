@@ -7,7 +7,7 @@ param(
   [string]$DataDir = ''
 )
 
-# Backs up the H2 database together with the Idea attachment files (data/files, see app.files.dir).
+# Backs up the H2 database together with data/files (Idea attachments and editor images, see app.files.dir).
 #  - App running  -> asks it for an online backup: a consistent SQL script of the database (one MVCC snapshot) + files/.
 #  - App stopped  -> zips backend/data/stockdb.mv.db and backend/data/files directly.
 # The app also backs itself up automatically (see app.backup.* in application.properties).

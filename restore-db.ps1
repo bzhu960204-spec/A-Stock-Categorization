@@ -13,10 +13,10 @@ param(
 #    The database is rebuilt from it with H2 RunScript, using the H2 version recorded in backup-info.properties
 #    (found in ~/.m2 or inside backend/target/*.jar). Needs java on PATH or JAVA_HOME.
 #  - offline backups (backup-db.cmd while the app is stopped) and backups from before D2b: stockdb.mv.db, copied as is.
-# files/** (Idea attachments, see app.files.dir) -> <DataDir>/files/**
+# files/** (Idea attachments and editor images, see app.files.dir) -> <DataDir>/files/**
 # The current database and files are first moved to <DataDir>/pre-restore-<time>/ (put back if the restore fails).
 # The app must be stopped. Backups made before attachments moved to files (D3) contain no files/; the next start
-# moves the attachments out of the restored database by itself (Flyway V11).
+# moves the attachments and images out of the restored database by itself (Flyway V11 / V12).
 # A database rebuilt from a script uses DB_USERNAME / DB_PASSWORD (environment or the repo-root .env, default sa / empty).
 
 $ErrorActionPreference = 'Stop'

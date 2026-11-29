@@ -38,7 +38,7 @@ class V3ExtractInlineImagesTest {
                     + "(1, 'plain', '<p>no images</p>', 0, CURRENT_TIMESTAMP, CURRENT_TIMESTAMP)");
         }
 
-        flyway(null).migrate();
+        flyway("3").migrate();
 
         try (Connection c = DriverManager.getConnection(URL, "sa", "");
                 Statement st = c.createStatement()) {

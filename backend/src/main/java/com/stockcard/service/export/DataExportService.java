@@ -151,10 +151,9 @@ public class DataExportService {
                 log.warn("Table {} is not classified in DataExportService; exporting all of its rows", table);
             }
             String where = FILTERED.get(table);
-            List<Map<String, Object>> rows = rows(
-                    conn, "SELECT * FROM " + table + (where == null ? "" : " WHERE " + where), table, zip, imageFiles);
+            List<Map<String, Object>> rows =
+                    rows(conn, "SELECT * FROM " + table + (where == null ? "" : " WHERE " + where), table);
             counts.put(table, rows.size());
-            put(zip, "data/" + table + ".json", json(rows));
             if (table.equals("idea_attachments")) {
                 for (Map<String, Object> row : rows) {
                     String path = (String) row.get("storage_path");
@@ -167,6 +166,23 @@ public class DataExportService {
                     }
                 }
             }
+            if (table.equals("stock_images")) {
+                for (Map<String, Object> row : rows) {
+                    long id = ((Number) row.get("id")).longValue();
+                    String path = (String) row.get("storage_path");
+                    Optional<byte[]> bytes = files.read(path);
+                    if (bytes.isPresent()) {
+                        String name = "images/" + id + ReadableExport.extension((String) row.get("content_type"));
+                        put(zip, name, bytes.get());
+                        imageFiles.put(id, name);
+                        row.put("file", name);
+                    } else {
+                        log.warn("Image {} has no file at {}; exported without it", id, path);
+                    }
+                }
+            }
+            // Written after the file loops so stock_images rows carry their images/ name.
+            put(zip, "data/" + table + ".json", json(rows));
         }
         new ReadableExport(conn, zip, imageFiles).write();
         Summary summary = new Summary(counts, attachments, imageFiles.size());
@@ -223,10 +239,8 @@ public class DataExportService {
         return out;
     }
 
-    /** Rows as column → JSON-friendly value; the bytes of stock_images go to images/ instead. */
-    private static List<Map<String, Object>> rows(
-            Connection conn, String sql, String table, ZipOutputStream zip, Map<Long, String> imageFiles)
-            throws SQLException, IOException {
+    /** Rows as column → JSON-friendly value. */
+    private static List<Map<String, Object>> rows(Connection conn, String sql, String table) throws SQLException {
         List<Map<String, Object>> out = new ArrayList<>();
         try (Statement st = conn.createStatement();
                 ResultSet rs = st.executeQuery(sql)) {
@@ -237,15 +251,8 @@ public class DataExportService {
                     String column = md.getColumnLabel(i).toLowerCase(Locale.ROOT);
                     int type = md.getColumnType(i);
                     if (type == Types.BLOB || type == Types.VARBINARY || type == Types.BINARY) {
-                        if (!table.equals("stock_images") || !column.equals("data")) {
-                            throw new IllegalStateException("No export rule for binary column " + table + "." + column);
-                        }
-                        long id = rs.getLong("id");
-                        String name = "images/" + id + ReadableExport.extension(rs.getString("content_type"));
-                        put(zip, name, rs.getBytes(i));
-                        imageFiles.put(id, name);
-                        row.put("file", name);
-                        continue;
+                        // Binary content lives in app.files.dir (D3 / D3b); a new BLOB column needs an export rule.
+                        throw new IllegalStateException("No export rule for binary column " + table + "." + column);
                     }
                     row.put(column, value(rs, i, type));
                 }

@@ -62,8 +62,8 @@ class DataExportServiceTest {
     @Test
     void exportsUserDataFilesAndReadableCopyButNotSyncedDataOrApiKeys() throws Exception {
         jdbc.update(
-                "INSERT INTO stock_images (id, content_type, data, created_at) VALUES (7, 'image/png', ?, NOW())",
-                (Object) new byte[] {1, 2, 3});
+                "INSERT INTO stock_images (id, content_type, storage_path, created_at) VALUES (7, 'image/png', ?, NOW())",
+                files.storeImage(new byte[] {1, 2, 3}));
         jdbc.execute("INSERT INTO stocks (id, code, name, archived, business) VALUES "
                 + "(1, '600519', '贵州茅台', FALSE, '酱香 ![图](/api/images/7)')");
         jdbc.execute("INSERT INTO stock_documents (stock_id, stock_code, stock_name, title, content, created_at, "
@@ -113,6 +113,9 @@ class DataExportServiceTest {
         assertThat(json(zip, "stocks").get(0).get("business").asString()).contains("/api/images/7");
         assertThat(json(zip, "stock_images").get(0).has("data")).isFalse();
         assertThat(json(zip, "stock_images").get(0).get("file").asString()).isEqualTo("images/7.png");
+        assertThat(zip.keySet())
+                .as("images are exported once, under images/")
+                .noneMatch(k -> k.startsWith("files/images/"));
         assertThat(json(zip, "ideas").get(0).get("created_at").asString()).matches("\\d{4}-\\d\\d-\\d\\dT.*");
         assertThat(text(zip, "data/app_settings.json"))
                 .contains("proxy.enabled")

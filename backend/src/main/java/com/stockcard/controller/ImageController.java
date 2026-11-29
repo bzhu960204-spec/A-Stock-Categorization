@@ -31,15 +31,15 @@ public class ImageController {
         return ResponseEntity.ok(Map.of("id", saved.getId(), "url", "/api/images/" + saved.getId()));
     }
 
-    /** Serve an image by id */
+    /** Serve an image by id (404 also when its file is missing from app.files.dir) */
     @GetMapping("/{id}")
     public ResponseEntity<byte[]> get(@PathVariable Long id) {
         return imageService
                 .get(id)
                 .map(img -> ResponseEntity.ok()
                         .header(HttpHeaders.CACHE_CONTROL, "public, max-age=31536000, immutable")
-                        .contentType(MediaType.parseMediaType(img.getContentType()))
-                        .body(img.getData()))
+                        .contentType(MediaType.parseMediaType(img.contentType()))
+                        .body(img.data()))
                 .orElseGet(() -> ResponseEntity.notFound().build());
     }
 }

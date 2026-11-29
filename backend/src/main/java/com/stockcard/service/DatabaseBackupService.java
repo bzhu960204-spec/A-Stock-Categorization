@@ -33,7 +33,7 @@ import org.springframework.stereotype.Service;
 
 /**
  * Online, consistent backups: the database as a SQL script ({@value #SCRIPT_ENTRY}, from one MVCC snapshot) plus the
- * attachment files ({@code app.files.dir}) under {@value #FILES_ENTRY}, in one zip. Offline backups made by backup-db.ps1
+ * files ({@code app.files.dir}: Idea attachments and editor images) under {@value #FILES_ENTRY}, in one zip. Offline backups made by backup-db.ps1
  * while the app is stopped hold {@code stockdb.mv.db} instead; restore-db.ps1 restores both.
  * Runs automatically when the newest backup is older than the configured interval and keeps the latest N.
  */

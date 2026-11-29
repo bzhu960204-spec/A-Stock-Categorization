@@ -76,7 +76,7 @@
 `src/shared/imageUpload.ts` 的 `replaceDataImages` 会把仍残留的 `data:image/...` 上传并替换（日志中心保存时调用）。历史数据中的 base64 图片由 Flyway 迁移 `V3__Extract_inline_images` 一次性转存。
 
 ### 后端存储
-图片存于 `stock_images` 表（`StockImage` 实体，BLOB）。`POST /api/images`（multipart，单文件上限 20MB）返回 `{ id, url }`，`GET /api/images/{id}` 按 ID 返回图片（`ImageController`）。
+图片文件存于 `data/files/images/`（`app.files.dir`），`stock_images` 表（`StockImage` 实体）只保存类型与相对路径（D3b，迁移 V12）。`POST /api/images`（multipart，单文件上限 20MB）返回 `{ id, url }`，`GET /api/images/{id}` 按 ID 返回图片（`ImageController`）。
 
 ## 兼容性
 
